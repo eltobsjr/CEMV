@@ -37,6 +37,9 @@ import semana as sm  # noqa: E402
 from datetime import date  # noqa: E402
 import board_page  # noqa: E402
 import insights_page  # noqa: E402
+import inicio_page  # noqa: E402
+import specs  # noqa: E402
+import specs_page  # noqa: E402
 
 APP_ID = "io.github.eltobsjr.SecondBrain"
 PALETTE = theme.PALETTE
@@ -950,6 +953,16 @@ class Win(Adw.ApplicationWindow):
         self.stack.add_named(self.board_page, "quadro")
         self.insights_view = self.make_webview(js=True)
         self.stack.add_named(self.insights_view, "insights")
+        # Specs (critérios, prova, verificar) e Início (onde estou e o que faço agora): módulos próprios, como o Quadro
+        self.specs_view, self.specs_loaded = self.make_webview(js=True), False
+        self.specs_view.get_user_content_manager().register_script_message_handler("sp")
+        self.specs_view.get_user_content_manager().connect("script-message-received::sp", self.on_specs_msg)
+        self.stack.add_named(self.specs_view, "specs")
+        self.inicio_view = self.make_webview(js=True)
+        self.inicio_view.get_user_content_manager().register_script_message_handler("ini")
+        self.inicio_view.get_user_content_manager().connect("script-message-received::ini", self.on_inicio_msg)
+        self.stack.add_named(self.inicio_view, "inicio")
+        self.stack.set_visible_child_name("inicio")
         self.stack.connect("notify::visible-child-name", self.sync_nav)
         tv.set_content(self.stack)
         split.set_content(tv)
@@ -962,9 +975,11 @@ class Win(Adw.ApplicationWindow):
         brand.append(Gtk.Label(label="SecondBrain", xalign=0, css_classes=["sb-brand"]))
         box.append(brand)
         self.nav = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["sb-list"], margin_start=12, margin_end=12)
-        for page, label, icon in (("notas", "Notas", "text-x-generic-symbolic"),
+        for page, label, icon in (("inicio", "Início", "go-home-symbolic"),
+                                  ("notas", "Notas", "text-x-generic-symbolic"),
                                   ("grafo", "Grafo", "network-workgroup-symbolic"),
                                   ("quadro", "Quadro", "view-list-symbolic"),
+                                  ("specs", "Specs", "emblem-ok-symbolic"),
                                   ("insights", "Insights", "dialog-information-symbolic")):
             row = Gtk.ListBoxRow()
             line = Gtk.Box(spacing=12)
@@ -1048,7 +1063,7 @@ class Win(Adw.ApplicationWindow):
         row = self.nav.get_selected_row()
         if row is not None and getattr(row, "page", None) == name:
             return
-        for i in range(4):
+        for i in range(12):
             r = self.nav.get_row_at_index(i)
             if r is not None and r.page == name:
                 self.nav.select_row(r)
@@ -1135,12 +1150,16 @@ class Win(Adw.ApplicationWindow):
         self.refresh_graph()
         self.refresh_board()
         self.refresh_insights()
+        self.refresh_specs()
+        self.refresh_inicio()
         self.update_footer()
 
     def on_project(self, _lb, row):
         self.project = getattr(row, "proj", None) if row else None
         self.do_search()
         self.refresh_board()
+        self.refresh_specs()
+        self.refresh_inicio()
         self.graph_project_filter()
 
     def graph_project_filter(self):
@@ -1271,6 +1290,8 @@ class Win(Adw.ApplicationWindow):
         self.apply_css()
         self.js(self.board_page, f"window.sbSetDark&&window.sbSetDark({str(self.dark).lower()});")
         self.js(self.insights_view, f"window.sbSetDark&&window.sbSetDark({str(self.dark).lower()});")
+        for v in (self.specs_view, self.inicio_view):
+            self.js(v, f"window.sbSetDark&&window.sbSetDark({str(self.dark).lower()});")
         try:
             self.graph.evaluate_javascript(f"window.sbSetDark&&window.sbSetDark({str(self.dark).lower()});",
                                           -1, None, None, None, None, None)
@@ -1504,11 +1525,108 @@ class Win(Adw.ApplicationWindow):
                      f"Eles vão para a coluna Descartado do quadro (reversível). As notas de origem ficam intactas e o quadro.md anterior ganha backup.",
                      "Descartar", go)
 
+    # ------------------------------------------------------------ Specs e Início
+    def _pagina_html(self, html_, data, base):
+        h = html_.replace("{{THEME}}", graph_theme()).replace("{{DATA}}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+        return h.replace("<body>", '<body class="dark">', 1) if self.dark else h
+
+    def refresh_specs(self):
+        try:
+            data = specs_page.payload(self.c, self.project)
+        except Exception as e:  # noqa: BLE001  a página mostra vazio em vez de quebrar a janela
+            data = {"project": self.project, "specs": [], "reconferir": [], "erro": str(e)}
+        if self.specs_loaded:
+            self.js(self.specs_view, f"window.sbSpecsData&&window.sbSpecsData({json.dumps(data, ensure_ascii=False).replace('<', chr(92) + 'u003c')});")
+            return
+        self.specs_loaded = True
+        self.specs_view.load_html(self._pagina_html(specs_page.SPECS_HTML, data, "sb://specs/"), "sb://specs/")
+
+    def refresh_inicio(self):
+        try:
+            data = inicio_page.dados(self.c, self.project)
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            data = {"projeto": self.project, "onde": [], "agora": {"texto": f"Não consegui montar o painel: {e}", "pagina": ""}}
+        self.inicio_view.load_html(self._pagina_html(inicio_page.INICIO_HTML, data, "sb://inicio/"), "sb://inicio/")
+
+    def specs_linha(self, ca, linha):
+        self.js(self.specs_view, f"window.sbSpecsLinha&&window.sbSpecsLinha({json.dumps(ca or '')},{json.dumps(linha)});")
+
+    def on_inicio_msg(self, _ucm, value):
+        try:
+            m = json.loads(value.to_string())
+        except (ValueError, AttributeError):
+            return
+        if m.get("op") == "ir" and m.get("pagina") in ("specs", "quadro", "notas", "grafo", "insights"):
+            self.go_page(m["pagina"])
+
+    def on_specs_msg(self, _ucm, value):
+        """Verificar: mostra o TEXTO EXATO dos comandos ainda não aprovados e só roda depois do sim; passo manual nunca roda."""
+        try:
+            m = json.loads(value.to_string())
+        except (ValueError, AttributeError):
+            return
+        erro = specs_page.validar_msg(self.c, m)
+        if erro:
+            self.specs_linha("", f"Ação recusada: {erro}")
+            return
+        if m["op"] == "projeto":
+            self.select_project(m["name"])
+            return
+        vault, path = specs_page.caminho_spec(self.c, m["project"], m["rel"])
+        if m["op"] == "abrir":
+            r = self.c.execute("select id from notes where project=? and rel=?", (m["project"], m["rel"])).fetchone()
+            if r:
+                self.open_note(r["id"])
+            return
+        ca = m.get("ca") or None
+        pend = specs_page.pendencias_aprovacao(vault, path, ca)
+        if not pend:
+            self.rodar_verificacao(vault, path, ca, False)
+            return
+        d = Adw.AlertDialog(heading="Aprovar o comando exato?", body=specs_page.texto_dialogo(pend))
+        d.add_response("cancel", "Cancelar")
+        d.add_response("uma", "Rodar só desta vez")
+        if all(p["pode_guardar"] for p in pend):
+            d.add_response("aprovar", "Aprovar e rodar")
+            d.set_response_appearance("aprovar", Adw.ResponseAppearance.SUGGESTED)
+        d.set_default_response("cancel")
+        d.set_close_response("cancel")
+
+        def resp(_d, r):
+            if r == "aprovar":
+                for p in pend:
+                    specs.aprovar(vault, p["comando"])
+                self.rodar_verificacao(vault, path, ca, False)
+            elif r == "uma":
+                self.rodar_verificacao(vault, path, ca, True)
+            else:
+                self.specs_linha("", "Nada foi rodado.")
+        d.connect("response", resp)
+        d.present(self)
+
+    def rodar_verificacao(self, vault, path, ca, confirmar):
+        self.specs_linha("", f"Verificando {os.path.basename(path)}" + (f" ({ca})" if ca else "") + "…")
+        specs_page.Execucao(vault, path, ca=ca, confirmar=confirmar, agendar=GLib.idle_add,
+                            ao_linha=self.specs_linha, ao_fim=self.fim_verificacao).iniciar()
+
+    def fim_verificacao(self, res):
+        cont = {}
+        for r in res:
+            cont[r["resultado"]] = cont.get(r["resultado"], 0) + 1
+            if r["resultado"] in ("falhou", "tempo-esgotado", "erro"):
+                self.specs_linha(r.get("ca", ""), f"{r['resultado']}: {r.get('trecho') or r.get('motivo', '')}  (log: {r.get('log', '—')})")
+            elif r["resultado"] == "aviso":
+                self.specs_linha("", r.get("motivo", ""))
+        self.specs_linha("", "Fim: " + ", ".join(f"{v} {k}" for k, v in cont.items()))
+        self.refresh_specs()
+        self.refresh_board()
+        self.refresh_inicio()
+
     def on_policy(self, wv, decision, ptype):
         if ptype != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
             return False
         uri = decision.get_navigation_action().get_request().get_uri()
-        if uri.startswith(("sb://reader", "sb://graph", "sb://board", "sb://insights", "about:")):
+        if uri.startswith(("sb://reader", "sb://graph", "sb://board", "sb://insights", "sb://specs", "sb://inicio", "about:")):
             return False
         if uri.startswith("sb://note/"):
             decision.ignore()
