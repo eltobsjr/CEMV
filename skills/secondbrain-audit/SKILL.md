@@ -1,18 +1,10 @@
 ---
 name: secondbrain-audit
 description: |
-  Audita a saúde do SecondBrain do projeto: detecta memórias desatualizadas,
-  tarefas abandonadas, inconsistências entre vault e código, e vault desorganizado.
-  Produz um relatório com problemas encontrados e ações sugeridas.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "audita o secondbrain"
-  - "verifica a memória do projeto"
-  - "o que está desatualizado"
-  - "faz uma limpeza da memória"
-  - "revisa o vault"
-  - após um período longo sem uso do secondbrain
-  - quando as respostas do Claude parecerem desconexas com o estado real do projeto
+  Audita a saúde do SecondBrain do projeto (memória desatualizada, tarefa abandonada, vault x código, links,
+  manifesto) e propõe ações. Use para auditar, revisar ou limpar o vault ou a memória, ou quando o que o Claude
+  sabe parecer desconectado do projeto.
+
 ---
 
 # SecondBrain — Audit
@@ -39,7 +31,7 @@ git log --oneline --since="30 days ago" 2>/dev/null
 ls src/ 2>/dev/null || ls app/ 2>/dev/null || ls lib/ 2>/dev/null
 ```
 
-**Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`../../references/vault-resolve.md`, seção 3) antes de auditar.
+**O mecânico vem do motor:** `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/check_vault.py" {vault}` e `xmem.py painel` cobrem as verificações 1, 2, 6, 8, 9 e 15; nelas, só leia a saída. **Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`../../references/vault-resolve.md`, seção 3) antes de auditar.
 
 Leia:
 1. **Todos os arquivos de memória** (`~/.claude/projects/.../memory/*.md`)
@@ -54,36 +46,19 @@ Leia:
 
 ### Verificação 1 — Links quebrados no MEMORY.md
 
-Para cada entrada em `MEMORY.md`, confirme que o arquivo linkado existe na pasta de memória.
-
-**Problema:** `- [Título](arquivo.md)` onde `arquivo.md` não existe.  
-**Ação sugerida:** remover a entrada ou recriar o arquivo.
+**Script:** a linha `memória:` do `check_vault.py` (links quebrados e órfãs). **Ação:** remover a entrada ou recriar o arquivo.
 
 ---
 
 ### Verificação 2 — Memórias que referenciam caminhos inexistentes
 
-Leia cada `feedback_*.md` e `project_*.md`. Se algum mencionar um caminho de arquivo (ex: `src/themes/meu-tema/app/...`), verifique se o arquivo ainda existe:
-
-```bash
-# Para cada caminho encontrado nas memórias:
-ls {caminho-mencionado} 2>/dev/null || echo "não encontrado"
-```
-
-**Problema:** memória descreve uma regra sobre um arquivo que foi movido ou deletado.  
-**Ação sugerida:** atualizar a memória com o novo caminho ou remover se irrelevante.
+**Script:** `check_vault.py` lista os caminhos citados no `CLAUDE.md` e no `MEMORY.md` que não existem. Para os `feedback_*.md` e `project_*.md`, confira à mão só os caminhos que o script não cobre (`ls {caminho} 2>/dev/null`). **Ação:** atualizar a memória com o caminho novo ou remover se irrelevante.
 
 ---
 
 ### Verificação 3 — Tarefas abandonadas
 
-Com o motor, não cruze à mão: `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board summary` já mostra, por projeto, quantos itens estão **ocultos** (ruído, repetido, sem-sinal) e `board show --ocultos` lista cada um com o motivo. Sem o motor, cruze os `- [ ]` de todos os devtracks com os `- [x]` dos mais recentes:
-
-- Item aparece como `[ ]` em devtrack antigo **e** como `[x]` em devtrack recente → concluído, OK
-- Item aparece como `[ ]` em devtrack antigo **e** não aparece mais nos recentes → **abandonado**
-- Item aparece como `[ ]` repetidamente em múltiplos devtracks sem avançar → **bloqueado ou esquecido**
-
-**Ação sugerida:** para cada item abandonado, decidir: incluir no `prioridade/atual.md`, registrar como `❌ Descartado` na feature correspondente, ou criar um `/decision` explicando por que foi deixado de lado.
+**Motor:** `xmem.py board summary` mostra, por projeto, quantos itens estão ocultos (ruído, repetido, sem-sinal) e `board show --ocultos` lista cada um com o motivo. Sem o motor, cruze os `- [ ]` dos devtracks antigos com os recentes: virou `[x]` = concluído; sumiu = **abandonado**; repete sem avançar = **bloqueado ou esquecido**. **Ação:** para cada abandonado, levar ao quadro, marcar `❌ Descartado` na feature ou registrar um `/decision` com o porquê.
 
 ---
 
@@ -114,14 +89,7 @@ Exemplos de conflito:
 
 ### Verificação 6 — Vault x manifesto
 
-Compare as pastas e arquivos de primeiro nível do vault com `papeis`, `extras` e `modulos` do manifesto:
-
-- Pasta de papel ou de `extras` **que não existe no disco** → manifesto desatualizado.
-- Pasta no disco que **não está no manifesto** → **não é erro**: ofereça registrá-la em `extras` (com uma descrição) ou ignorar.
-- Módulo ligado sem nenhuma nota há muito tempo → pergunte se deve ser desligado.
-- Arquivos `.md` soltos na raiz só importam se o projeto não tiver índice/README que os explique.
-
-**Nunca** sugira mover arquivos para adequá-los a uma estrutura padrão. A estrutura do projeto é a referência.
+**Script:** `check_vault.py` compara papéis e `extras` com as pastas reais. Pasta de papel que não existe = manifesto desatualizado; pasta no disco fora do manifesto **não é erro** (ofereça registrá-la em `extras`); módulo ligado sem nota há muito tempo: pergunte se desliga. **Nunca** sugira mover arquivos para uma estrutura padrão.
 
 ---
 
@@ -144,14 +112,7 @@ Compare o conteúdo do `README.md` com a stack registrada em `project_overview.m
 
 ### Verificação 8 — Limites do MEMORY.md
 
-O Claude Code só carrega no início da sessão as **200 primeiras linhas ou 25 KB** do `MEMORY.md`.
-
-```bash
-wc -l -c "$MEM/MEMORY.md"
-```
-
-**Problema:** acima de 150 linhas ou 20 KB (aviso) / 200 linhas ou 25 KB (cortado). Entradas longas demais também desperdiçam espaço — cada linha deve ter ~150 caracteres.
-**Ação sugerida:** encurtar descrições, fundir memórias parecidas, arquivar o que ficou obsoleto.
+**Script:** `check_vault.py` avisa quando o `MEMORY.md` passa de 200 linhas ou 25 KB (o resto não é carregado). Acima de 150 linhas ou 20 KB já vale avisar; cada linha deve ter ~150 caracteres. **Ação:** encurtar, fundir memórias parecidas, arquivar o obsoleto.
 
 ---
 

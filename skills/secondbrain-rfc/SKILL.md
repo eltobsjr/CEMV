@@ -1,16 +1,9 @@
 ---
 name: secondbrain-rfc
 description: |
-  Cria um documento RFC (Request for Comments) para propor uma mudança técnica significativa
-  e estruturar a discussão antes da implementação.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "cria um RFC"
-  - "proposta de mudança técnica"
-  - "documenta essa proposta"
-  - "quero discutir essa mudança antes de implementar"
-  - antes de mudanças arquiteturais, migração de tecnologia, novos padrões de código
-  - quando a mudança afeta mais de um dev ou precisa de aprovação
+  Cria uma RFC para propor uma mudança técnica grande antes de implementar (alternativas, contrato, fatias,
+  pontos em aberto). Use para propostas de arquitetura, migração ou padrão novo que precisem de discussão ou
+  aprovação.
 argument-hint: "[título da proposta]"
 ---
 

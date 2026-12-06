@@ -1,16 +1,8 @@
 ---
 name: secondbrain-backup
 description: |
-  Faz e gerencia o backup dos vaults SecondBrain (e da memória do Claude Code) para um HD
-  externo, em cópia simples e sem apagar nada. Marca o HD, roda o backup, mostra o status e
-  instala o gatilho automático ao conectar o HD.
-
-  Use esta skill sempre que o usuário pedir para:
-  - "faz backup do secondbrain"
-  - "copia os vaults para o HD"
-  - "marca esse HD para backup"
-  - "quando foi o último backup"
-  - "instala o backup automático"
+  Backup dos vaults e da memória do Claude Code para um HD externo marcado, em cópia simples que nunca apaga.
+  Use para fazer backup, marcar o HD, ver o último backup ou instalar o gatilho automático.
 argument-hint: "[status | init <HD> | run | instalar]"
 disable-model-invocation: true
 ---

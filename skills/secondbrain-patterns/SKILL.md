@@ -1,15 +1,8 @@
 ---
 name: secondbrain-patterns
 description: |
-  Consolida padrões que se repetem entre projetos: encontra grupos de decisões, aprendizados e
-  análises parecidos em 2 ou mais projetos e ajuda a registrar um padrão único no vault global
-  (padroes/), com problema, solução comum, onde se aplica e exceções.
-
-  Use esta skill sempre que o usuário pedir para:
-  - "quais padrões se repetem nos meus projetos"
-  - "consolida os padrões"
-  - "padroniza essa solução entre os projetos"
-  - "o que eu faço sempre igual"
+  Acha soluções que se repetem em 2 ou mais projetos e registra o padrão no vault global. Use quando pedirem os
+  padrões que se repetem ou para consolidar uma solução entre projetos.
 argument-hint: "[tema opcional]"
 disable-model-invocation: true
 ---

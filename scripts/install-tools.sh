@@ -5,7 +5,7 @@
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SB="$HOME/.local/share/secondbrain/bin"
-FILES="_vault.py xmem.py pend.py semana.py board.py reconcile.py specs.py detectar.py modelos.py orcamento.py guard_publico.py infer_manifest.py add_frontmatter.py build_index.py gen_estado.py check_vault.py backup.sh install-backup.sh"
+FILES="_vault.py xmem.py pend.py semana.py board.py reconcile.py specs.py painel.py detectar.py modelos.py orcamento.py guard_publico.py infer_manifest.py add_frontmatter.py build_index.py gen_estado.py check_vault.py backup.sh install-backup.sh"
 VER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$HERE/../.claude-plugin/plugin.json" 2>/dev/null || echo desconhecida)"
 
 if [ "${1:-}" = "--check" ]; then

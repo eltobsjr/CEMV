@@ -1,19 +1,9 @@
 ---
 name: secondbrain-learn
 description: |
-  Captura um aprendizado, gotcha ou padrão descoberto durante o trabalho e salva
-  simultaneamente na memória persistente do Claude Code e no vault Obsidian do projeto.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "salva isso na memória"
-  - "anota isso"
-  - "guarda esse aprendizado"
-  - "registra esse gotcha"
-  - "lembra disso para o futuro"
-  - "adiciona isso à memória do projeto"
-  
-  Também PROPOR (só grava depois do sim) quando um erro acontece (verificação que quebrou depois
-  de provada, suposição corrigida pelo usuário) ou algo surpreende: "não sabia que X", "cuidado com Y".
+  Grava um aprendizado ou gotcha na memória do Claude Code e no vault, depois de checar duplicata e segredo. Use
+  quando pedirem para salvar ou lembrar algo; proponha, e só grave depois do sim, quando um erro acontecer ou
+  algo surpreender.
 argument-hint: "[o que registrar]"
 ---
 

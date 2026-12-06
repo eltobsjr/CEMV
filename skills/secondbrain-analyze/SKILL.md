@@ -1,24 +1,10 @@
 ---
 name: secondbrain-analyze
 description: |
-  Realiza uma análise completa, profunda e estratégica do projeto — técnica, arquitetural,
-  funcional, visual e de produto. Identifica pontos fortes, gargalos, riscos, inconsistências
-  e oportunidades de melhoria. Produz um relatório estruturado em 16 dimensões com nota geral,
-  top 10 problemas, top 10 pontos fortes e plano de evolução técnica e de produto.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "analisa o projeto"
-  - "faz uma análise completa"
-  - "revisão técnica do projeto"
-  - "auditoria do produto"
-  - "avalia a arquitetura"
-  - "quais são os problemas do projeto"
-  - "o que pode melhorar no projeto"
-  - "análise estratégica"
-  - "pontos fortes e fracos do projeto"
-  - "nota para o projeto"
-  - "o que está bom e o que está ruim"
-  - quando o usuário quiser uma visão global e crítica do estado atual do projeto
+  Análise completa e crítica do projeto em 16 dimensões (técnica, arquitetura, produto), com nota, top 10
+  problemas e pontos fortes; grava o PROJECT_CONTEXT.md. Use quando pedirem para analisar, avaliar ou dar nota
+  ao projeto como um todo.
+
 ---
 
 # SecondBrain — Analyze

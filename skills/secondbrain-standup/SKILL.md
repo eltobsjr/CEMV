@@ -1,15 +1,9 @@
 ---
 name: secondbrain-standup
 description: |
-  Gera um resumo de daily standup a partir do devtrack mais recente: o que foi feito,
-  o que será feito hoje e se há bloqueios.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "gera o standup"
-  - "resumo pra daily"
-  - "o que reportar na daily"
-  - "monta o standup de hoje"
-  - antes de uma reunião de daily/standup
+  Monta o standup (ontem, hoje, bloqueios) a partir do último devtrack e do quadro. Use para a daily ou quando
+  pedirem o que reportar.
+
 ---
 
 # SecondBrain — Standup
@@ -22,13 +16,7 @@ Gera o texto de daily standup a partir do devtrack mais recente.
 
 ## Passo 1 — Coletar dados
 
-```bash
-# Devtrack mais recente
-ls {vault}/{devtrack}/ | sort | tail -1
-
-# Commits recentes (últimas 24h)
-git log --oneline --since="24 hours ago" 2>/dev/null
-```
+Com o motor, `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" painel` dá o último devtrack, o git, o que está em Fazendo, bloqueado, vencendo e os critérios a reconferir. Sem ele: `ls {vault}/{devtrack}/ | sort | tail -1` e `git log --oneline --since="24 hours ago"`.
 
 Leia:
 1. O **devtrack mais recente** inteiro

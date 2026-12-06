@@ -1,18 +1,9 @@
 ---
 name: secondbrain-release
 description: |
-  Prepara a documentação de um release (release notes, CHANGELOG, versão, tag git) ou só gera/atualiza
-  o CHANGELOG.md no formato Keep a Changelog (modo changelog; ex-/changelog).
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "/release" e "/changelog"
-  - "gera o changelog" / "atualiza o changelog" / "documenta as mudanças da versão"
-  - "prepara o release"
-  - "vamos fazer o release"
-  - "fechar a versão"
-  - "gera as release notes"
-  - "taguear a versão"
-  - ao preparar um deploy de produção ou publicação de versão
+  Prepara o release (notas, CHANGELOG no formato Keep a Changelog, versão, tag) ou só o CHANGELOG
+  (ex-/changelog); nunca cria tag sem pedido nem faz push. Use para release, changelog, release notes ou fechar
+  uma versão.
 argument-hint: "[changelog | versão]"
 ---
 

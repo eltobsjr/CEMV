@@ -24,6 +24,14 @@ class OrcamentoTest(unittest.TestCase):
         for k in ("descricoes", "corpos"):
             self.assertLessEqual(orcamento.TETO[k], orcamento.BASE[k] * 1.02, k)
 
+    def test_descricoes_cairam_pela_metade_desde_a_base(self):
+        self.assertLessEqual(orcamento.medir()["descricoes"], orcamento.BASE["descricoes"] * 0.5)
+
+    def test_orcamento_por_skill(self):
+        for s in orcamento.medir()["skills"]:
+            self.assertLessEqual(s["descricao"], orcamento.TETO_SKILL["descricao"], s["nome"] + ": gatilho em 1 ou 2 frases; a lista vai para evals/GATILHOS.md")
+            self.assertLessEqual(s["corpo"], orcamento.TETO_SKILL["corpo"], s["nome"] + ": mova o mecânico para o motor ou para references/")
+
     def test_tokens_e_estimativa_por_caracteres(self):
         self.assertEqual(orcamento.tokens(0), 0)
         self.assertEqual(orcamento.tokens(9), 3)

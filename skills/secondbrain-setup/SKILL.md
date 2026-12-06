@@ -1,19 +1,9 @@
 ---
 name: secondbrain-setup
 description: |
-  Configura o SecondBrain completo de um projeto de software: explora o repositório,
-  faz perguntas de setup e gera as 3 camadas de documentação + memória persistente.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "configurar o secondbrain"
-  - "setup do projeto"
-  - "inicializar a memória do projeto"
-  - "criar o vault do projeto"
-  - iniciar um projeto novo no Claude Code
-  
-  Não espere que o usuário diga exatamente "secondbrain" — qualquer pedido de
-  "organizar a documentação do projeto", "criar estrutura de memória" ou
-  "deixar o Claude preparado para este projeto" também deve acionar esta skill.
+  Configura o SecondBrain de um projeto: detecta stack, testes e CI, pergunta o mínimo e gera CLAUDE.md, vault e
+  memória, sem sobrescrever nada. Use para configurar, inicializar ou organizar a documentação e a memória de um
+  projeto, mesmo sem a palavra "secondbrain".
 argument-hint: "[--import-history | --estrutura]"
 ---
 

@@ -18,8 +18,10 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # Linha de base medida em 2026-12-06 (versão 0.8.4, 19 skills), antes da evolução CEMV. Não mude estes números:
 # eles são o "antes" com que cada fase se compara. O teto que o teste cobra fica em TETO_*.
 BASE = {"descricoes": 10433, "corpos": 99334}
-# Teto cobrado por tests/test_orcamento.py. Só pode descer; subir exige justificar no CHANGELOG.
-TETO = {"descricoes": 10500, "corpos": 101000}
+# Teto cobrado por tests/test_orcamento.py. Só pode descer; subir exige justificar no CHANGELOG. Fase 6 do CEMV: 10.500/101.000 -> 4.600/96.000.
+TETO = {"descricoes": 4600, "corpos": 96000}
+# Teto por skill (tests/test_orcamento.py): a description entra em toda sessão; o corpo, quando a skill roda.
+TETO_SKILL = {"descricao": 400, "corpo": 11000}
 
 
 def _partes(texto):

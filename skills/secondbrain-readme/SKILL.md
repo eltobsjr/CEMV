@@ -1,15 +1,9 @@
 ---
 name: secondbrain-readme
 description: |
-  Gera ou atualiza o README.md do projeto usando o contexto já coletado pelo SecondBrain
-  (stack, estrutura, scripts, descrição, features).
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "gera o README"
-  - "atualiza o README"
-  - "cria a documentação principal"
-  - "documenta o projeto"
-  - ao finalizar uma versão ou feature importante
+  Gera ou atualiza o README do projeto a partir do que o SecondBrain já sabe. Use quando pedirem para criar ou
+  atualizar o README ou a documentação principal.
+
 ---
 
 # SecondBrain — README

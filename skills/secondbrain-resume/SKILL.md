@@ -1,18 +1,10 @@
 ---
 name: secondbrain-resume
 description: |
-  Gera um resumo do estado atual do projeto, com pendências abertas e próximas ações.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "resumo do projeto"
-  - "o que está em aberto"
-  - "qual o estado atual"
-  - "o que foi feito até agora"
-  - "me atualiza sobre o projeto"
-  - antes de começar uma nova sessão de trabalho
-  
-  Também útil quando o usuário pergunta "o que falta?" ou quer o histórico completo.
-  Para só retomar o trabalho agora ("por onde eu estava?"), a skill é o /context.
+  Revisão histórica do projeto: o que foi feito nas últimas sessões, o que está aberto e as próximas ações. Use
+  em "resumo do projeto", "o que foi feito até agora" ou "o que falta"; para só retomar o trabalho agora, a
+  skill é o /context.
+
 ---
 
 # SecondBrain — Resume
@@ -25,18 +17,7 @@ Gera um resumo estruturado do estado atual do projeto.
 
 ## Passo 1 — Coletar dados
 
-Execute em paralelo:
-
-```bash
-# Devtracks mais recentes (últimos 5)
-ls {vault}/{devtrack}/ | sort | tail -5
-
-# Git log recente
-git log --oneline -10 2>/dev/null
-
-# Status do repositório
-git status --short 2>/dev/null
-```
+Com o motor, comece por `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" painel` (ESTADO, último devtrack, git, quadro, prazos e specs em até 25 linhas). Sem o motor: `ls {vault}/{devtrack}/ | sort | tail -5`, `git log --oneline -10` e `git status --short`.
 
 Leia:
 0. O **`ESTADO.md`** (papel `estado`), se existir, como ponto de partida — depois confirme com os devtracks

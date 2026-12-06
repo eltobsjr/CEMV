@@ -1,18 +1,9 @@
 ---
 name: secondbrain-feature
 description: |
-  Cria uma spec de funcionalidade estruturada com critérios de aceitação e rastreamento
-  de status por critério. Salva no vault Obsidian do projeto.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "cria uma feature"
-  - "documenta essa funcionalidade"
-  - "cria spec da feature X"
-  - "anota os critérios de aceitação"
-  - "cria uma HU"
-  - "documenta os requisitos de X"
-  - "/feature verificar 003" ou "confere se a feature X está pronta" (verificação independente)
-  - quando for começar a implementar uma funcionalidade nova e quiser registrar o escopo antes
+  Cria a spec de uma funcionalidade com critérios de aceitação verificáveis (coluna Verificação) e confere a
+  feature contra o código com a prova rodando (/feature verificar NNN). Use ao começar uma funcionalidade,
+  documentar requisitos, critérios ou HU, ou quando perguntarem se uma feature está pronta.
 argument-hint: "[nome da feature] | verificar [NNN]"
 ---
 
@@ -95,58 +86,31 @@ O comando devolve o maior número + 1 com 3 dígitos (001, 002, 003...), e `001`
 
 ## Passo 5 — Gerar o documento
 
-Nome do arquivo: `{NNN} - {NomeDaFeature}.md`
+Nome do arquivo: `{NNN} - {NomeDaFeature}.md`. **Spec padrão ou grande:** abra `../../references/feature-modelos.md` (modelo completo: Objetivo, Critérios, Escopo, Dependências, Notas técnicas) e preencha. Não o reproduza de memória.
+
+**Mini-spec** (Passo 1b): só isto:
 
 ```markdown
 ---
 data: {data-de-hoje}
 status: planejada
-resumo: {uma frase: o que a feature entrega e para quem}
+resumo: {uma frase}
 ---
 
-# {NNN} — {Nome da Feature}
+# {NNN} — {Nome}
 
 ## Objetivo
 
-{O que esta feature entrega para o usuário. Uma ou duas frases diretas.
- Foco no valor, não na implementação.}
+{uma linha}
 
 ## Critérios de aceitação
 
 | # | Critério | Verificação | Status |
 |---|---|---|---|
-| CA01 | {Comportamento esperado, verificável} | `{comando ou teste que volta passa/falha}` | 🔲 Pendente |
-| CA02 | {Comportamento esperado, verificável} | `{comando ou teste}` | 🔲 Pendente |
-| CA03 | {Comportamento esperado, verificável} | {passo manual curto, só se não houver comando} | 🔲 Pendente |
-
-{Adicione quantos CAs forem necessários.
- Cada CA deve ser verificável: "o botão aparece quando..." não "funciona bem".
- A coluna Verificação prefere comando ou teste automatizado (`pytest tests/x.py::test_y`, `curl ... | grep`).
- Passo manual só quando não há como automatizar. Critério sem verificação não fecha.
- "deve" e não "deveria": o agente preenche lacuna com suposição.}
-
-## Escopo
-
-### Inclui
-- {O que está dentro do escopo desta feature}
-
-### Não inclui
-{Se houver algo que poderia ser confundido como parte da feature mas não está no escopo.
- Omitir esta seção se não houver ambiguidade.}
-
-## Dependências
-
-{Outras features, sistemas externos, ou trabalho de terceiros necessários antes de implementar.
- Omitir se não houver.}
-
-## Notas técnicas
-
-{Detalhe de implementação: componentes afetados, restrições técnicas. É o que mais envelhece, então fica
- aqui e **fora dos critérios**: os CAs dizem o que tem de ser verdade, não em qual arquivo ou função.
- Uma escolha que deva sobreviver à feature vira `/decision`. Omitir se ainda não houver nada definido.}
+| CA01 | {comportamento verificável} | `{comando ou teste}` | 🔲 Pendente |
 ```
 
-**Mini-spec** (Passo 1b): só o frontmatter, o título, `## Objetivo` (uma linha) e a tabela com **um** CA.
+Em qualquer tamanho: cada CA diz **comportamento**, não implementação; a Verificação prefere comando ou teste (passo manual só sem jeito de automatizar); critério sem verificação não fecha. Arquivos ligados a um CA vão em `## Arquivos por critério` (`- CA01: src/x.py`).
 
 ---
 

@@ -88,3 +88,25 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_setup_modelos.py` (13) escrito antes; primeira execução: 13 erros, depois OK. `test_install.py` +1 (modelos instalados e `--check`), `test_docs.py` +1. Suíte: 287 → 302, OK. Orçamento: corpos 100.973 (teto 101.000); o setup tem 254 linhas (limite 300).
 
 **Não verificado**: o setup completo conduzido por um modelo numa sessão real (entrevista e preenchimento); a detecção foi testada em projetos fictícios, não em repositórios reais grandes.
+
+## Fase 6 — Economia de tokens
+
+**Medido (scripts/orcamento.py, caracteres; tokens ≈ caracteres/4)**
+
+| | base (0.8.4) | depois da Fase 6 | diferença |
+|---|---|---|---|
+| descrições (toda sessão) | 10.433 (≈ 2.609 tokens) | 4.476 (≈ 1.119 tokens) | −57% |
+| corpos (quando a skill roda) | 99.334 (≈ 24.834 tokens) | 95.525 (≈ 23.882 tokens) | −3,8%, já com tudo o que as fases 1 a 5 acrescentaram |
+
+**O que mudou**
+- Descrições: gatilho em uma ou duas frases por skill (todas abaixo de 400 caracteres). As frases antigas foram para `evals/GATILHOS.md`, fonte para casos de avaliação; os nomes absorvidos (ex-/priority, ex-/changelog) continuam nas descrições.
+- Motor com saída curta: `xmem.py painel [projeto] [--json]` (novo `scripts/painel.py`) junta ESTADO, último devtrack, git, colunas do quadro, prazos, o que pode começar e as specs em até 25 linhas. `/context`, `/resume` e `/standup` começam por ele; `/audit` passou as verificações 1, 2, 3, 6 e 8 para a saída do `check_vault.py` e do motor.
+- Modelos por tamanho: o modelo completo da spec foi para `references/feature-modelos.md` (só a spec padrão ou grande o abre); a mini-spec ficou na skill. O detalhe de semana, prazo, ocultos e conciliação do `/board` foi para `references/board-detalhes.md`.
+- Recall em dois passos: julgar pelo título e trecho curto (ou `xmem.py precedentes`), abrir a nota só se não bastar ou se pedirem.
+- ESTADO.md como porta de entrada: o limite de 40 linhas já era cobrado pelo `check_vault`; o painel também o mostra.
+- Orçamento em teste: teto total (descrições 4.600, corpos 96.000), teto por skill (descrição 400, corpo 11.000) e descrições com no máximo metade da base.
+- Evals: três casos novos de gatilho (`resume-dispara`, com um grader que acusa o `/context` disputando, `recall-dispara`, `board-dispara`).
+
+**Testes**: `tests/test_painel.py` (3) escrito antes (primeira execução: erro de import), `test_orcamento.py` +2, `test_docs.py` +2 (inclui o diagnóstico estático do context-dispara: as frases do caso estão na description do /context e não na do /resume). Suíte: 302 → 309, OK.
+
+**Não verificado (custo)**: os evals do `claude plugin eval` não foram rodados. Cada caso roda com e sem o plugin, o que daria cerca de 30 sessões de modelo; fica para o dono rodar (`claude plugin eval . --tag free --runs 1 --no-publish`). O efeito das descrições curtas no disparo das skills só se prova com eles. O caso context-dispara foi conferido só estaticamente.

@@ -1,15 +1,9 @@
 ---
 name: secondbrain-onboarding
 description: |
-  Gera um guia de onboarding para novos desenvolvedores do projeto, usando o contexto
-  do SecondBrain: stack, padrões, estrutura, regras e como rodar.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "cria o guia de onboarding"
-  - "documenta como entrar no projeto"
-  - "guia para novo dev"
-  - "como integrar alguém novo"
-  - ao adicionar alguém novo à equipe
+  Gera o guia de onboarding para quem entra no projeto (stack, estrutura, regras, como rodar e testar). Use
+  quando pedirem um guia para novo dev ou para integrar alguém.
+
 ---
 
 # SecondBrain — Onboarding

@@ -1,15 +1,8 @@
 ---
 name: secondbrain-postmortem
 description: |
-  Gera um documento de post-mortem de incidente com linha do tempo, causa raiz,
-  impacto e plano de ação. Salva no vault do projeto.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "documenta o incidente"
-  - "cria o post-mortem"
-  - "análise do que deu errado"
-  - "relatório de incidente"
-  - após um bug em produção, outage, deploy problemático ou falha crítica
+  Post-mortem de incidente (linha do tempo, causa raiz, impacto, ações que viram cartões). Use depois de bug em
+  produção, queda ou deploy problemático, ou quando pedirem para documentar o incidente.
 argument-hint: "[incidente]"
 ---
 

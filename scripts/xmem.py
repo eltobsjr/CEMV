@@ -2058,6 +2058,8 @@ def main():
     reconcile.add_parser(sp)
     import specs  # noqa: E402  (verificação dos critérios das specs)
     specs.add_parser(sp)
+    import painel  # noqa: E402  (o mecânico de /context, /resume, /standup e /audit numa chamada)
+    painel.add_parser(sp)
     a = p.parse_args()
     global SEM_POLITICA
     SEM_POLITICA = bool(a.sem_politica)
@@ -2085,7 +2087,7 @@ def main():
     {"status": cmd_status, "search": lambda a, c: cmd_search(a, c), "recall": lambda a, c: cmd_search(a, c, True),
      "digest": cmd_digest, "absorb-check": cmd_absorb_check, "related": cmd_related, "patterns": cmd_patterns,
      "dups": cmd_dups, "uso": cmd_uso, "session-close": cmd_session_close, "continuidade": cmd_continuidade, "insights": cmd_insights, "hook-context": cmd_hook_context, "graph": cmd_graph,
-     "global-init": cmd_global_init, "precedentes": cmd_precedentes, "board": lambda a, c: board.cmd(a, c),
+     "global-init": cmd_global_init, "precedentes": cmd_precedentes, "painel": lambda a, c: painel.cmd(a, c), "board": lambda a, c: board.cmd(a, c),
      "reconcile": lambda a, c: reconcile.cmd(a, c)}[a.cmd](a, c)
 
 

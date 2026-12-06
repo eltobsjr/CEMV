@@ -1,19 +1,9 @@
 ---
 name: secondbrain-decision
 description: |
-  Registra uma decisão técnica ou arquitetural tomada durante o projeto, com contexto,
-  alternativas consideradas e consequências. Salva no vault Obsidian do projeto.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "registra essa decisão"
-  - "documenta essa escolha"
-  - "anota por que decidimos X"
-  - "cria um ADR"
-  - "salva o racional dessa decisão"
-  
-  Também PROPOR (e só gravar depois do sim) quando, durante uma conversa técnica, uma decisão importante for tomada
-  e o usuário disser "vamos com X então", "decidido: Y", "optamos por Z" —
-  mesmo sem pedir explicitamente para registrar.
+  Registra uma decisão técnica (ADR no formato MADR: contexto, alternativas, consequências) no vault. Use quando
+  pedirem para registrar ou documentar uma escolha; proponha, e só grave depois do sim, quando o usuário decidir
+  algo importante ("vamos com X", "decidido").
 argument-hint: "[decisão tomada]"
 ---
 

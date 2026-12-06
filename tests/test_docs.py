@@ -193,3 +193,25 @@ class SetupCompletoTest(unittest.TestCase):
         ref = ler("references", "setup-entrevista.md")
         for trecho in ("mobile", "web-banco", "cli", "verificacao_sugerida", "templates/{papel}.md", "fonte-de-verdade"):
             self.assertIn(trecho, ref, trecho)
+
+
+class GatilhosTest(unittest.TestCase):
+    def descricao(self, s):
+        fm = re.match(r"---\n(.*?)\n---", ler("skills", f"secondbrain-{s}", "SKILL.md"), re.S).group(1)
+        return fm[fm.index("description:"):]
+
+    def test_context_e_resume_nao_disputam_o_gatilho(self):
+        """Diagnóstico estático do eval context-dispara: as frases dele estão na description do /context, e a do /resume manda
+        para o /context quando é só retomar o trabalho."""
+        ctx, res = self.descricao("context"), self.descricao("resume")
+        for frase in ("por onde eu estava", "me coloca no contexto"):
+            self.assertIn(frase, ctx)
+            self.assertNotIn(frase, res)
+        self.assertIn("/context", res)
+
+    def test_frases_antigas_guardadas_para_os_evals(self):
+        g = ler("evals", "GATILHOS.md")
+        for s in ("analyze", "board", "context", "feature", "recall", "setup"):
+            self.assertIn(f"## /{s}", g)
+        self.assertIn("ex-/priority", self.descricao("board"))
+        self.assertIn("ex-/changelog", self.descricao("release"))

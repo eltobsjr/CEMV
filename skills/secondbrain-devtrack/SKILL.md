@@ -1,17 +1,9 @@
 ---
 name: secondbrain-devtrack
 description: |
-  Gera o log de sessão (devtrack) do projeto atual e salva no vault SecondBrain.
-  
-  Use esta skill sempre que o usuário pedir para:
-  - "gerar o devtrack"
-  - "criar o log da sessão"
-  - "registrar o que foi feito"
-  - "documentar a sessão"
-  - ao final de uma sessão de implementação
-  
-  Também PROPOR (perguntando antes de gravar) quando o usuário disser "terminamos", "por hoje é isso",
-  "pode encerrar" ou qualquer sinal de encerramento de sessão sem ter gerado o devtrack.
+  Gera o log da sessão (devtrack), reescreve o ESTADO.md e reindexa. Use quando pedirem para registrar a sessão;
+  proponha, e só grave depois do sim, quando o usuário encerrar ("terminamos", "por hoje é isso") sem devtrack.
+
 ---
 
 # SecondBrain — Devtrack
