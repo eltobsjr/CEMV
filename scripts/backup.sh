@@ -13,6 +13,8 @@
 #   backup.sh auto                       usado pelo systemd ao conectar o HD
 #   backup.sh status                     mostra HDs, último backup e fontes
 #   backup.sh sources                    lista o que entra no backup
+#   backup.sh verify [--all]             confere o backup contra o MANIFEST.sha256 (20 arquivos ao acaso; --all confere todos)
+#   backup.sh restore-test               restaura um arquivo ao acaso numa pasta temporária e compara com o manifesto e com a origem
 set -u
 
 MARK=".secondbrain-backup"
@@ -40,6 +42,18 @@ sources() {
   for d in "$HOME"/.claude/projects/*/memory; do
     [ -d "$d" ] && echo "${d#"$HOME"/}"
   done
+}
+
+# sha256 de tudo em current/: sem isso, um arquivo corrompido no HD só aparece no dia em que você precisa dele
+manifest() {
+  local dest="$1"
+  ( cd "$dest/current" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum ) > "$dest/MANIFEST.sha256.tmp" 2>>"$LOG" \
+    && mv "$dest/MANIFEST.sha256.tmp" "$dest/MANIFEST.sha256"
+}
+
+# arquivos acima de MAX_SIZE nas fontes: o rsync os pula em silêncio
+skipped_big() {
+  ( cd "$HOME" && find "$@" -type f -size +"$MAX_SIZE" -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/imports/*' 2>/dev/null | wc -l )
 }
 
 RSYNC_BASE=(rsync -rtR --safe-links --no-perms --no-owner --no-group
@@ -96,9 +110,16 @@ backup_one() {
 Backup do SecondBrain (cópia simples, sem criptografia).
   current/   espelho atual, com os mesmos caminhos relativos a \$HOME (restaurar = copiar de volta)
   _versoes/  versões anteriores de arquivos que mudaram (uma pasta por backup)
+MANIFEST.sha256  sha256 de tudo em current/ (conferido por `backup.sh verify`)
 Nada é apagado por este backup: arquivos removidos na origem permanecem em current/.
 Gerado por secondbrain/scripts/backup.sh
 EOF
+      manifest "$dest" || log "aviso: não consegui gerar o MANIFEST.sha256 em $dest"
+      big=$(skipped_big "${SRC[@]}")
+      if [ "${big:-0}" -gt 0 ]; then
+        log "AVISO: $big arquivo(s) acima de $MAX_SIZE ficaram fora do backup (limite SECONDBRAIN_BACKUP_MAX_SIZE)"
+        notify "Backup SecondBrain: $big arquivo(s) grande(s) ficaram de fora" "Limite $MAX_SIZE"
+      fi
       log "ok: $mount (${#SRC[@]} fontes)"
       notify "Backup SecondBrain concluído" "$mount"
     fi
@@ -108,8 +129,8 @@ EOF
 }
 
 cmd="${1:-run}"; shift || true
-dry=0; force=0
-for a in "$@"; do case "$a" in --dry-run) dry=1;; --force) force=1;; esac; done
+dry=0; force=0; all=0
+for a in "$@"; do case "$a" in --dry-run) dry=1;; --force) force=1;; --all) all=1;; esac; done
 
 case "$cmd" in
   init)
@@ -135,6 +156,40 @@ case "$cmd" in
     d=$(marked_drives)
     [ -z "$d" ] && { echo "Nenhum HD marcado e montado. Conecte o HD e rode: backup.sh init /run/media/$USER/<nome-do-HD>"; exit 1; }
     while IFS= read -r m; do [ -n "$m" ] && backup_one "$m" "$dry" "$force"; done <<< "$d"
+    ;;
+  verify)
+    d=$(marked_drives); [ -z "$d" ] && { echo "Nenhum HD marcado e montado."; exit 1; }
+    rc=0
+    while IFS= read -r m; do
+      [ -z "$m" ] && continue
+      dest="$m/secondbrain-backup/$HOST"
+      [ -f "$dest/MANIFEST.sha256" ] || { echo "$m: sem MANIFEST.sha256 (rode um backup)"; rc=1; continue; }
+      total=$(wc -l < "$dest/MANIFEST.sha256")
+      if [ "$all" = 1 ]; then sel=$(cat "$dest/MANIFEST.sha256"); else sel=$(shuf -n 20 "$dest/MANIFEST.sha256"); fi
+      if out=$(cd "$dest/current" && printf '%s\n' "$sel" | sha256sum -c --quiet 2>&1); then
+        echo "$m: ok ($(printf '%s\n' "$sel" | wc -l) de $total arquivos conferidos)"
+      else
+        echo "$m: ERRO na conferência:"; printf '%s\n' "$out" | sed 's/^/  /'; rc=1
+      fi
+    done <<< "$d"
+    exit "$rc"
+    ;;
+  restore-test)
+    d=$(marked_drives); [ -z "$d" ] && { echo "Nenhum HD marcado e montado."; exit 1; }
+    rc=0
+    while IFS= read -r m; do
+      [ -z "$m" ] && continue
+      dest="$m/secondbrain-backup/$HOST"
+      [ -f "$dest/MANIFEST.sha256" ] || { echo "$m: sem MANIFEST.sha256 (rode um backup)"; rc=1; continue; }
+      line=$(shuf -n 1 "$dest/MANIFEST.sha256"); want=${line%% *}; rel=${line#*  }; rel=${rel#./}
+      tmp=$(mktemp -d); cp -- "$dest/current/$rel" "$tmp/restaurado" 2>/dev/null || { echo "$m: ERRO ao copiar $rel"; rm -rf "$tmp"; rc=1; continue; }
+      got=$(sha256sum "$tmp/restaurado" | cut -d' ' -f1)
+      if [ "$got" != "$want" ]; then echo "$m: ERRO: $rel restaurado não bate com o manifesto"; rc=1
+      elif [ -f "$HOME/$rel" ] && ! cmp -s "$tmp/restaurado" "$HOME/$rel"; then echo "$m: $rel restaurado bate com o manifesto, mas a origem mudou desde o backup (esperado se você editou o arquivo)"
+      else echo "$m: ok, $rel restaurado e conferido"; fi
+      rm -rf "$tmp"
+    done <<< "$d"
+    exit "$rc"
     ;;
   *) echo "comando desconhecido: $cmd"; exit 2;;
 esac

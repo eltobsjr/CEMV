@@ -44,6 +44,52 @@ class BackupTest(unittest.TestCase):
         self.assertIn("HD externo", r.stdout)
         self.assertIn("último em", r.stdout)
 
+    def dest(self):
+        host = subprocess.run(["hostname", "-s"], capture_output=True, text=True).stdout.strip()
+        return os.path.join(self.hd, "secondbrain-backup", host)
+
+    def test_manifesto_verify_e_restore_test(self):
+        self.sb("init", self.hd)
+        self.assertEqual(self.sb("run", "--force").returncode, 0)
+        man = os.path.join(self.dest(), "MANIFEST.sha256")
+        self.assertTrue(os.path.isfile(man), "o backup gera o manifesto")
+        self.assertIn("ESTADO.md", open(man, encoding="utf-8").read())
+        r = self.sb("verify", "--all")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("ok", r.stdout)
+        r = self.sb("restore-test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("restaurado", r.stdout)
+
+    def test_verify_acusa_arquivo_corrompido_no_hd(self):
+        self.sb("init", self.hd)
+        self.sb("run", "--force")
+        for raiz, _, arqs in os.walk(os.path.join(self.dest(), "current")):          # todos: o restore-test sorteia um
+            for nome in arqs:
+                with open(os.path.join(raiz, nome), "a", encoding="utf-8") as fh:
+                    fh.write("corrompido\n")
+        r = self.sb("verify", "--all")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("ERRO", r.stdout)
+        r = self.sb("restore-test")
+        self.assertIn("ERRO", r.stdout)
+
+    def test_avisa_do_arquivo_grande_que_ficou_de_fora(self):
+        self.env["SECONDBRAIN_BACKUP_MAX_SIZE"] = "1M"
+        with open(os.path.join(self.home, "dev/proj_a/ASecondBrain/grande.bin"), "wb") as fh:
+            fh.write(b"0" * (2 * 1024 * 1024))
+        self.sb("init", self.hd)
+        r = self.sb("run", "--force")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("AVISO: 1 arquivo(s) acima de 1M", r.stdout + r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.dest(), "current", "dev/proj_a/ASecondBrain/grande.bin")))
+
+    def test_verify_sem_manifesto_avisa(self):
+        self.sb("init", self.hd)
+        r = self.sb("verify")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("sem MANIFEST", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
