@@ -1985,6 +1985,8 @@ def main():
     board.add_parser(sp)
     import reconcile  # noqa: E402
     reconcile.add_parser(sp)
+    import specs  # noqa: E402  (verificação dos critérios das specs)
+    specs.add_parser(sp)
     a = p.parse_args()
     global SEM_POLITICA
     SEM_POLITICA = bool(a.sem_politica)
@@ -1999,6 +2001,9 @@ def main():
         return
     if a.cmd == "proximo":       # só lê o disco: não precisa do índice
         cmd_proximo(a)
+        return
+    if a.cmd == "spec":          # lê as specs no disco; o índice (se existir) só resolve o nome do projeto
+        specs.cmd(a, connect(readonly=True))
         return
     if a.cmd == "hook-context":  # hook de sessão: só lê o índice pronto (rápido, nunca reindexa)
         c = connect(readonly=True)
