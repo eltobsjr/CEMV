@@ -111,7 +111,7 @@ aside h3{margin:0 0 14px;font-size:18px;line-height:1.35;font-weight:700;overflo
       <button class="btn" id="fclear" title="Limpar todos os filtros">Limpar filtros</button>
       <div id="pop" role="dialog" aria-label="Mais filtros">
         <label>Etiqueta<select id="fe"><option value="">Etiqueta: todas</option></select></label>
-        <label>Tipo<select id="ft"><option value="">Tipo: todos</option><option value="todo">todo</option><option value="manual">manual</option><option value="criterio-feature">critério de feature</option></select></label>
+        <label>Tipo<select id="ft"><option value="">Tipo: todos</option><option value="todo">todo</option><option value="manual">manual</option><option value="criterio-feature">critério de feature</option><option value="criterio-spec">critério de spec</option></select></label>
         <label>Situação<select id="fs"><option value="">Situação: todas</option><option value="atrasado">atrasado</option><option value="hoje">vence hoje</option><option value="chegando">chegando</option><option value="no-prazo">no prazo</option><option value="sem-prazo">sem prazo</option></select></label>
         <label>Projeto<select id="fj"><option value="">Projeto: todos</option></select></label>
       </div>

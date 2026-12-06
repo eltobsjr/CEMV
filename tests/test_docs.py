@@ -149,3 +149,20 @@ class FeatureVerificarTest(unittest.TestCase):
                 n += 1
         self.assertGreater(n, 20)
 
+
+
+class CemvVerificacaoTest(unittest.TestCase):
+    def test_feature_usa_o_motor_e_nunca_aprova_pelo_dono(self):
+        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        for trecho in ("spec status", "spec verificar", "spec aprovar", "nunca sua", "Passo manual não roda"):
+            self.assertIn(trecho, txt, trecho)
+
+    def test_skills_de_leitura_enxergam_reconferir(self):
+        for s in ("context", "resume", "standup", "board"):
+            self.assertIn("reconferir", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
+
+    def test_excecao_do_comando_de_nota_esta_na_regra(self):
+        txt = ler("references", "vault-resolve.md")
+        sec = txt[txt.index("## 4."):txt.index("## 5.")]
+        for trecho in ("texto exato", "aprovacoes.json", "versionado: true", "passo manual nunca roda"):
+            self.assertIn(trecho, sec, trecho)

@@ -39,3 +39,15 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Conferido à mão** num vault fictício em pasta temporária: `aprovar` sem `--sim` mostra o texto exato e sai com 1; com `--sim` grava; `verificar` de um comando que falha devolve 5 linhas do erro, o caminho do log, sai com 1 e põe 🔄 na spec; o passo manual não rodou.
 
 **Pendente / limites**: a detecção de "altera estado" é heurística (pode deixar passar um script próprio que apaga coisas; a aprovação do texto exato continua sendo a trava principal). O comando roda com `shell=True` na pasta ao lado do vault, com o ambiente do usuário.
+
+## Fase 2 — Quadro e skills leem os critérios
+
+**O que mudou**
+- `board.derive` ganhou `derive_criterios`: cada linha da tabela de critérios de uma spec vira um cartão derivado `criterio-spec` (id estável: projeto + caminho da spec + CA). Coluna pela situação da Fase 1: pendente → A fazer, em-progresso → Fazendo, reconferir → Revisão (etiqueta `reconferir`), provado/manual/sem-prova → Feito (`sem-prova` fica como etiqueta), descartado → Descartado. Só leitura: nenhuma caixa é escrita e o `quadro.md` não é criado (regra de `references/fontes-de-verdade.md`). Um critério `reconferir` volta para Revisão mesmo que uma decisão antiga no `quadro.md` diga outra coluna (só Descartado vence).
+- A privacidade do quadro vale igual para esses cartões (vault `titulos` visto de outro projeto mostra "(item de vault restrito)").
+- `fmt_card` mostra `· reconferir` e `· sem prova`. A interface ganhou o filtro "critério de spec".
+- Skills: `/feature` (Passo 6 e Passo 9) usa `spec status`, `spec verificar` e `spec aprovar`; aprovação é sempre do dono; o subagente revisor ficou só para spec grande ou crítica. `/context`, `/resume`, `/standup` e `/board` citam os cartões de critério e o `reconferir`.
+
+**Testes**: `tests/test_board_criterios.py` (4) escrito antes; primeira execução: 1 falha e 2 erros (nenhum cartão de critério), depois OK. `test_docs.py` ganhou 3 testes de texto. Suíte: 264 → 271, OK. Orçamento: corpos 99.334 → 99.970 caracteres (teto 101.000), descrições sem mudança.
+
+**Não verificado**: se o modelo, numa sessão nova, segue o Passo 9 novo (pede o "sim" antes de aprovar). Os evals pagos (`claude plugin eval`) não foram rodados nesta fase por custo.

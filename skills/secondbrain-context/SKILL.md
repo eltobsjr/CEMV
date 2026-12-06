@@ -62,7 +62,7 @@ Produza um output **compacto**. Máximo de 30 linhas. Sem seções desnecessári
 
 ### Em aberto
 {Com o motor, as pendências vivas vêm de `board show --project <p>` (já sem ruído, repetidos e sem-sinal); cite quantos ficaram ocultos
- (`board summary`), sem listá-los. `board ready --project <p> --limit 5` lista o que já pode começar (em A fazer e sem bloqueio aberto), do mais urgente ao menos: use-o para a "próxima ação". Cartão concluído sem `verificado` (veja `board show --status feito --json`) merece uma linha: "{N} concluído(s) sem verificação registrada". Traga também os prazos: `board agenda --project <p>` mostra o que está atrasado, vence hoje ou está chegando;
+ (`board summary`), sem listá-los. `board ready --project <p> --limit 5` lista o que já pode começar (em A fazer e sem bloqueio aberto), do mais urgente ao menos: use-o para a "próxima ação". Os critérios das specs também viram cartões (`criterio-spec`): um em Revisão com `reconferir` (o arquivo dele mudou depois da prova) vem antes do resto, e a ação é `xmem.py spec verificar --spec NNN`; os com `sem prova` merecem uma linha: "{N} concluído(s) sem prova". Traga também os prazos: `board agenda --project <p>` mostra o que está atrasado, vence hoje ou está chegando;
  `board semana --project <p>` abre na última semana com registro.}
 {Lista dos checkboxes [ ] do devtrack mais recente + CHECKLIST.md.
  Máximo 7 itens. Se tiver mais, agrupe ou priorize.

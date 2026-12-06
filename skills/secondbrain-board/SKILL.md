@@ -56,6 +56,7 @@ python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board move <proje
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board add  <projeto> "Texto da tarefa" --coluna a-fazer --prioridade P2 --etiqueta grafo [--prazo +7d] [--responsavel Ana]   # imprime o id do cartão
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board ready  --project <projeto> [--limit 5] [--json]      # o que pode começar já: em A fazer e sem bloqueio aberto
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board verificar <projeto> <id> "pytest tests/test_x.py"   # como se prova que está feito; sem texto, limpa
+# critérios das specs viram cartões `criterio-spec` (só leitura; o Status muda na spec, via `xmem.py spec verificar`); `reconferir` vai para Revisão
 ```
 
 Prioridades: `P0` urgente, `P1` alta, `P2` média, `P3` baixa. Mantenha **no máximo 3 cartões em Fazendo** por projeto; se houver mais, pergunte o que sai.

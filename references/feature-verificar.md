@@ -6,7 +6,7 @@ Instruções para o **subagente de verificação**. Ele roda com contexto limpo:
 
 - O caminho da spec (`{vault}/{features}/NNN - Nome.md`).
 - O intervalo do diff (`git diff <base>..HEAD`) ou a lista de arquivos tocados.
-- A saída das verificações que já rodaram (comando e resultado).
+- A saída das verificações que já rodaram (`xmem.py spec verificar --spec NNN --json`: comando, resultado e trecho).
 
 Não passe a sua conclusão ("acho que está pronto"). Se passar, o verificador concorda com ela.
 

@@ -154,7 +154,7 @@ Os emojis de status são:
 
 O usuário atualiza os status conforme implementa. A skill cria tudo como 🔲 Pendente.
 
-**✅ exige prova.** Marque um CA como ✅ só depois de rodar a verificação dele e ver o resultado (ou quando o usuário disser que conferiu um passo manual). "Implementei" não é prova. Para conferir de fato, use o modo `verificar` (Passo 9).
+**✅ exige prova.** Quem marca ✅ num CA com comando é o `spec verificar` (Passo 9), depois de a verificação passar; num passo manual, só o "sim" do usuário. "Implementei" não é prova.
 
 ---
 
@@ -197,11 +197,16 @@ Não execute o `/release` automaticamente — apenas sugira. O usuário decide.
 
 ## Passo 9 — Modo `verificar` (`/feature verificar NNN`)
 
-Confere a feature **contra o código**, com um verificador que **não participou da implementação**. Quem escreveu o código não deve julgar o próprio código: o mesmo erro de leitura entra na spec, no código e nos testes.
+Confere a feature **contra o código**. "Implementei" não é prova: a prova é a verificação rodando. O motor faz o mecânico e devolve saída curta:
 
-1. Leia a spec `{NNN}` e liste os CAs, a coluna Verificação e o status de cada um.
-2. **Rode as verificações** dos CAs que têm comando ou teste e guarde a saída. Comando que altere estado (migração, deploy, escrita fora do projeto) não roda sem o usuário aprovar.
-3. **Chame um subagente com contexto limpo** (`Agent`, tipo `general-purpose` ou `Explore`), seguindo `../../references/feature-verificar.md`: passe só o caminho da spec, o intervalo do `git diff` e a saída do passo 2. Não passe o seu raciocínio nem a sua opinião sobre o que está pronto.
-4. Receba o relatório por CA (atendido, não atendido, sem evidência, com `arquivo:linha`) e a lista de **código sem requisito** (mudança que nenhum CA pede).
-5. Atualize a coluna Status **só com evidência**: ✅ para o que a verificação passou ou o subagente demonstrou; 🔄 para o que falhou; deixe 🔲 o que ficou sem evidência. Mostre ao usuário a diferença antes de gravar.
-6. Se o código faz algo que a spec não diz, e é o certo, **corrija a spec primeiro** (CA novo ou nota); se não é o certo, aponte como achado. Não deixe spec e código divergirem em silêncio.
+```bash
+X="${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py"
+python3 -I "$X" spec status --spec NNN        # critérios: pendente, em-progresso, provado, reconferir, sem-prova, manual
+python3 -I "$X" spec verificar --spec NNN     # roda só os comandos aprovados; grava a prova fora do vault e o Status (✅ passa, 🔄 falha)
+```
+
+1. **Aprovação é do dono, nunca sua.** O que voltar `aguarda-aprovacao` vem com o texto exato: mostre-o ao usuário e só depois de um "sim" rode `spec aprovar --spec NNN --sim` (fica aprovado até o texto mudar) ou `spec verificar --spec NNN --sim` (só desta vez). Vault versionado e comando que altera estado pedem o "sim" a cada vez. Regra completa: `../../references/vault-resolve.md`, seção 4.
+2. **Passo manual não roda:** pergunte ao usuário se conferiu; só com o "sim" dele o CA vira ✅.
+3. Falhou: mostre o trecho e o caminho do log (não leia o log inteiro sem precisar). `reconferir` = arquivo ligado ao CA mudou depois da prova: rode de novo.
+4. **Spec grande ou crítica** (Passo 1b, ou o usuário pedir): além disso, chame um subagente com contexto limpo seguindo `../../references/feature-verificar.md` (só o caminho da spec, o intervalo do diff e a saída do passo anterior; nunca a sua opinião). Ele aponta CA sem evidência e **código sem requisito**.
+5. Se o código faz algo que a spec não diz e é o certo, **corrija a spec primeiro**; se não é o certo, é achado. Spec e código não divergem em silêncio.

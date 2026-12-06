@@ -23,6 +23,7 @@ xm = sys.modules.get("xmem") or sys.modules.get("__main__")
 if not hasattr(xm, "strip_acc"):  # importado fora do xmem (testes, outras ferramentas)
     import xmem as xm  # noqa: E402
 import pend  # noqa: E402  (mesma pasta; regras do que é tarefa, ruído e pendência superada)
+import specs  # noqa: E402  (critérios das specs e a prova de cada um; Fase 1 do CEMV)
 import semana as sm  # noqa: E402  (semana ISO, prazo, flags e janelas; decisão 012)
 
 SCHEMA = 1
@@ -116,6 +117,46 @@ def derive(c, project=None):
         dev, d1 = last["kind"] == "devtrack", sm.parse_data(first["data"])
         cards[cid].update({"kind": last["kind"], "surgiu": sm.semana_iso(d1) if dev and d1 else "", "semana": "",
                            "feito_em": feito_ev or ((last["data"] or "")[:10] if last["checked"] and dev else "")})
+    cards.update(derive_criterios(c, project))
+    return cards
+
+
+# situação do critério (specs.situacao) -> coluna do quadro. "reconferir" vai para Revisão e não sai de lá por decisão no quadro.md
+COL_CRITERIO = {"pendente": "a-fazer", "em-progresso": "fazendo", "reconferir": "revisao", "provado": "feito", "manual": "feito",
+                "sem-prova": "feito", "descartado": "descartado"}
+
+
+def derive_criterios(c, project=None):
+    """Cartões derivados da tabela de critérios das specs (Critério | Verificação | Status). Só lê: nunca escreve caixa na nota
+    nem cria o quadro.md (references/fontes-de-verdade.md). Id estável: projeto + caminho da spec + CA."""
+    q = "select project, vault, rel, data, sens, policy from notes where kind='feature'" + (" and project=?" if project else "")
+    cards = {}
+    for r in c.execute(q, (project,) if project else ()).fetchall():
+        path = os.path.join(r["vault"], r["rel"])
+        try:
+            sit = specs.situacao(r["vault"], path)
+        except Exception:  # noqa: BLE001  uma spec ilegível não derruba o quadro
+            continue
+        for s in sit:
+            for cr in s["criterios"]:
+                cid = card_id(r["project"], f"spec {r['rel']} {cr['ca']}".lower())
+                prova = cr.get("prova") or {}
+                etiq = [x for x in (cr["situacao"],) if x in ("reconferir", "sem-prova")]
+                feito = cr["situacao"] in ("provado", "manual", "sem-prova")
+                cards[cid] = {
+                    "id": cid, "titulo": f"{cr['ca']} {cr['criterio']}"[:200], "status": COL_CRITERIO[cr["situacao"]], "prioridade": "",
+                    "tipo": "criterio-spec", "projeto": r["project"],
+                    "origem": {"nota": r["rel"], "linha": cr["linha"], "data": r["data"] or "", "ca": cr["ca"], "spec": s["titulo"]},
+                    "criado": r["data"] or "", "atualizado": (prova.get("data") or r["data"] or "")[:10], "idade_dias": _age(r["data"]),
+                    "parado": False, "bloqueado_por": [], "relacionadas": [], "etiquetas": etiq, "modo": "derivado", "responsavel": "",
+                    "prazo": "", "verificado": (f"spec verificar em {prova['data'][:10]}" + (f" ({prova['commit']})" if prova.get("commit") else "")
+                                                if prova.get("resultado") == "passou" and cr["situacao"] in ("provado", "reconferir") else ""),
+                    "marcada": False, "orfao": False, "status_origem": "criterio", "sens": r["sens"], "policy": r["policy"],
+                    "oculto": "", "evidencia": ("mudou depois da prova: " + ", ".join(cr["mudaram"])) if cr["mudaram"] else "",
+                    "reconferir": cr["situacao"] == "reconferir", "situacao": cr["situacao"],
+                    "kind": "feature", "surgiu": "", "semana": "",
+                    "feito_em": (prova.get("data") or "")[:10] if feito else "",
+                }
     return cards
 
 
@@ -295,7 +336,9 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                     "semana": ov["campos"].get("semana", ""), "feito_em": ov["campos"].get("feito-em", ""),
                 }
                 continue
-            if d["status"] == "feito" and ov["col"] != "descartado":
+            if d.get("reconferir") and ov["col"] != "descartado":
+                col = "revisao"        # um critério provado cujo arquivo mudou volta para Revisão, decida o quadro.md o que decidir
+            elif d["status"] == "feito" and ov["col"] != "descartado":
                 col = "feito"          # a origem foi concluída: concluir vale mais que o resto
             else:
                 col = ov["col"]
@@ -709,7 +752,8 @@ def fmt_card(k):
     orf = " (órfão)" if k["orfao"] else ""
     fl = f" · {k['flag_texto']}" if k.get("flag") in ("chegando", "hoje", "atrasado") else ""
     ver = f" · verificado: {k['verificado'][:50]}" if k.get("verificado") else ""
-    return f"- {k['id']} {pr}{k['titulo'][:110]} · {k['projeto']}{extra}{fl}{ver}{orf}"
+    rec = " · reconferir" if k.get("reconferir") else (" · sem prova" if k.get("situacao") == "sem-prova" else "")
+    return f"- {k['id']} {pr}{k['titulo'][:110]} · {k['projeto']}{extra}{fl}{ver}{rec}{orf}"
 
 
 def cmd(a, c):
