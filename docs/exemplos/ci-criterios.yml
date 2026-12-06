@@ -1,0 +1,20 @@
+# Exemplo neutro de workflow (GitHub Actions) para um projeto com o vault VERSIONADO (`versionado: true`).
+# Publica no resumo do job a tabela dos critérios das specs. Não roda comando de verificação: no CI não há
+# aprovação do dono, e o comando de uma nota só roda depois dela. Ajuste o caminho do vault (aqui, AppLojaSecondBrain
+# do projeto fictício app-loja) e de onde vêm as ferramentas do plugin.
+name: criterios-das-specs
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  relatorio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: eltobsjr/secondbrain
+          path: .secondbrain-plugin
+      - name: Tabela dos critérios
+        run: |
+          python3 -I .secondbrain-plugin/scripts/xmem.py spec relatorio --vault AppLojaSecondBrain >> "$GITHUB_STEP_SUMMARY"

@@ -123,3 +123,18 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_specs_gui.py` (8) escrito antes; primeira execução: 1 falha e 1 erro (módulos inexistentes, janela sem as páginas), depois OK. Cobre: payload com situação e aprovação, pendências de aprovação com o texto exato (comando que altera estado nunca "pode guardar", passo manual fora), validação das mensagens (op desconhecida, `..`, projeto errado, spec inexistente), execução em thread com saída ao vivo e sem rodar o não aprovado, Início com "onde estou" e a ação, a prioridade da próxima ação, o JS das duas páginas (`node --check`) e o encaixe na janela (com GTK disponível nesta máquina, o módulo da janela importa). Suíte: 309 → 317, OK.
 
 **NÃO verificado em janela real**: o desenho das páginas, o diálogo de aprovação na tela, o foco e a navegação por teclado, o contraste no tema claro e no escuro, e a saída ao vivo durante uma execução longa. Não abri a janela (não há como conferir visualmente nesta sessão sem mexer na área de trabalho do dono).
+
+## Fase 8 — Automação fora e dentro da interface
+
+**O que mudou** (novo `scripts/automacao.py`, `xmem.py auto ...`; tudo só propõe)
+- `auto rascunho-devtrack`: commits desde o último devtrack, arquivos tocados e a situação das specs; resumo, título e o que ficou aberto saem como `[NEEDS CLARIFICATION]` (são do dono) e o rascunho não tem caixas. `auto rascunho-estado`: rascunho do ESTADO a partir do painel, com `status: rascunho` (o hook já avisa que não é retrato verificado). Os dois só imprimem. O `/devtrack` aponta para o rascunho.
+- "Feito" proposto: `auto semanal` lista as pendências que o git confirma (nível A do `reconcile`); fechar continua sendo `reconcile --aplicar A --sim`, à mão.
+- Avisos: ESTADO.md com mais de 14 dias e commits depois, `revisar-em`/`valido-ate` vencido e spec parada (critério aberto sem prova nem edição há mais de 30 dias).
+- Agendáveis: `auto semanal` e `auto avisos` (só leitura); como agendar com systemd de usuário ou cron está em `docs/exemplos/agendar.md`. Nada foi instalado.
+- PR/CI: `xmem.py spec relatorio` gera a tabela Markdown dos critérios e da última prova, sem rodar comando; exemplo neutro de workflow em `docs/exemplos/ci-criterios.yml` (projeto fictício, só relata).
+- Migração: `auto migrar <vault>` mostra o plano; com `--sim`, copia o vault inteiro para `~/.local/share/secondbrain/backups/migracao/` e só então grava o manifesto inferido. Vault que já tem manifesto é recusado.
+- Nunca automatizado (escrito no módulo e na doc): gravar memória, mudar status por passo manual, rodar comando novo ou alterado, apagar ou substituir nota, commitar ou publicar.
+
+**Testes**: `tests/test_automacao.py` (7). Escritos antes do código, mas a primeira execução só aconteceu depois de o código existir: 1 falha (a spec da fixture tinha data de modificação de hoje e não contava como parada; a fixture passou a envelhecer o arquivo com `os.utime`), depois OK. `test_docs.py` +1. Suíte: 317 → 325, OK.
+
+**Não verificado**: o agendamento de verdade (systemd/cron) e o workflow de CI num repositório real; a revisão semanal num projeto com histórico longo.

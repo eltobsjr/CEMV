@@ -215,3 +215,11 @@ class GatilhosTest(unittest.TestCase):
             self.assertIn(f"## /{s}", g)
         self.assertIn("ex-/priority", self.descricao("board"))
         self.assertIn("ex-/changelog", self.descricao("release"))
+
+
+class AutomacaoDocsTest(unittest.TestCase):
+    def test_devtrack_aponta_o_rascunho_e_agendamento_documentado(self):
+        self.assertIn("auto rascunho-devtrack", ler("skills", "secondbrain-devtrack", "SKILL.md"))
+        ag = ler("docs", "exemplos", "agendar.md")
+        for trecho in ("OnCalendar", "cron", "auto semanal", "nunca é automatizado"):
+            self.assertIn(trecho, ag)

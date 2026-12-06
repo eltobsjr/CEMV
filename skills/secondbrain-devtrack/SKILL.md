@@ -20,6 +20,7 @@ python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" session-close <pr
 
 Entrega de uma vez: data, último devtrack e lacuna, aviso se já existe devtrack de hoje, git da sessão, quadro (abertos), conciliação com o git, revisão semanal e agenda. Sem o motor, use `date`, `ls {vault}/{devtrack}/ | sort | tail -1`, `git status --short` e `git log --since="10 hours ago"`.
 
+- **Rascunho do git:** `xmem.py auto rascunho-devtrack <projeto>` (commits desde o último devtrack, arquivos, specs; o resumo e o que ficou aberto você confirma com o usuário). `auto rascunho-estado` faz o mesmo para o ESTADO.
 - **Lacuna maior que 3 dias:** avise ("o último devtrack foi em {data}") e ofereça um devtrack do período, com o git log como fonte.
 - **Já existe devtrack de hoje:** acrescente a ele em vez de criar outro.
 - **Pendências da sessão anterior:** pergunte **uma vez, em lote**, o destino de cada uma: feito, segue ou descartado (com o motivo). O que o git confirma (nível A do `reconcile`) pode ser proposto como feito; B e C só se o usuário concordar. Registre com `board move <projeto> <id> feito|descartado|bloqueado --bloqueado-por "<motivo>"`; o que segue e tem data recebe `board plan <projeto> <id> --semana esta|proxima --prazo +3d`. Em vault sensível ou versionado o comando pede `--confirmo`: pergunte antes.

@@ -624,6 +624,21 @@ def situacao(vault, spec_path=None):
     return out
 
 
+# ------------------------------------------------------------------ relatório para PR/CI (só lê; não roda nada)
+def relatorio_markdown(vault):
+    """Tabela Markdown dos critérios de todas as specs, com a situação e a última prova local (se houver). Serve de
+    comentário de PR ou resumo de CI. Nunca roda comando: no CI não há aprovação do dono."""
+    out = ["## Critérios das specs", "", "| Spec | CA | Critério | Situação | Última prova |", "|---|---|---|---|---|"]
+    for s in situacao(vault):
+        num = f"{s['numero']:03d}" if s["numero"] is not None else s["rel"]
+        for cr in s["criterios"]:
+            p = cr.get("prova") or {}
+            prova = f"{p.get('resultado', '')} em {p.get('data', '')[:10]}" + (f" ({p['commit']})" if p.get("commit") else "") if p else "—"
+            out.append(f"| {num} | {cr['ca']} | {cr['criterio'].replace('|', '/')} | {cr['situacao']} | {prova} |")
+    out += ["", "Nenhum comando foi rodado para gerar este relatório (`xmem.py spec relatorio`)."]
+    return "\n".join(out)
+
+
 # ------------------------------------------------------------------ spec viva do sistema (derivada dos critérios provados)
 SISTEMA_MAX_LINHAS = 60
 NO_SISTEMA = {"provado": "", "manual": "", "reconferir": " (reconferir)", "sem-prova": " (sem prova)"}
@@ -823,6 +838,9 @@ def cmd(a, c):
     if getattr(a, "spec", None) and not spec:
         raise SystemExit("spec: " + MSG["sem_spec"].format(spec=a.spec))
     sub = a.spec_cmd
+    if sub == "relatorio":
+        print(relatorio_markdown(vault))
+        return
     if sub == "sistema":
         txt = rascunho_sistema(vault)
         if not a.gravar:
@@ -906,6 +924,9 @@ def add_parser(sp):
     ss = s.add_subparsers(dest="spec_cmd", required=True)
     x = ss.add_parser("afetados", help="critérios e testes que um arquivo afeta (o mesmo do tdd-hook); só lê")
     x.add_argument("arquivo"); x.add_argument("project", nargs="?"); x.add_argument("--vault"); x.add_argument("--json", action="store_true")
+    x.set_defaults(spec=None)
+    x = ss.add_parser("relatorio", help="tabela Markdown dos critérios e da última prova (comentário de PR/CI); não roda nada")
+    x.add_argument("project", nargs="?"); x.add_argument("--vault")
     x.set_defaults(spec=None)
     x = ss.add_parser("sistema", help="rascunho do SISTEMA.md (spec viva: o comportamento concluído); grava só com --gravar --sim")
     x.add_argument("project", nargs="?"); x.add_argument("--vault"); x.add_argument("--gravar", action="store_true"); x.add_argument("--sim", action="store_true")
