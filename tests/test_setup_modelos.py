@@ -247,3 +247,74 @@ class DetectarSubprojetosTest(unittest.TestCase):
         self.det.detectar(self.d)
         self.assertLess(time.monotonic() - t0, 3)
         self.assertLessEqual(self.det.MAX_PASTAS, 1000)
+
+
+class DetectarSegundaRodadaTest(unittest.TestCase):
+    """Maven multimódulo e profundo, Flutter em subpasta com android/ios, tipo de projeto misto."""
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="detectar-r2-")
+        import detectar
+        self.det = detectar
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def sub(self, r):
+        return {s["pasta"]: s for s in r["subprojetos"]}
+
+    def test_maven_a_tres_niveis(self):
+        escrever(self.d + "/servicos/backend/api/pom.xml", "<project/>\n")
+        s = self.sub(self.det.detectar(self.d))
+        self.assertEqual(s["servicos/backend/api"]["verificacao"], "cd servicos/backend/api && mvn -q test")
+        self.assertTrue(s["servicos/backend/api"]["pesado"])
+
+    def test_pom_multimodulo_vira_um_subprojeto_so(self):
+        escrever(self.d + "/backend/pom.xml", "<project><modules><module>modulo-api</module><module>modulo-web</module></modules></project>\n")
+        escrever(self.d + "/backend/modulo-api/pom.xml", "<project/>\n")
+        escrever(self.d + "/backend/modulo-web/pom.xml", "<project/>\n")
+        s = self.sub(self.det.detectar(self.d))
+        self.assertEqual(list(s), ["backend"])
+        self.assertEqual(s["backend"]["verificacao"], "cd backend && mvn -q test")
+
+    def test_flutter_em_subpasta_com_plataformas_e_um_comando_por_pasta(self):
+        escrever(self.d + "/app/pubspec.yaml", "name: app\nenvironment:\n  sdk: '>=3.0.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        escrever(self.d + "/app/test/widget_test.dart", "void main() {}\n")
+        escrever(self.d + "/app/android/build.gradle", "// gerado\n")
+        escrever(self.d + "/app/android/app/build.gradle", "// gerado\n")
+        escrever(self.d + "/api/package.json", json.dumps({"name": "api", "scripts": {"test": "jest"}, "devDependencies": {"jest": "1"}}))
+        escrever(self.d + "/servidor/pom.xml", "<project/>\n")
+        r = self.det.detectar(self.d)
+        s = self.sub(r)
+        self.assertEqual(sorted(s), ["api", "app", "servidor"], "android/ do app Flutter não é subprojeto")
+        self.assertEqual(s["app"]["verificacao"], "cd app && flutter test")
+        self.assertEqual(s["api"]["verificacao"], "cd api && npm test")
+        self.assertEqual(s["servidor"]["verificacao"], "cd servidor && mvn -q test")
+
+    def test_dart_puro_em_subpasta_com_test(self):
+        escrever(self.d + "/pacote/pubspec.yaml", "name: pacote\nenvironment:\n  sdk: '>=3.0.0 <4.0.0'\n")
+        escrever(self.d + "/pacote/test/a_test.dart", "void main() {}\n")
+        self.assertEqual(self.sub(self.det.detectar(self.d))["pacote"]["verificacao"], "cd pacote && dart test")
+
+    def test_tipo_misto_vira_monorepo_com_a_lista_de_tipos(self):
+        escrever(self.d + "/mobile/pubspec.yaml", "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        escrever(self.d + "/backend/package.json", json.dumps({"name": "api", "dependencies": {"express": "4", "pg": "8"},
+                                                               "scripts": {"test": "jest"}, "devDependencies": {"jest": "1"}}))
+        r = self.det.detectar(self.d)
+        self.assertEqual(r["tipo_sugerido"], "monorepo")
+        self.assertEqual(r["tipos"], ["mobile", "web-banco"])
+        self.assertTrue(r["monorepo"])
+
+
+class DetectarRaizMultimoduloTest(unittest.TestCase):
+    def test_pom_multimodulo_na_raiz(self):
+        import detectar
+        d = tempfile.mkdtemp(prefix="detectar-mm-")
+        try:
+            escrever(d + "/pom.xml", "<project><modules><module>nucleo</module></modules></project>\n")
+            escrever(d + "/nucleo/pom.xml", "<project/>\n")
+            r = detectar.detectar(d)
+            self.assertEqual(r["verificacao_sugerida"], "mvn -q test")
+            self.assertEqual(r["subprojetos"], [], "os módulos são cobertos pelo mvn da raiz")
+            self.assertTrue(r["testes"][0]["pesado"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)

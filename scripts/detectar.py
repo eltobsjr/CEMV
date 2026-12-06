@@ -14,6 +14,8 @@ MANIFESTOS = ("package.json", "pyproject.toml", "requirements.txt", "setup.py", 
               "build.gradle", "build.gradle.kts", "Gemfile", "Makefile")
 MAX_PASTAS = 600          # pastas visitadas no máximo: o detector não pode demorar em árvore grande
 PROFUNDIDADE = 2          # subprojetos procurados até 2 níveis abaixo da raiz
+PROFUNDIDADE_JVM = 3      # pom.xml e build.gradle aparecem mais fundo (backend/servico/modulo): só eles vão até o 3º nível
+JVM = ("pom.xml", "build.gradle", "build.gradle.kts")
 
 
 def _ler(p, limite=200_000):
@@ -84,9 +86,14 @@ def subprojetos(raiz):
     while fila and vistos < MAX_PASTAS:
         d, nivel = fila.pop(0)
         vistos += 1
-        if nivel > 0 and _tem_manifesto(d):
+        jvm = any(os.path.isfile(os.path.join(d, m)) for m in JVM)
+        if nivel > 0 and (_tem_manifesto(d) if nivel <= PROFUNDIDADE else jvm):
             out.append(os.path.relpath(d, raiz))
-        if nivel >= PROFUNDIDADE:
+            if os.path.isfile(os.path.join(d, "pubspec.yaml")):
+                continue          # app Flutter/Dart: android/, ios/ e afins são dele, não subprojetos
+            if "<modules>" in _ler(os.path.join(d, "pom.xml")):
+                continue          # pom multimódulo: um `mvn -q test` na pasta dele cobre os módulos
+        if nivel >= PROFUNDIDADE_JVM or "<modules>" in _ler(os.path.join(d, "pom.xml")):
             continue
         try:
             filhos = sorted(e.name for e in os.scandir(d) if e.is_dir(follow_symlinks=False))
@@ -112,9 +119,13 @@ def detectar(raiz="."):
         r["linguagens"] += [x for x in s["linguagens"] if x not in r["linguagens"]]
     raiz_tem = _tem_manifesto(raiz)
     r["monorepo"] = r["monorepo"] or (len(subs) + (1 if raiz_tem else 0)) >= 2
+    r["tipos"] = sorted({s["tipo"] for s in subs if s["tipo"] != "desconhecido"} | ({r["tipo_sugerido"]} - {"desconhecido"}))
     if r["tipo_sugerido"] == "desconhecido":
         tipos = [s["tipo"] for s in subs]
-        r["tipo_sugerido"] = next((t for t in ("mobile", "web-banco", "cli") if t in tipos), "desconhecido")
+        if len(subs) >= 2 and len(set(tipos)) >= 2:
+            r["tipo_sugerido"] = "monorepo"          # mobile + backend etc.: a entrevista é por subprojeto (`tipos`)
+        else:
+            r["tipo_sugerido"] = next((t for t in ("mobile", "web-banco", "cli") if t in tipos), "desconhecido")
     if not r["verificacao_sugerida"]:
         r["verificacao_sugerida"] = next((s["verificacao"] for s in subs if s["verificacao"] and not s["pesado"]),
                                          next((s["verificacao"] for s in subs if s["verificacao"]), ""))

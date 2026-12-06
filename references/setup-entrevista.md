@@ -17,6 +17,8 @@ Uma pergunta por vez, sempre com o valor detectado pré-preenchido. Resposta vag
 | qualquer | Design system? Issue tracker (se equipe)? Tem specs formais (HUs, RFCs, PRDs) ou tarefas soltas? |
 | outro | Como se prova que funciona hoje (o comando que o time roda antes de entregar)? |
 
+**Monorepo** (`tipo_sugerido: monorepo`, com `tipos` e `subprojetos`): faça a entrevista de cada tipo da lista e proponha um comando de verificação por subprojeto (`cd <pasta> && ...`); os marcados `pesado` (Maven, Gradle) não entram como verificação padrão sem o usuário pedir.
+
 Para todos: **qual comando prova que está pronto?** Proponha a `verificacao_sugerida` do `detectar.py`; o usuário confirma ou corrige. Ela vira a coluna Verificação da spec inicial e só roda depois de aprovada (`xmem.py spec aprovar`).
 
 ## Modelos (`modelos/` do plugin)
