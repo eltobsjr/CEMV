@@ -1644,7 +1644,7 @@ def cmd_hook_context(a, c):
                            + " (pergunte uma vez; `board add` só depois do sim)")
     except Exception:  # noqa: BLE001  o início de sessão nunca quebra
         pass
-    hits = hybrid(c, q, k=4, project=cur)
+    hits = [h for h in hybrid(c, q, k=6, project=cur) if h["row"]["kind"] != "quadro"][:4]   # o quadro.md é visão, não nota
     registrar_uso("hook", cur, [h["row"]["id"] for h in hits])
     if hits:
         out.append("Notas relevantes: " + "; ".join(f"{h['row']['title'][:60]} `{ref(h['row'])}` {rotulo_nota(h['row'], fm=_fm_meta(c, h['row']['id']))}" for h in hits[:4]))

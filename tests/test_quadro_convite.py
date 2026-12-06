@@ -165,6 +165,20 @@ class QuadroConviteTest(unittest.TestCase):
         self.assertIn("Candidatas ao quadro", out)
         self.assertEqual(out.count("todas, escolher ou nenhuma"), 1, "uma única pergunta")
 
+    def test_hook_nao_lista_o_quadro_como_nota_relevante(self):
+        self.board.apply_changes(self.c, "app-derivado", [{"id": "m000009", "titulo": "Integrar o pagamento por cartão no checkout", "col": "a-fazer",
+                                                          "prioridade": "", "etiquetas": [], "campos": {}}])
+        self.c = self.xmem.index(quiet=True)
+        self.assertTrue(self.c.execute("select 1 from notes where project='app-derivado' and kind='quadro'").fetchone(), "o quadro.md está no índice")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.xmem.cmd_hook_context(SimpleNamespace(cwd=os.path.dirname(self.v["app-derivado"]), max_chars=3000), self.c)
+        rel = [ln for ln in buf.getvalue().splitlines() if ln.startswith("Notas relevantes")]
+        self.assertTrue(rel)
+        self.assertNotIn("app-derivado:quadro", rel[0])
+        os.remove(self.v["app-derivado"] + "/quadro.md")
+        self.c = self.xmem.index(quiet=True)
+
     def test_manifesto_modelo_inferencia_e_setup(self):
         self.assertIn("quadro: manual", ler(os.path.join(RAIZ, "references", "manifest-template.md")))
         self.assertIn('"quadro: derivado', ler(os.path.join(SCRIPTS, "infer_manifest.py")))
