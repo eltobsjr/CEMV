@@ -248,3 +248,23 @@ class CliTest(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ComandoMudouTest(Base):
+    def test_concluido_com_comando_alterado_vira_reconferir_sem_reescrever_a_spec(self):
+        self.s.aprovar(self.vault, "python3 checa.py")
+        self.s.verificar(self.vault, self.spec, ca="CA01")
+        escrever(self.spec, ler(self.spec).replace("`python3 checa.py`", "`python3 checa.py --tudo`"))
+        antes = ler(self.spec)
+        cr = {c["ca"]: c for c in self.s.situacao(self.vault)[0]["criterios"]}["CA01"]
+        self.assertEqual(cr["situacao"], "reconferir")
+        self.assertEqual(cr["motivo"], "comando mudou")
+        self.assertIn("✅", cr.get("verificacao", "") + self.status_na_nota("CA01"), "o ✅ continua escrito na spec")
+        self.assertEqual(ler(self.spec), antes, "a situação é derivada: a spec não é reescrita")
+        import io
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.s.cmd(SimpleNamespace(vault=self.vault, project=None, spec=None, spec_cmd="status", json=False), None)
+        self.assertIn("reconferir (comando mudou)", buf.getvalue())

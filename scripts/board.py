@@ -175,7 +175,8 @@ def derive_criterios(c, project=None):
                     "prazo": "", "verificado": (f"spec verificar em {prova['data'][:10]}" + (f" ({prova['commit']})" if prova.get("commit") else "")
                                                 if prova.get("resultado") == "passou" and cr["situacao"] in ("provado", "reconferir") else ""),
                     "marcada": False, "orfao": False, "status_origem": "criterio", "sens": r["sens"], "policy": r["policy"],
-                    "oculto": "", "evidencia": ("mudou depois da prova: " + ", ".join(cr["mudaram"])) if cr["mudaram"] else "",
+                    "oculto": "", "evidencia": ("mudou depois da prova: " + ", ".join(cr["mudaram"])) if cr["mudaram"] else
+                    ("o comando de verificação mudou depois da prova" if cr.get("motivo") == "comando mudou" else ""),
                     "reconferir": cr["situacao"] == "reconferir", "situacao": cr["situacao"],
                     "kind": "feature", "surgiu": "", "semana": "",
                     "feito_em": (prova.get("data") or "")[:10] if feito else "",

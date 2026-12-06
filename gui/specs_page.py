@@ -27,7 +27,7 @@ def payload(c, project=None):
             s = {k: x for k, x in s.items() if k != "path"}
             s["projeto"] = p
             out.append(s)
-            rec += [{"projeto": p, "rel": s["rel"], "spec": s["titulo"], "ca": cr["ca"], "criterio": cr["criterio"], "mudaram": cr["mudaram"]}
+            rec += [{"projeto": p, "rel": s["rel"], "spec": s["titulo"], "ca": cr["ca"], "criterio": cr["criterio"], "mudaram": cr["mudaram"], "motivo": cr.get("motivo", "")}
                     for cr in s["criterios"] if cr["situacao"] == "reconferir"]
     return {"project": project, "specs": out, "reconferir": rec}
 
@@ -146,7 +146,7 @@ function render(){
   root.append(el('h1',null,'Specs'),el('p','sub','Critérios, situação e última prova. Verificar roda só o comando que você aprovar; passo manual nunca roda.'));
   const sai=el('div');sai.id='saida';root.append(sai);
   if(D.reconferir.length){const f=el('div','card');f.id='fila';f.append(el('h2',null,'Reconferir ('+D.reconferir.length+')'));
-    for(const r of D.reconferir){const it=el('div','item');it.append(el('b',null,r.ca+' '),el('span',null,r.criterio+' · '+r.spec+(r.mudaram.length?' · mudou: '+r.mudaram.join(', '):'')));
+    for(const r of D.reconferir){const it=el('div','item');it.append(el('b',null,r.ca+' '),el('span',null,r.criterio+' · '+r.spec+(r.mudaram.length?' · mudou: '+r.mudaram.join(', '):(r.motivo?' · '+r.motivo:''))));
       const b=el('button','btn pri','Verificar');b.onclick=()=>verificar(r.projeto,r.rel,r.ca);it.append(' ',b);f.append(it)}
     root.append(f)}
   if(!D.specs.length){root.append(el('p','vazio','Nenhuma spec com tabela de critérios (Critério | Verificação | Status) neste projeto.'));return}
@@ -156,7 +156,7 @@ function render(){
     const t=el('table');const hr=el('tr');for(const x of ['CA','Critério','Verificação','Situação','Última prova'])hr.append(el('th',null,x));t.append(hr);
     for(const cr of s.criterios){const tr=el('tr');tr.append(el('td',null,cr.ca),el('td',null,cr.criterio));
       const tv=el('td');if(cr.comando)tv.append(el('code',null,cr.comando));else tv.append(el('span','vazio',cr.verificacao||'—'));if(cr.aprovacao&&cr.comando)tv.append(el('div','prova',cr.aprovacao));tr.append(tv);
-      const ts=el('td');ts.append(el('span','s '+cr.situacao,ROT[cr.situacao]||cr.situacao));tr.append(ts);
+      const ts=el('td');ts.append(el('span','s '+cr.situacao,(ROT[cr.situacao]||cr.situacao)+(cr.motivo?' ('+cr.motivo+')':'')));tr.append(ts);
       const p=cr.prova;tr.append(el('td','prova',p?(p.resultado+' em '+(p.data||'').slice(0,16).replace('T',' ')+(p.commit?' · '+p.commit:'')):'—'));t.append(tr)}
     c.append(t);root.append(c)}
 }

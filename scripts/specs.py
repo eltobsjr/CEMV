@@ -593,7 +593,7 @@ def situacao_criterio(proj, spec, crit, prova):
     if crit["tipo"] != "comando" or ult.get("resultado") != "passou":
         return "sem-prova", []
     if ult.get("comando") != crit["comando"]:
-        return "reconferir", ["(o comando de verificação mudou)"]
+        return "reconferir", []                 # o ✅ era do comando antigo; motivo em `motivo_reconferir`
     mudaram = [f for f, h in (ult.get("arquivos") or {}).items() if _hash_arquivo(os.path.join(proj, f)) != h]
     return ("reconferir" if mudaram else "provado"), mudaram
 
@@ -614,7 +614,8 @@ def situacao(vault, spec_path=None):
             prova = (pv.get(rel) or {}).get(c["ca"])
             sit, mud = situacao_criterio(proj, spec, c, prova)
             item = {k: v for k, v in c.items() if not k.startswith("_")}
-            item.update(situacao=sit, mudaram=mud, prova=(prova or {}).get("ultima"),
+            motivo = ("comando mudou" if not mud else "arquivo mudou") if sit == "reconferir" else ""
+            item.update(situacao=sit, mudaram=mud, motivo=motivo, prova=(prova or {}).get("ultima"),
                         aprovacao=(precisa_aprovacao(vault, c["comando"]) if c["tipo"] == "comando" else ""))
             if item["prova"]:
                 item["prova"] = {k: v for k, v in item["prova"].items() if k != "arquivos"}
@@ -867,7 +868,8 @@ def cmd(a, c):
                     continue
                 extra = f" · mudou: {', '.join(cr['mudaram'])}" if cr["mudaram"] else ""
                 apr = f" · {cr['aprovacao']}" if cr["aprovacao"] and cr["situacao"] != "manual" else ""
-                print(f"- {cr['ca']} [{cr['situacao']}] {cr['criterio'][:90]}{extra}{apr}")
+                rot = cr["situacao"] + (f" ({cr['motivo']})" if cr.get("motivo") else "")
+                print(f"- {cr['ca']} [{rot}] {cr['criterio'][:90]}{extra}{apr}")
         return
     alvos = [spec] if spec else listar_specs(vault)
     if sub == "aprovar":
