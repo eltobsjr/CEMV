@@ -186,3 +186,59 @@ Suíte: 338 → 347, OK. Guarda: árvore limpa. Não rodei o detector nos projet
 3. **Tipo misto:** com dois ou mais subprojetos de tipos diferentes e a raiz sem tipo, `tipo_sugerido` vira `monorepo` e o campo novo `tipos` lista os tipos achados. `references/setup-entrevista.md` diz como entrevistar um monorepo (por subprojeto; o pesado não vira verificação padrão).
 
 **Testes:** `DetectarSegundaRodadaTest` (5) e `DetectarRaizMultimoduloTest` (1), escritos antes. Quatro falharam na primeira execução; o do Dart puro já passava. O da raiz multimódulo falhou antes do ajuste final. Fixtures só fictícias. Suíte: 347 → 353, OK. Não rodei nos projetos reais.
+
+## Renomeio do produto para `cemv` (0.10.0, branch `cemv-rename`)
+
+**Decisões do dono:** cemv em tudo, mas o vault continua SecondBrain; os dois nomes valem até a 1.0; o repositório vira `eltobsjr/cemv`. O dono renomeia no GitHub; aqui só os textos e links foram preparados.
+
+**O que mudou**
+- **Plugin:** `name: cemv` em `plugin.json`, `package.json` e `marketplace.json`, versão 0.10.0, links para `github.com/eltobsjr/cemv`.
+- **Skills:** `skills/secondbrain-*` viraram `skills/cemv-*` (frontmatter e referências), e os textos usam `/cemv-*`.
+  - Aliases `skills/secondbrain-*`: frontmatter mais uma linha de corpo que leva à `cemv-*`, com `disable-model-invocation: true`.
+  - Conferido na documentação do Claude Code (via context7): com essa chave, a skill não entra no contexto ("Description not in context") e só vale digitada.
+  - O `orcamento.py` deixou de contar os aliases e passou a somar só as descrições que entram no contexto (as skills com `disable-model-invocation` ficam de fora). Medição: descrições 4.080 caracteres, corpos 95.588 (tetos 4.600 e 96.000).
+- **Dados:** `~/.local/share/cemv`, via `_vault.dado()`. Cada arquivo é lido da pasta antiga enquanto não existe na nova.
+  - Variáveis `CEMV_*` com `SECONDBRAIN_*` como reserva, via `_vault.env()`.
+  - `xmem.py auto migrar-dados` mostra o plano; com `--sim`, copia arquivo por arquivo. Nunca sobrescreve a nova nem apaga a antiga.
+- **Instalador:** grava em `~/.local/share/cemv/bin` e na cópia de compatibilidade `~/.local/share/secondbrain/bin`.
+  - Atalho e ícones novos: `io.github.eltobsjr.CEMV`.
+  - `--limpar-antigo` remove só o atalho e os ícones antigos.
+- **Interface:** `gui/cemv_gui.py`, com o invólucro `gui/secondbrain_gui.py`.
+- **Logo:** `assets/logo/cemv-*`, gerados de novo pelo `build_logo.py`; só mudou o título dos SVGs.
+- **Backup:** unidades `cemv-backup.*`. `install-backup.sh --limpar-antigo` tira só as `secondbrain-backup.*`; há teste de que as novas ficam.
+- **Hooks e guarda:** os hooks procuram o caminho novo e depois o antigo. O hook da guarda acha o `guard_publico.py` pela raiz do repositório, então renomear a pasta não o quebra; para reinstalar: `--instalar-hook --force`.
+- **Textos:** README (com a seção "Vindo da 0.9 ou antes"), CLAUDE.md, CHANGELOG 0.10.0, docs, references e evals (o grader `nenhuma-skill-secondbrain` virou `nenhuma-skill-cemv`).
+
+**Exceções** (onde o nome antigo continua, cada uma listada em `tests/test_renome.py`):
+- **Vault:** `{Projeto}SecondBrain/`, `*SecondBrain`, `GlobalSecondBrain`, `"SecondBrain"` como sufixo no código, `_secondbrain.md` e `[[_secondbrain]]`, "vault SecondBrain".
+- **Compatibilidade até a 1.0:** skills `secondbrain-*`, `gui/secondbrain_gui.py`, `~/.local/share/secondbrain` (reserva de leitura e cópia de ferramentas), `SECONDBRAIN_*` (reserva), o par `("cemv", "secondbrain")`, `secondbrain@secondbrain` e `eltobsjr/secondbrain` (citados na migração), `io.github.eltobsjr.SecondBrain` (atalho antigo removível), unidades `secondbrain-backup.*`.
+- **Formato do backup no HD:** a marca `.secondbrain-backup` e a pasta `secondbrain-backup/<máquina>` não mudaram, para os HDs já marcados continuarem valendo. Também ficam `backups-secondbrain` (pasta que a busca pula) e o estado antigo `~/.local/state/secondbrain` (reserva).
+- **Histórico e outros:** `CHANGELOG.md`, `docs/EXECUCAO-CEMV.md`, `docs/PENDENCIAS-CEMV.md`, `evals/GATILHOS.md` (frases que usuários dizem), `tests/test_guard.py` (a guarda segue aceitando o nome antigo como nome próprio) e "antes SecondBrain".
+
+**Testes:** `tests/test_renome.py` (10), escrito antes. Na primeira execução: 7 falhas e 2 erros. O de limpeza das unidades antigas foi acrescentado depois de eu achar um defeito que a troca em massa tinha criado: ele falhou antes da correção. Cobre:
+- a varredura do repositório contra o nome antigo;
+- plugin e links;
+- as 19 skills `cemv-*` e os 19 aliases finos;
+- o caminho de dados com reserva;
+- as variáveis com reserva;
+- `migrar-dados` (plano, cópia, sem sobrescrever, sem apagar);
+- o instalador nos dois caminhos e o `--limpar-antigo`;
+- as unidades do backup;
+- o invólucro da interface, os hooks, a guarda e os logos.
+
+Suíte: 353 → 363, OK. Guarda: árvore limpa.
+
+**Defeitos que a troca em massa criou e que foram desfeitos antes do commit:**
+- O sufixo `"SecondBrain"` das pastas de vault no código tinha virado `"CEMV"`.
+- Literais de caminho `"/devtrack"` nos testes tinham virado `"/cemv-devtrack"`.
+- O formato do backup no HD tinha virado `cemv-backup`.
+- O `--limpar-antigo` do backup apontava para as unidades novas: apagaria as novas.
+
+A suíte e o teste novo pegaram todos.
+
+**Não verificado:**
+- Uma sessão real com o plugin instalado como `cemv@cemv`: os comandos `/cemv-*`, um alias `/secondbrain-*` digitado, e a migração a partir da instalação antiga do dono.
+- O systemd de verdade.
+- O redirecionamento do GitHub depois do renomeio.
+
+Nada foi instalado, enviado nem tocado nos vaults reais. Os commits intermediários da branch deixam o teste de renomeio falhando; só o último fecha com a suíte verde.
