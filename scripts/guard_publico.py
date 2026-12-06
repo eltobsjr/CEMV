@@ -5,7 +5,7 @@ O repositório do SecondBrain é público e deve conter só a ferramenta. Nomes 
 você trabalha ficam só no seu computador. Esta guarda impede o contrário:
 
 - A lista de termos proibidos é montada AQUI, no seu computador, a cada execução: os projetos que o índice local conhece
-  (~/.local/share/secondbrain/xmem.db) mais o arquivo ~/.local/share/secondbrain/denylist.txt (um termo por linha, `#`
+  (~/.local/share/cemv/xmem.db) mais o arquivo ~/.local/share/cemv/denylist.txt (um termo por linha, `#`
   comenta) para pessoas e empresas. Ela nunca é gravada no repositório.
 - Padrões genéricos valem em qualquer máquina: caminho da sua pasta pessoal, e-mail (exceto @users.noreply.github.com) e
   formatos comuns de chave e token.
@@ -19,7 +19,7 @@ Uso:
   guard_publico.py --pre-push           lê o que o `git push` vai enviar na entrada padrão (hook de pre-push)
   guard_publico.py --historico          varre todos os commits e só relata (nada é bloqueado)
   guard_publico.py --instalar-hook      instala os hooks de pre-commit e pre-push neste repositório (locais, não versionados)
-Termos que dão falso positivo (palavra comum que também é nome de projeto) vão em ~/.local/share/secondbrain/denylist-permitidos.txt.
+Termos que dão falso positivo (palavra comum que também é nome de projeto) vão em ~/.local/share/cemv/denylist-permitidos.txt.
 Saída 0 sem achados, 1 com achados.
 """
 import os
@@ -29,13 +29,12 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _vault import SEGREDOS_ALTA  # noqa: E402
+from _vault import SEGREDOS_ALTA, dado, env  # noqa: E402
 
 HOME = os.path.expanduser("~")
-DATA = os.path.join(HOME, ".local", "share", "secondbrain")
-DB = os.environ.get("SECONDBRAIN_XMEM_DB") or os.path.join(DATA, "xmem.db")
-DENY = os.path.join(DATA, "denylist.txt")
-ALLOW = os.path.join(DATA, "denylist-permitidos.txt")
+DB = None        # resolvidos na hora (pasta nova de dados, com a antiga como reserva): ver termos_locais
+DENY = None
+ALLOW = None
 PROPRIOS = {"secondbrain", "cemv", "global"}            # nomes do próprio plugin: podem aparecer
 EMAIL_OK = ("@users.noreply.github.com",)
 MARCA = "guard_publico"
@@ -54,7 +53,8 @@ def _linhas(caminho):
 
 def termos_locais(db=None, deny=None, allow=None):
     """Termos proibidos, em minúsculas: projetos do índice local + denylist.txt, menos os permitidos."""
-    db, deny, allow = db or DB, deny or DENY, allow or ALLOW
+    db = db or DB or env("XMEM_DB") or dado("xmem.db")
+    deny, allow = deny or DENY or dado("denylist.txt"), allow or ALLOW or dado("denylist-permitidos.txt")
     out = set()
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -171,7 +171,7 @@ def _barrar(achados, onde):
     if len(achados) > 40:
         print(f"  … e mais {len(achados) - 40}")
     print("Troque por um exemplo fictício. Palavra comum que é falso positivo vai em "
-          "~/.local/share/secondbrain/denylist-permitidos.txt.")
+          "~/.local/share/cemv/denylist-permitidos.txt.")
     return 1
 
 

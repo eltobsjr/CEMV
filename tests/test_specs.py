@@ -115,7 +115,7 @@ class VerificarTest(Base):
         self.assertTrue(r["data"])
         self.assertIn("estado: ok", r["trecho"])
         self.assertTrue(os.path.isfile(r["log"]))
-        self.assertTrue(r["log"].startswith(self.home + "/.local/share/secondbrain/"), "log fora do vault")
+        self.assertTrue(r["log"].startswith(self.home + "/.local/share/cemv/"), "log fora do vault")
         self.assertIn("✅ Concluído", self.status_na_nota("CA01"))
         # o resto da linha e da nota não muda
         self.assertIn("| CA01 | O estado fica ok | `python3 checa.py` |", self.status_na_nota("CA01"))
@@ -150,7 +150,7 @@ class VerificarTest(Base):
     def test_aprovacao_fica_fora_do_vault_e_presa_ao_vault(self):
         self.s.aprovar(self.vault, "python3 checa.py")
         arq = self.s.caminho_aprovacoes()
-        self.assertTrue(arq.startswith(self.home + "/.local/share/secondbrain/"))
+        self.assertTrue(arq.startswith(self.home + "/.local/share/cemv/"))
         self.assertFalse(arq.startswith(self.vault))
         self.assertTrue(self.s.aprovado(self.vault, "python3 checa.py"))
         outro = os.path.join(self.home, "dev", "outro", "OutroSecondBrain")

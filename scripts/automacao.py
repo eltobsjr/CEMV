@@ -156,8 +156,33 @@ def migrar(vault, sim=False):
     return {"copia": dest, "manifesto": os.path.join(vault, "_secondbrain.md")}
 
 
+def migrar_dados(sim=False):
+    """~/.local/share/secondbrain -> ~/.local/share/cemv, arquivo por arquivo: só copia o que ainda não existe no novo;
+    nunca sobrescreve nem apaga. Sem `sim`, devolve só o plano."""
+    import _vault
+    plano = _vault.plano_migracao_dados()
+    if sim:
+        for o, d in plano:
+            os.makedirs(os.path.dirname(d), mode=0o700, exist_ok=True)
+            shutil.copy2(o, d)
+    return plano
+
+
 def cmd(a, c):
     sub = a.auto_cmd
+    if sub == "migrar-dados":
+        import _vault
+        plano = migrar_dados(sim=a.sim)
+        if not plano:
+            print(f"nada a copiar de {_vault.pasta_dados(True)} para {_vault.pasta_dados()}")
+            return
+        print(("copiado" if a.sim else "plano (nada foi copiado; confirme com --sim)") + f": {len(plano)} arquivo(s) de "
+              f"{_vault.pasta_dados(True)} para {_vault.pasta_dados()}. A pasta antiga fica intacta.")
+        for o, _ in plano[:30]:
+            print("- " + os.path.relpath(o, _vault.pasta_dados(True)))
+        if len(plano) > 30:
+            print(f"- … mais {len(plano) - 30}")
+        return
     if sub == "migrar":
         r = migrar(a.vault, sim=a.sim)
         print(r if isinstance(r, str) else f"cópia: {r['copia']}\nmanifesto gravado: {r['manifesto']}")
@@ -192,5 +217,7 @@ def add_parser(sp):
         x = ss.add_parser(nome)
         x.add_argument("project", nargs="?")
         x.add_argument("--json", action="store_true")
+    x = ss.add_parser("migrar-dados", help="copia os dados locais da pasta antiga (secondbrain) para a nova (cemv); só com --sim")
+    x.add_argument("--sim", action="store_true")
     x = ss.add_parser("migrar", help="vault sem manifesto: cópia completa antes, depois o manifesto inferido (só com --sim)")
     x.add_argument("vault"); x.add_argument("--sim", action="store_true")

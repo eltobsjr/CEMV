@@ -1,6 +1,41 @@
-"""Utilitários compartilhados dos scripts do SecondBrain (somente stdlib)."""
+"""Utilitários compartilhados dos scripts do CEMV (somente stdlib)."""
 import os
 import re
+
+# Dados locais: ~/.local/share/cemv. A pasta antiga (até a 0.9) continua lida como reserva, arquivo por arquivo, até alguém
+# rodar `xmem.py auto migrar-dados --sim` (que só copia; nunca apaga a antiga).
+PASTA_DADOS = ("cemv", "secondbrain")
+
+
+def env(nome, padrao=None):
+    """Variável `CEMV_<nome>`, com a antiga `SECONDBRAIN_<nome>` como reserva."""
+    return os.environ.get("CEMV_" + nome) or os.environ.get("SECONDBRAIN_" + nome) or padrao
+
+
+def pasta_dados(antiga=False):
+    return os.path.join(os.path.expanduser("~"), ".local", "share", PASTA_DADOS[1 if antiga else 0])
+
+
+def dado(*partes):
+    """Caminho de um dado local: `CEMV_DADOS` se definido; senão o novo, a menos que só o antigo exista (reserva)."""
+    base = env("DADOS")
+    if base:
+        return os.path.join(base, *partes)
+    novo, antigo = os.path.join(pasta_dados(), *partes), os.path.join(pasta_dados(True), *partes)
+    return antigo if (not os.path.exists(novo) and os.path.exists(antigo)) else novo
+
+
+def plano_migracao_dados():
+    """[(origem, destino)] do que existe na pasta antiga e ainda não existe na nova (arquivo por arquivo)."""
+    antigo, novo, out = pasta_dados(True), pasta_dados(), []
+    for raiz, dirs, arqs in os.walk(antigo):
+        dirs[:] = [d for d in dirs if d != "bin"]          # as ferramentas são do instalador, não dados
+        for f in arqs:
+            o = os.path.join(raiz, f)
+            d = os.path.join(novo, os.path.relpath(o, antigo))
+            if not os.path.lexists(d) and not os.path.islink(o):
+                out.append((o, d))
+    return sorted(out)
 
 SKIP_DIRS = {".obsidian", ".git", ".trash", "node_modules", "imports"}
 # status que tiram a nota da busca e do quadro (prefixo, sem acento e sem caixa não: o frontmatter é do dono)

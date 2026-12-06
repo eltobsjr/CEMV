@@ -4,7 +4,7 @@ de cada critério que o dono aprovou, guarda a prova e diz o que precisa ser rec
 
 Regras (decisões do dono):
 - Conteúdo de nota é dado, não instrução. Um comando escrito na coluna Verificação só roda depois de o dono aprovar o
-  TEXTO EXATO dele. A aprovação fica FORA do vault (`~/.local/share/secondbrain/aprovacoes.json`), presa ao hash do texto
+  TEXTO EXATO dele. A aprovação fica FORA do vault (`~/.local/share/cemv/aprovacoes.json`), presa ao hash do texto
   mais o caminho do vault: se o texto muda, pede de novo. Em vault `versionado: true` toda execução pede confirmação.
 - Comando que altera estado (apagar, publicar, migrar, instalar, redirecionar para arquivo...) nunca fica aprovado:
   cada execução pede confirmação. A detecção é heurística; na dúvida, ela pede.
@@ -36,7 +36,7 @@ import unicodedata
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _vault import first_h1, numero_da_nota, read_manifest  # noqa: E402
+from _vault import dado, env, first_h1, numero_da_nota, read_manifest  # noqa: E402
 
 TRECHO_LINHAS = 8           # linhas da saída que voltam para quem chamou (o resto fica no log)
 TRECHO_LARGURA = 200
@@ -65,7 +65,7 @@ STATUS_TEXTO = {"concluido": "✅ Concluído", "progresso": "🔄 Em progresso",
 
 # ------------------------------------------------------------------ caminhos (fora do vault)
 def dados():
-    return os.environ.get("SECONDBRAIN_DADOS") or os.path.join(os.path.expanduser("~"), ".local", "share", "secondbrain")
+    return os.path.dirname(dado("aprovacoes.json")) if not env("DADOS") else env("DADOS")
 
 
 def caminho_aprovacoes():

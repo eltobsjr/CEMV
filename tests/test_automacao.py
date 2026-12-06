@@ -120,7 +120,7 @@ class AutomacaoTest(unittest.TestCase):
         r = self.auto.migrar(antigo, sim=True)
         self.assertTrue(os.path.isfile(antigo + "/_secondbrain.md"))
         self.assertTrue(os.path.isfile(os.path.join(r["copia"], "decisions", "001 - y.md")), "cópia completa antes de mexer")
-        self.assertTrue(r["copia"].startswith(self.home + "/.local/share/secondbrain/"))
+        self.assertTrue(r["copia"].startswith(self.home + "/.local/share/cemv/"))
         with self.assertRaises(SystemExit):
             self.auto.migrar(antigo, sim=True)          # já tem manifesto: nada a migrar
 

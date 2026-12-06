@@ -4,7 +4,7 @@
 Cada caso: pergunta + trecho do caminho da nota que DEVE aparecer + projeto de origem da consulta
 (para recall, que exclui o projeto atual). As respostas foram verificadas à mão nos vaults reais.
 NENHUM caso fica neste arquivo (o repositório é público e os casos citam assuntos dos seus projetos): todos vivem em
-~/.local/share/secondbrain/eval_local.json, que o script carrega sozinho (--local ARQ usa outro arquivo). Formato em
+~/.local/share/cemv/eval_local.json, que o script carrega sozinho (--local ARQ usa outro arquivo). Formato em
 tests/eval_local.example.json.
 Métrica: posição da nota esperada (hit@3 / hit@5) e MRR.
 
@@ -13,12 +13,12 @@ Uso: eval_xmem.py [--verbose] [--auto [N]] [--local ARQUIVO.json] [--save]
                ou a primeira frase do Contexto de uma decisão; esperado = a própria nota). Nada é gravado no git e o
                texto das notas de vault sensível nunca é impresso. Mede regressão de ranking, não a qualidade "humana".
   --local ARQ  casos escritos à mão fora do repositório: JSON [[consulta, trecho_esperado, projeto_atual|null, descrição, tipo?, extra?], ...]
-               (padrão: ~/.local/share/secondbrain/eval_local.json, se existir). Lugar certo para casos de vault sensível.
+               (padrão: ~/.local/share/cemv/eval_local.json, se existir). Lugar certo para casos de vault sensível.
                `tipo` (opcional): "acha" (padrão: a nota esperada tem de aparecer no top 3); "atual" (a nota esperada aparece no top 3 e a
                superada, em `extra`, NÃO aparece: testa se a substituição funciona); "nenhuma" (nada no acervo responde: passa se o
                primeiro resultado cobrir menos de ABSTENCAO dos termos da pergunta; mede se o motor sabe que não sabe).
                Com menos de 50 casos escritos à mão o intervalo de confiança fica largo demais para comparar ajustes pequenos.
-  --save       grava as métricas como linha de base em ~/.local/share/secondbrain/eval_baseline.json; as próximas
+  --save       grava as métricas como linha de base em ~/.local/share/cemv/eval_baseline.json; as próximas
                execuções mostram a diferença.
 """
 import json
@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import xmem  # noqa: E402
 
 # (consulta, trecho do rel esperado, projeto "atual" simulado ou None, descrição). O repositório é público e não
-# guarda nenhum caso: veja tests/eval_local.example.json para o formato e use ~/.local/share/secondbrain/eval_local.json.
+# guarda nenhum caso: veja tests/eval_local.example.json para o formato e use ~/.local/share/cemv/eval_local.json.
 GOLDEN = []   # vazio de propósito: casos de avaliação citam assuntos reais e ficam só em eval_local.json (fora do git)
 
 # Conjunto SEPARADO, escrito depois do ajuste do motor: não foi usado para calibrar nada.
@@ -72,9 +72,9 @@ def avaliar(caso, res):
     return ok, pos, tipo
 
 
-DATA = os.path.join(os.path.expanduser("~"), ".local", "share", "secondbrain")
-BASELINE = os.path.join(DATA, "eval_baseline.json")
-LOCAL = os.path.join(DATA, "eval_local.json")
+from _vault import dado  # noqa: E402  (pasta de dados nova, com a antiga como reserva)
+BASELINE = dado("eval_baseline.json")
+LOCAL = dado("eval_local.json")
 SECTIONS = ("contexto", "problema", "context", "motivacao", "motivação")
 
 
@@ -160,7 +160,7 @@ def compare_baseline(m, save):
             d = m[k] - old[k]
             print(f"   {k}: {m[k]:.3f} (linha de base {old[k]:.3f}, {'+' if d >= 0 else ''}{d:.3f}{'  ⚠ piorou' if d < -0.01 else ''})")
     if save:
-        os.makedirs(DATA, exist_ok=True)
+        os.makedirs(os.path.dirname(BASELINE), exist_ok=True)
         json.dump(m, open(BASELINE, "w", encoding="utf-8"), indent=1)
         print(f"   linha de base gravada em {BASELINE}")
 

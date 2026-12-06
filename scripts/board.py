@@ -33,7 +33,7 @@ KEYS = [k for k, _ in COLUMNS]
 LABEL = dict(COLUMNS)
 PRIORITIES = ("P0", "P1", "P2", "P3")
 TRIAGE_DAYS = 60            # item aberto há mais que isso nasce em Triagem
-BACKUP_DIR = os.path.join(xm.HOME, ".local/share/secondbrain/backups/quadro")
+BACKUP_DIR = xm.dado("backups", "quadro")
 BACKUP_MANTER = 50          # cópias do quadro.md por projeto; as mais antigas são rotacionadas
 
 
@@ -510,7 +510,7 @@ def _policy_gate(c, project, vault, confirmo):
         raise SystemExit(f"quadro: {project} é sensível ou versionado; gravar `quadro.md` exige confirmação explícita (--confirmo). Nada foi gravado.")
 
 
-NOTAS_BACKUP = os.path.join(xm.HOME, ".local/share/secondbrain/backups/notas")
+NOTAS_BACKUP = xm.dado("backups", "notas")
 _CAIXA = re.compile(r"^(\s*[-*]\s*)\[( |x|X|-)\](\s*)(.+)$")
 _MARCA = {"feito": "x", "descartado": "-"}
 
