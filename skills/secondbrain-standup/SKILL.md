@@ -5,7 +5,6 @@ description: |
   o que será feito hoje e se há bloqueios.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/standup"
   - "gera o standup"
   - "resumo pra daily"
   - "o que reportar na daily"
@@ -15,7 +14,7 @@ description: |
 
 # SecondBrain — Standup
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Gera o texto de daily standup a partir do devtrack mais recente.
 

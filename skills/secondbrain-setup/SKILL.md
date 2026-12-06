@@ -10,7 +10,6 @@ description: |
   - "inicializar a memória do projeto"
   - "criar o vault do projeto"
   - iniciar um projeto novo no Claude Code
-  - "/secondbrain-setup"
   
   Não espere que o usuário diga exatamente "secondbrain" — qualquer pedido de
   "organizar a documentação do projeto", "criar estrutura de memória" ou
@@ -36,7 +35,7 @@ ls *SecondBrain/_secondbrain.md 2>/dev/null
 **Se encontrar uma pasta `{NomeProjeto}SecondBrain/`**, o projeto já foi configurado.
 Não refaça o setup do zero.
 
-- **Vault sem `_secondbrain.md`** (anterior ao esquema 2): rode a **migração assistida** de `references/vault-resolve.md` (seção 3) — inferir a estrutura que já existe, mostrar o plano, esperar confirmação, escrever só o manifesto. Respeite as pastas e nomes próprios do projeto.
+- **Vault sem `_secondbrain.md`** (anterior ao esquema 2): rode a **migração assistida** de `../../references/vault-resolve.md` (seção 3) — inferir a estrutura que já existe, mostrar o plano, esperar confirmação, escrever só o manifesto. Respeite as pastas e nomes próprios do projeto.
 - **`--estrutura` em `$ARGUMENTS`**: mostre o manifesto atual e deixe o usuário ligar/desligar módulos, renomear papéis, registrar pastas em `extras` e ajustar `nomes`, `versionado` e `hooks`. Grave só o `_secondbrain.md`.
 - **Caso contrário**, pergunte:
 
@@ -141,7 +140,7 @@ O nome do vault é sempre `{NomeProjeto}SecondBrain` (sem espaço, CamelCase).
 
 Crie `CLAUDE.md` na raiz do repositório. **Mantenha-o curto (abaixo de ~150 linhas):** só o que o Claude precisa em toda sessão. Detalhe longo vai para o vault, e regras específicas por pasta podem ir em `.claude/rules/*.md` com `paths:` no frontmatter (carregam só quando o Claude toca naqueles arquivos). Se o projeto já tem um CLAUDE.md, **não o sobrescreva**: mostre o que acrescentaria e peça confirmação.
 
-> **Modelo 1** (`references/setup-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 1** (`../../references/setup-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
@@ -150,13 +149,13 @@ Crie `CLAUDE.md` na raiz do repositório. **Mantenha-o curto (abaixo de ~150 lin
 Crie a pasta `{NomeProjeto}SecondBrain/` na raiz do repositório.
 
 **`{NomeProjeto} — Visão Geral.md`**
-> **Modelo 2** (`references/setup-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 2** (`../../references/setup-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
 
-**`_secondbrain.md`** — manifesto do vault. Gere a partir de `references/manifest-template.md`, com `schema: 2`, `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
+**`_secondbrain.md`** — manifesto do vault. Gere a partir de `../../references/manifest-template.md`, com `schema: 2`, `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
 
 **`INDEX.md`** — rode `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/build_index.py" {vault}` depois de criar as notas (mapa gerado; nunca editar à mão).
 
-**`ESTADO.md`** (se o módulo `estado` estiver ligado) — conforme `references/estado-format.md`, com "Agora: setup inicial em {data-de-hoje}".
+**`ESTADO.md`** (se o módulo `estado` estiver ligado) — conforme `../../references/estado-format.md`, com "Agora: setup inicial em {data-de-hoje}".
 
 **`CHECKLIST.md`**
 ```markdown
@@ -186,7 +185,7 @@ Com `versionado: false` o vault é documentação pessoal de cada dev e fica for
 
 ### Camada 3 — Memória do Claude Code
 
-**Calcular o caminho** (regra de `references/vault-resolve.md`, seção 5 — todo caractere não alfanumérico vira `-`):
+**Calcular o caminho** (regra de `../../references/vault-resolve.md`, seção 5 — todo caractere não alfanumérico vira `-`):
 
 ```bash
 MEM="$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')/memory"
@@ -211,28 +210,28 @@ Crie os arquivos abaixo nesse caminho.
 ---
 
 **`project_overview.md`**
-> **Modelo 3** (`references/setup-modelos.md`, seção "Modelo 3"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 3** (`../../references/setup-modelos.md`, seção "Modelo 3"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
 **`feedback_language.md`**
-> **Modelo 4** (`references/setup-modelos.md`, seção "Modelo 4"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 4** (`../../references/setup-modelos.md`, seção "Modelo 4"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
 **`feedback_rules.md`** *(somente se o usuário respondeu regras)*
-> **Modelo 5** (`references/setup-modelos.md`, seção "Modelo 5"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 5** (`../../references/setup-modelos.md`, seção "Modelo 5"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
 **`project_tools.md`** *(somente se equipe + issue tracker ≠ "nenhum")*
-> **Modelo 6** (`references/setup-modelos.md`, seção "Modelo 6"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 6** (`../../references/setup-modelos.md`, seção "Modelo 6"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
 ## Passo 4b — Importar histórico de commits (flag `--import-history`)
 
-**Somente se `$ARGUMENTS` contiver `--import-history`** (pode vir junto do setup ou sozinho num projeto já configurado). Siga `references/import-history.md`: limite de 50 commits, um devtrack por dia e um resumo por commit, gravados nos papéis `devtrack` e `commits` do manifesto.
+**Somente se `$ARGUMENTS` contiver `--import-history`** (pode vir junto do setup ou sozinho num projeto já configurado). Siga `../../references/import-history.md`: limite de 50 commits, um devtrack por dia e um resumo por commit, gravados nos papéis `devtrack` e `commits` do manifesto.
 
 ---
 

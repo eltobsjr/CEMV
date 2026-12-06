@@ -7,7 +7,6 @@ description: |
   `quadro.md` por projeto, no formato do Obsidian Kanban.
 
   Use esta skill sempre que o usuário pedir para:
-  - "/board"
   - "mostra o quadro" / "kanban"
   - "o que estou fazendo" / "o que está bloqueado"
   - "move isso para fazendo" / "marca como bloqueado"
@@ -23,7 +22,7 @@ argument-hint: "[ver | mover | criar | triar | prioridades] [projeto]"
 
 # SecondBrain — Board (quadro kanban)
 
-> **Ferramentas:** defina `$SB` conforme `references/vault-resolve.md`, seção 0. Todo comando abaixo é `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board ...`. O quadro lê o índice (já sincronizado). Mover um cartão para Feito ou Descartado grava o `quadro.md` **e** ajusta a caixa na nota de origem (`[x]` feito, `[-]` descartado; reabrir volta a `[ ]`), com backup da nota fora do vault; se o `ESTADO.md` ou a prioridade citam o item, ganham `revisar:` no frontmatter (o próximo `/devtrack` reescreve e some) e o índice é atualizado. `--sem-propagar` grava só o `quadro.md`; `--dry-run` lista o que seria feito.
+> **Ferramentas:** defina `$SB` conforme `../../references/vault-resolve.md`, seção 0. Todo comando abaixo é `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board ...`. O quadro lê o índice (já sincronizado). Mover um cartão para Feito ou Descartado grava o `quadro.md` **e** ajusta a caixa na nota de origem (`[x]` feito, `[-]` descartado; reabrir volta a `[ ]`), com backup da nota fora do vault; se o `ESTADO.md` ou a prioridade citam o item, ganham `revisar:` no frontmatter (o próximo `/devtrack` reescreve e some) e o índice é atualizado. `--sem-propagar` grava só o `quadro.md`; `--dry-run` lista o que seria feito.
 
 Colunas, na ordem: `triagem`, `a-fazer`, `fazendo`, `bloqueado`, `revisao`, `feito`, `descartado`.
 
@@ -54,7 +53,9 @@ Sempre simule antes de gravar quando houver dúvida (`--dry-run`).
 ```bash
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board move <projeto> <id> fazendo --prioridade P1
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board move <projeto> <id> bloqueado --bloqueado-por "aprovação do usuário"
-python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board add  <projeto> "Texto da tarefa" --coluna a-fazer --prioridade P2 --etiqueta grafo
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board add  <projeto> "Texto da tarefa" --coluna a-fazer --prioridade P2 --etiqueta grafo [--prazo +7d] [--responsavel Ana]   # imprime o id do cartão
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board ready  --project <projeto> [--limit 5] [--json]      # o que pode começar já: em A fazer e sem bloqueio aberto
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board verificar <projeto> <id> "pytest tests/test_x.py"   # como se prova que está feito; sem texto, limpa
 ```
 
 Prioridades: `P0` urgente, `P1` alta, `P2` média, `P3` baixa. Mantenha **no máximo 3 cartões em Fazendo** por projeto; se houver mais, pergunte o que sai.
@@ -112,7 +113,7 @@ O quadro **não mostra por padrão** o que não é pendência viva. Cada cartão
 
 Nada é apagado. `board show --ocultos` lista cada um (com `--json` para integrações), `board summary` informa quantos há por projeto, e **uma decisão sua no `quadro.md` sempre vence** o ocultar automático. Uma sessão posterior que marca `[x]` um item parecido já fecha o cartão antigo como Feito (`status_origem: evidencia`, com a frase em `evidencia`).
 
-Para decidir o que fazer com os ocultos, use `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" reconcile <projeto>`: confronta as pendências com o git e propõe fechamentos em três níveis (A forte, B e C só proposta). `--aplicar A --sim` fecha só o nível A, com a etiqueta `#reconciliado`. Os repositórios vêm da chave `repos:` do manifesto (ver `references/vault-resolve.md`); repositório marcado `referencia` só entra com `--incluir-referencias`.
+Para decidir o que fazer com os ocultos, use `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" reconcile <projeto>`: confronta as pendências com o git e propõe fechamentos em três níveis (A forte, B e C só proposta). `--aplicar A --sim` fecha só o nível A, com a etiqueta `#reconciliado`. Os repositórios vêm da chave `repos:` do manifesto (ver `../../references/vault-resolve.md`); repositório marcado `referencia` só entra com `--incluir-referencias`.
 
 ## Integração com as outras skills
 
@@ -129,7 +130,7 @@ Pedido de "prioridades", "o que falta" ou "próximas tarefas": a fonte é o quad
 1. Leia `board show --project <p> --json` (já deduplicado e sem ruído, repetido ou sem-sinal). Sem o motor, varra os `- [ ]` dos devtracks e do CHECKLIST, descartando o que um devtrack mais novo marcou `[x]`.
 2. Ordene em **Alta** (bloqueante, promessa feita, urgente), **Média** (padrão quando falta informação) e **Baixa** (nice-to-have). Grave a ordem no quadro com `board move <p> <id> <coluna> --prioridade P1`, em vez de reescrever listas.
 3. Escreva `{vault}/{prioridade}` (sobrescreva) **sem caixas `- [ ]`**: caixa escrita aqui voltaria como cartão duplicado. Use lista numerada, com o id do cartão, e no topo `Visão do quadro em {data}`. Nunca copie itens ocultos.
-4. Se o vault tem o papel `estado`, atualize "Próximo passo" e "Bloqueios" do `ESTADO.md` e aponte para `{prioridade}` em vez de duplicar a lista (`references/estado-format.md`).
+4. Se o vault tem o papel `estado`, atualize "Próximo passo" e "Bloqueios" do `ESTADO.md` e aponte para `{prioridade}` em vez de duplicar a lista (`../../references/estado-format.md`).
 5. Confirme: `✓ {N} pendências · Alta {n} · Média {n} · Baixa {n} · salvo em {vault}/{prioridade}` e mostre o arquivo para revisão.
 
-Onde cada fato vive: `references/fontes-de-verdade.md`.
+Onde cada fato vive: `../../references/fontes-de-verdade.md`.

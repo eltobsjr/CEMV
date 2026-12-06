@@ -12,3 +12,4 @@ SecondBrainSecondBrain/
 eval_local.json
 denylist*.txt
 .playwright-mcp/
+evals/results/

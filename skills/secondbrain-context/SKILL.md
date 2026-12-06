@@ -6,7 +6,6 @@ description: |
   imediatamente, não para revisar histórico.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/context"
   - "me coloca no contexto"
   - "qual é o contexto atual"
   - "por onde eu estava"
@@ -20,7 +19,7 @@ description: |
 
 # SecondBrain — Context
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Briefing rápido de início de sessão. Foco em: onde estou, o que está aberto, o que fazer agora.
 
@@ -39,7 +38,7 @@ cat {vault}/{estado} 2>/dev/null
 ls {vault}/{devtrack}/ 2>/dev/null | sort | tail -1
 ```
 
-Se `$SB/xmem.py` existir (`references/vault-resolve.md`, seção 0), `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" hook-context` entrega um retrato curto pronto (estado, notas relevantes, itens parados) e `digest "<próximo passo>" --k 5` aprofunda um tema com linhagem e relacionadas. Use no lugar de ler vários arquivos. Para o que está em andamento, `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board show --project <p> --status fazendo,bloqueado` mostra só Fazendo e Bloqueado (o hook já traz uma linha com isso).
+Se `$SB/xmem.py` existir (`../../references/vault-resolve.md`, seção 0), `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" hook-context` entrega um retrato curto pronto (estado, notas relevantes, itens parados) e `digest "<próximo passo>" --k 5` aprofunda um tema com linhagem e relacionadas. Use no lugar de ler vários arquivos. Para o que está em andamento, `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board show --project <p> --status fazendo,bloqueado` mostra só Fazendo e Bloqueado (o hook já traz uma linha com isso).
 
 Leia:
 1. O **`ESTADO.md`** (papel `estado`), se existir — é o retrato curto e já responde "onde estou". Só abra o devtrack mais recente se o `ESTADO.md` não existir ou estiver mais velho que ele (compare `atualizado:` com a data do devtrack). Ao abrir, foque em `## Status` e `## Próximos passos`
@@ -63,7 +62,7 @@ Produza um output **compacto**. Máximo de 30 linhas. Sem seções desnecessári
 
 ### Em aberto
 {Com o motor, as pendências vivas vêm de `board show --project <p>` (já sem ruído, repetidos e sem-sinal); cite quantos ficaram ocultos
- (`board summary`), sem listá-los. Traga também os prazos: `board agenda --project <p>` mostra o que está atrasado, vence hoje ou está chegando;
+ (`board summary`), sem listá-los. `board ready --project <p> --limit 5` lista o que já pode começar (em A fazer e sem bloqueio aberto), do mais urgente ao menos: use-o para a "próxima ação". Cartão concluído sem `verificado` (veja `board show --status feito --json`) merece uma linha: "{N} concluído(s) sem verificação registrada". Traga também os prazos: `board agenda --project <p>` mostra o que está atrasado, vence hoje ou está chegando;
  `board semana --project <p>` abre na última semana com registro.}
 {Lista dos checkboxes [ ] do devtrack mais recente + CHECKLIST.md.
  Máximo 7 itens. Se tiver mais, agrupe ou priorize.

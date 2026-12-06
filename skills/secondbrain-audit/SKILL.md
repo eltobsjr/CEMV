@@ -6,7 +6,6 @@ description: |
   Produz um relatório com problemas encontrados e ações sugeridas.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/audit"
   - "audita o secondbrain"
   - "verifica a memória do projeto"
   - "o que está desatualizado"
@@ -31,7 +30,7 @@ Execute em paralelo:
 find *SecondBrain/ -type f 2>/dev/null | sort
 
 # Todos os arquivos de memória
-ls "$MEM" 2>/dev/null   # $MEM: ver references/vault-resolve.md, seção 5
+ls "$MEM" 2>/dev/null   # $MEM: ver ../../references/vault-resolve.md, seção 5
 
 # Git log recente (para cruzar com devtracks)
 git log --oneline --since="30 days ago" 2>/dev/null
@@ -40,7 +39,7 @@ git log --oneline --since="30 days ago" 2>/dev/null
 ls src/ 2>/dev/null || ls app/ 2>/dev/null || ls lib/ 2>/dev/null
 ```
 
-**Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`references/vault-resolve.md`, seção 3) antes de auditar.
+**Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`../../references/vault-resolve.md`, seção 3) antes de auditar.
 
 Leia:
 1. **Todos os arquivos de memória** (`~/.claude/projects/.../memory/*.md`)
@@ -159,7 +158,7 @@ wc -l -c "$MEM/MEMORY.md"
 ### Verificação 9 — Links e referências
 
 - `[[links]]` do vault e das memórias que apontam para nota inexistente.
-- `substitui:` / `status: substituída por NNN` em decisões apontando para decisão inexistente, ou a antiga sem o status atualizado.
+- `substitui:` / `substituida-por:` / `status: substituída por NNN` em decisões apontando para decisão inexistente, ou a antiga sem o status atualizado. O `check_vault.py` já lista: nota vigente que cita nota substituída, `revisar-em` ou `valido-ate` vencido, nota de conhecimento sem `resumo:`, ESTADO.md acima de 40 linhas e frontmatter lido diferente com e sem PyYAML.
 - Memórias sem entrada no `MEMORY.md` (órfãs).
 
 **Ação sugerida:** corrigir o link, criar a nota ou remover a referência.
@@ -217,7 +216,7 @@ Se a raiz não for um repositório, procure `.git` nas subpastas imediatas (mono
 
 ### Verificação 15 — Integridade de caminhos (script)
 
-Rode `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" insights` e veja a seção **Quadro** (cartões órfãos e parados em Fazendo/Bloqueado). Rode também `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/check_vault.py" {vault}` (somente leitura). Ele confere: papéis e `extras` do manifesto x pastas reais, `[[links]]` quebrados, frontmatter sem fechamento, caminhos citados no `CLAUDE.md` do projeto que não existem e links/órfãs do `MEMORY.md`. O caso mais grave que ele pega: projeto movido de pasta cujo `CLAUDE.md` ainda manda ler a memória do caminho antigo (a memória nunca é carregada). Para corrigir, aponte o caminho para o diretório de memória atual (`references/vault-resolve.md`, seção 5) — confirme com o usuário se o `CLAUDE.md` for marcado como inviolável. Papel que aponta para arquivo ainda não criado (ex.: `prioridade/atual.md` antes do primeiro `/priority`) é só informativo.
+Rode `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" insights` e veja a seção **Quadro** (cartões órfãos e parados em Fazendo/Bloqueado). Rode também `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/check_vault.py" {vault}` (somente leitura). Ele confere: papéis e `extras` do manifesto x pastas reais, `[[links]]` quebrados, frontmatter sem fechamento, caminhos citados no `CLAUDE.md` do projeto que não existem e links/órfãs do `MEMORY.md`. O caso mais grave que ele pega: projeto movido de pasta cujo `CLAUDE.md` ainda manda ler a memória do caminho antigo (a memória nunca é carregada). Para corrigir, aponte o caminho para o diretório de memória atual (`../../references/vault-resolve.md`, seção 5) — confirme com o usuário se o `CLAUDE.md` for marcado como inviolável. Papel que aponta para arquivo ainda não criado (ex.: `prioridade/atual.md` antes do primeiro `/priority`) é só informativo.
 
 ---
 
@@ -238,7 +237,7 @@ Informe: itens em aberto parados há mais de 14 dias por projeto, projetos sem d
 
 ## Passo 3 — Gerar o relatório
 
-> **Modelo 1** (`references/audit-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 1** (`../../references/audit-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 

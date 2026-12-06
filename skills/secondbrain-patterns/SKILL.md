@@ -6,7 +6,6 @@ description: |
   (padroes/), com problema, solução comum, onde se aplica e exceções.
 
   Use esta skill sempre que o usuário pedir para:
-  - "/patterns"
   - "quais padrões se repetem nos meus projetos"
   - "consolida os padrões"
   - "padroniza essa solução entre os projetos"
@@ -17,7 +16,7 @@ disable-model-invocation: true
 
 # SecondBrain — Patterns (padrões entre projetos)
 
-> **Ferramentas:** `$SB` conforme `references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" global-init`).
+> **Ferramentas:** `$SB` conforme `../../references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" global-init`).
 
 ## Passo 1 — Levantar candidatos
 

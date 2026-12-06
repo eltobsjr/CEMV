@@ -4,7 +4,6 @@ description: |
   Gera o log de sessão (devtrack) do projeto atual e salva no vault SecondBrain.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/devtrack"
   - "gerar o devtrack"
   - "criar o log da sessão"
   - "registrar o que foi feito"
@@ -17,7 +16,7 @@ description: |
 
 # SecondBrain — Devtrack
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é o vault e `{devtrack}`, `{estado}` etc. são os caminhos que o manifesto dá a cada papel.
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é o vault e `{devtrack}`, `{estado}` etc. são os caminhos que o manifesto dá a cada papel.
 
 Gera o log de sessão no vault do projeto. O devtrack é um retrato de fim de sessão e **nunca é reescrito depois**. A parte mecânica fica no motor; aqui entra só o julgamento.
 
@@ -39,12 +38,13 @@ Infira o título pelo que foi feito (a feature ou o sintoma principal; "análise
 
 ## Passo 3 — Escrever
 
-Formato completo e seções opcionais (Bugs corrigidos, Decisões técnicas, Próximos passos) em `references/devtrack-format.md`. Mínimo:
+Formato completo e seções opcionais (Bugs corrigidos, Decisões técnicas, Próximos passos) em `../../references/devtrack-format.md`. Mínimo:
 
 ```markdown
 ---
 tipo: devtrack
 data: YYYY-MM-DD
+resumo: {uma frase: o que mudou e o que ficou aberto}
 commits: [hashes curtos da sessão]
 ---
 
@@ -64,12 +64,14 @@ commits: [hashes curtos da sessão]
 
 **Modo curto** (poucos arquivos, nenhuma decisão, nenhum bug): só `O que foi feito`, `Status` e, se houver, `Próximos passos`. Sessão sem código: `> Sessão de análise e planejamento. Sem implementação de código.` Respeite `nomes.devtrack` e `campos-extra.devtrack` do manifesto.
 
-**Onde vai a pendência.** Caixa `- [ ]` só para o que ainda vai ser feito. Pergunta (`...?`), frase de estado ("nenhum commit feito", "não testado") e etapa de procedimento vão em texto, não em caixa. Tarefa nova que você assume ganha prazo (`board plan` ou `board prazo`); sem prazo aparece como "sem prazo", nunca como atrasada. O que segue vivo vai também no `ESTADO.md`: se o estado vivo cita o item ele continua aberto; se não cita e ele não reaparece em 14 dias de projeto, o quadro o oculta como sem-sinal (`references/fontes-de-verdade.md`).
+**Onde vai a pendência.** Caixa `- [ ]` só para o que ainda vai ser feito, e a tarefa de verdade leva `#tarefa` no fim (`- [ ] Migrar o banco para o PG 16 #tarefa`): o marcador a protege de ser lida como ruído ou dada como sem sinal só porque o projeto ficou quieto. Pergunta (`...?`), frase de estado ("nenhum commit feito", "não testado") e etapa de procedimento vão em texto, não em caixa. Tarefa nova que você assume ganha prazo (`board plan` ou `board prazo`); sem prazo aparece como "sem prazo", nunca como atrasada. O que segue vivo vai também no `ESTADO.md`: se o estado vivo cita o item ele continua aberto; se não cita e ele não reaparece em 14 dias de projeto, o quadro o oculta como sem-sinal (`../../references/fontes-de-verdade.md`).
+
+**Conferir.** Depois de gravar: `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}"/check_vault.py --nota "{arquivo}"`. Corrija os `ERRO` (frontmatter, data, possível segredo) antes de seguir.
 
 ## Passo 4 — Atualizar o que deriva do devtrack
 
 1. **Quadro:** os `- [ ]` do devtrack já aparecem como cartões. O concluído nesta sessão vai para Feito (`board move`) ou vira `- [x]` no devtrack seguinte; o bloqueado vai para `bloqueado`. Projeto sem `quadro.md` e sem uso do quadro: pule.
-2. **`ESTADO.md`** (papel `estado`, ou módulo `estado` ligado): **reescreva inteiro** conforme `references/estado-format.md` (Agora, Próximo passo, Bloqueios, Fatos voláteis com data). Projeto sem o módulo: pule sem perguntar.
+2. **`ESTADO.md`** (papel `estado`, ou módulo `estado` ligado): **reescreva inteiro** conforme `../../references/estado-format.md` (Agora, Próximo passo, Bloqueios, Fatos voláteis com data). Projeto sem o módulo: pule sem perguntar.
 3. **Índices** (falham em silêncio se os scripts faltarem; o `/audit` avisa índice velho):
 
 ```bash

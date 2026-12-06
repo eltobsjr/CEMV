@@ -73,3 +73,79 @@ class ModelosTest(unittest.TestCase):
             for n in re.findall(r"\*\*Modelo (\d+)\*\*", txt):
                 self.assertIn(f"## Modelo {n} —", ref, f"{skill}: modelo {n} sem texto na referência")
             self.assertLess(len(txt.splitlines()), 300 if skill != "audit" else 260)
+
+
+class FeatureVerificarTest(unittest.TestCase):
+    def test_feature_tem_verificacao_tamanho_e_modo_verificar(self):
+        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        for trecho in ("| Verificação |", "NEEDS CLARIFICATION", "Mini-spec", "Modo `verificar`", "references/feature-verificar.md", "✅ exige prova"):
+            self.assertIn(trecho, txt, trecho)
+        self.assertTrue(os.path.isfile(os.path.join(RAIZ, "references", "feature-verificar.md")))
+
+    def test_recall_ensina_reformulacao(self):
+        self.assertIn("--tambem", ler("skills", "secondbrain-recall", "SKILL.md"))
+
+    def test_evals_existem_com_casos_e_graders(self):
+        base = os.path.join(RAIZ, "evals")
+        casos = [d for d in os.listdir(base) if os.path.isfile(os.path.join(base, d, "prompt.md"))]
+        self.assertGreaterEqual(len(casos), 8)
+        for d in casos:
+            gr = os.path.join(base, d, "graders")
+            self.assertTrue(os.path.isdir(gr) and os.listdir(gr), f"{d}: caso sem grader nem carrega")
+            for g in os.listdir(gr):
+                self.assertRegex(ler("evals", d, "graders", g), r"^---\ntype: (tool_used|regex|file_exists|llm)\n", f"{d}/{g}")
+        self.assertIn("evals/results/", ler(".gitignore"))
+
+    def test_todo_caminho_de_references_resolve_a_partir_da_pasta_da_skill(self):
+        """A skill roda com a pasta dela como base: `references/x.md` (na raiz do plugin) não existe ali; `../../references/x.md` sim."""
+        vistos = 0
+        for d in sorted(os.listdir(os.path.join(RAIZ, "skills"))):
+            txt = ler("skills", d, "SKILL.md")
+            self.assertIsNone(re.search(r"(?<!\.\./)references/[A-Za-z0-9_-]+\.md", txt), f"{d}: caminho de references/ sem ../../")
+            for ref in re.findall(r"\.\./\.\./(references/[A-Za-z0-9_.-]+\.md)", txt):
+                vistos += 1
+                self.assertTrue(os.path.isfile(os.path.normpath(os.path.join(RAIZ, "skills", d, "..", "..", ref))), f"{d}: {ref} não existe")
+        self.assertGreater(vistos, 20)
+
+    def test_descriptions_dentro_do_limite_e_sem_linha_que_e_so_o_nome_do_comando(self):
+        for d in sorted(os.listdir(os.path.join(RAIZ, "skills"))):
+            txt = ler("skills", d, "SKILL.md")
+            fm = re.match(r"---\n(.*?)\n---", txt, re.S).group(1)
+            self.assertLess(len(fm), 1024 + 400, d)
+            self.assertIsNone(re.search(r'^\s+- "/[a-z-]+"\s*$', fm, re.M), f"{d}: a invocação por /nome não depende da description")
+
+    def test_skills_ensinam_marcador_numero_por_script_e_acoes_do_postmortem(self):
+        self.assertIn("#tarefa", ler("skills", "secondbrain-devtrack", "SKILL.md"))
+        for s in ("decision", "feature", "rfc", "postmortem"):
+            self.assertIn("proximo", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
+            self.assertIn("check_vault.py", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
+        pm = ler("skills", "secondbrain-postmortem", "SKILL.md")
+        self.assertIn("Passo 5 — Ações viram cartões", pm)
+        self.assertIn("board add", pm)
+        b = ler("skills", "secondbrain-board", "SKILL.md")
+        for cmd in ("board ready", "board verificar"):
+            self.assertIn(cmd, b)
+        self.assertIn("board ready", ler("skills", "secondbrain-context", "SKILL.md"))
+
+    def test_frontmatter_dos_evals_e_yaml_valido(self):
+        """O `claude plugin eval` recusa o caso inteiro se o frontmatter de um prompt.md ou de um grader não for YAML válido."""
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("sem PyYAML")
+        base = os.path.join(RAIZ, "evals")
+        n = 0
+        for raiz, _, arqs in os.walk(base):
+            for a in arqs:
+                if not a.endswith(".md") or a == "README.md" or "results" in raiz.split(os.sep):
+                    continue
+                txt = open(os.path.join(raiz, a), encoding="utf-8").read()
+                m = re.match(r"---\n(.*?)\n---", txt, re.S)
+                self.assertTrue(m, f"{raiz}/{a}: sem frontmatter")
+                try:
+                    self.assertIsInstance(yaml.safe_load(m.group(1)), dict)
+                except yaml.YAMLError as e:
+                    self.fail(f"{os.path.relpath(os.path.join(raiz, a), RAIZ)}: YAML inválido: {e}")
+                n += 1
+        self.assertGreater(n, 20)
+

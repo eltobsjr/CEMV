@@ -5,7 +5,6 @@ description: |
   e estruturar a discussão antes da implementação.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/rfc"
   - "cria um RFC"
   - "proposta de mudança técnica"
   - "documenta essa proposta"
@@ -17,7 +16,7 @@ argument-hint: "[título da proposta]"
 
 # SecondBrain — RFC
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Cria uma proposta formal de mudança técnica para revisar e discutir antes de implementar.
 
@@ -42,10 +41,10 @@ Pergunte:
 ## Passo 2 — Número sequencial
 
 ```bash
-ls {vault}/{rfcs}/ 2>/dev/null | grep -oE "^[0-9]+" | sort -n | tail -1
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}"/xmem.py proximo rfcs
 ```
 
-Use o **maior número + 1** (a contagem de arquivos quebra com lacunas). Se a pasta não existir, crie e comece do 001.
+O comando devolve o **maior número + 1** (a contagem de arquivos quebra com lacunas) e `001` se a pasta não existir; crie-a se faltar.
 
 ---
 
@@ -57,6 +56,7 @@ Nome do arquivo: `{NNN} - {Título da proposta}.md`
 ---
 data: {data-de-hoje}
 status: proposta
+resumo: {uma frase: o que se propõe e qual é o ponto em discussão}
 autor: {inferir do git config user.name ou deixar em branco}
 ---
 
@@ -143,7 +143,7 @@ autor: {inferir do git config user.name ou deixar em branco}
 ## Passo 4 — Confirmar e salvar
 
 Mostre o documento gerado.
-Aguarde aprovação do usuário antes de salvar.
+Aguarde aprovação do usuário antes de salvar. Depois de gravar, confira a nota com `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}"/check_vault.py --nota "<arquivo>"` e corrija os `ERRO` (número repetido, data inválida, possível segredo).
 
 ```
 ✓ RFC salvo: {vault}/{rfcs}/{NNN} - {Título}.md

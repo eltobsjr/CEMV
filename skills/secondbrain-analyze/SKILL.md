@@ -7,8 +7,6 @@ description: |
   top 10 problemas, top 10 pontos fortes e plano de evolução técnica e de produto.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/analyze"
-  - "/analyse"
   - "analisa o projeto"
   - "faz uma análise completa"
   - "revisão técnica do projeto"
@@ -25,7 +23,7 @@ description: |
 
 # SecondBrain — Analyze
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Análise completa, profunda e estratégica do projeto — técnica, arquitetural, funcional, visual e de produto.
 
@@ -105,7 +103,7 @@ Escreva o relatório completo seguindo esta estrutura exata:
 
 ---
 
-> **Modelo 1** (`references/analyze-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 1** (`../../references/analyze-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
 
 ---
 
@@ -130,7 +128,7 @@ Salve em `PROJECT_CONTEXT.md` na raiz do projeto. Este arquivo é lido pelo Clau
 
 O arquivo deve ser **denso e conciso** — não é um resumo do relatório, é um mapa de contexto para o Claude operar com autonomia. Escreva pensando em alguém que vai ler isso em 30 segundos e sair codando.
 
-> **Modelo 2** (`references/analyze-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
+> **Modelo 2** (`../../references/analyze-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
 
 Confirme após salvar:
 ```

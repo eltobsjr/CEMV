@@ -4,7 +4,6 @@ description: |
   Gera um resumo do estado atual do projeto, com pendências abertas e próximas ações.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/resume"
   - "resumo do projeto"
   - "o que está em aberto"
   - "qual o estado atual"
@@ -12,12 +11,13 @@ description: |
   - "me atualiza sobre o projeto"
   - antes de começar uma nova sessão de trabalho
   
-  Também útil quando o usuário chega com "por onde eu estava?" ou "o que falta?".
+  Também útil quando o usuário pergunta "o que falta?" ou quer o histórico completo.
+  Para só retomar o trabalho agora ("por onde eu estava?"), a skill é o /context.
 ---
 
 # SecondBrain — Resume
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Gera um resumo estruturado do estado atual do projeto.
 
@@ -40,7 +40,7 @@ git status --short 2>/dev/null
 
 Leia:
 0. O **`ESTADO.md`** (papel `estado`), se existir, como ponto de partida — depois confirme com os devtracks
-1. Os **3 devtracks mais recentes** completos — para o que foi feito. **A resposta a "o que está aberto?" vem do quadro**, não dos checkboxes: com o motor, `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board show --project <projeto>` (já sem ruído, repetidos e sem-sinal; `references/fontes-de-verdade.md`). Sem o motor, use os `[ ]` dos `## Status`.
+1. Os **3 devtracks mais recentes** completos — para o que foi feito. **A resposta a "o que está aberto?" vem do quadro**, não dos checkboxes: com o motor, `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" board show --project <projeto>` (já sem ruído, repetidos e sem-sinal; `../../references/fontes-de-verdade.md`). Sem o motor, use os `[ ]` dos `## Status`.
 2. O **MEMORY.md** e os arquivos de memória relevantes (`project_overview.md`, qualquer `project_*.md`)
 3. O **CHECKLIST.md** do vault, se existir
 

@@ -112,7 +112,7 @@ Devtrack é retrato de fim de sessão, e uma caixa `- [ ]` nele fica aberta para
 
 | Comando | O que faz |
 |---|---|
-| `/feature` | Spec de funcionalidade com critérios de aceitação rastreáveis (🔲 🔄 ✅ ❌) |
+| `/feature` | Spec de funcionalidade com critérios de aceitação rastreáveis (🔲 🔄 ✅ ❌), cada um com sua verificação; spec proporcional ao tamanho da tarefa e modo `verificar` (um subagente confere a feature contra o código) |
 | `/audit` | 16 verificações: links, caminhos, tarefas abandonadas, devtracks, memórias conflitantes, vault x manifesto, limites do `MEMORY.md`, frescor, segredos, equipe nova em vault privado, índice/estado/backup, integridade de caminhos e memória cruzada (parados, contradições, duplicatas) |
 | `/analyze` | Análise completa em 16 dimensões, com nota geral, top 10 problemas e pontos fortes. Salva `PROJECT_CONTEXT.md`. |
 
@@ -161,14 +161,14 @@ O grafo ainda tem **linha do tempo**, filtro de **etiquetas**, **busca no corpo 
 <p align="center"><img src="assets/screenshots/leitor.png" alt="Leitor de notas com coluna de contexto" width="49%"> <img src="assets/screenshots/insights.png" alt="Página Insights" width="49%"></p>
 <sub>Capturas feitas sobre um vault fictício (três projetos inventados), nunca sobre dados reais.</sub>
 - **Vault global** `~/GlobalSecondBrain/`: um cartão por projeto (só ponteiros), `padroes/`, `licoes/` e `docs/`.
-- **Qualidade da busca (medida por você):** `tests/eval_xmem.py` mede `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/secondbrain/eval_local.json` (o repositório não traz casos, por ser público). A busca é lexical: entende siglas e termos técnicos bem, mas não sinônimos.
+- **Qualidade da busca (medida por você):** `tests/eval_xmem.py` mede `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/secondbrain/eval_local.json` (o repositório não traz casos, por ser público). A busca é lexical: entende siglas e termos técnicos bem, acha flexões em português (autenticar, autenticação) e o título, o projeto e o tipo da nota contam como contexto; sinônimos ficam por conta de quem busca (`recall --tambem "outra forma de dizer"`, repetível, com as listas fundidas por RRF). Os casos podem ser dos tipos `acha`, `atual` (a nota nova vence a superada) e `nenhuma` (nada no acervo responde), e o resultado sai com intervalo de confiança.
 
 Arquitetura completa, limiares e limites: [`docs/ARQUITETURA-MEMORIA-CRUZADA.md`](docs/ARQUITETURA-MEMORIA-CRUZADA.md). Revisão dos `CLAUDE.md`: [`docs/REVISAO-CLAUDE-MD.md`](docs/REVISAO-CLAUDE-MD.md).
 
 ### Backup e hooks
 
-- **Backup em HD externo:** `scripts/backup.sh` copia vaults, `CLAUDE.md` e memória para um HD que você marcou (`init`), em cópia simples. **Nunca apaga:** versões antigas vão para `_versoes/`. `scripts/install-backup.sh` instala um gatilho do systemd (sem sudo) que roda o backup ao conectar o HD.
-- **Hook de início de sessão** (`hooks/`, opcional): com `hooks: true` no manifesto, injeta o estado do projeto e até 4 notas relevantes (no máximo 1.500 caracteres, sem chamar modelo). Desligado por padrão.
+- **Backup em HD externo:** `scripts/backup.sh` copia vaults, `CLAUDE.md` e memória para um HD que você marcou (`init`), em cópia simples. **Nunca apaga:** versões antigas vão para `_versoes/`. Cada backup grava um `MANIFEST.sha256`: `backup.sh verify` confere uma amostra (ou `--all`) e `backup.sh restore-test` restaura um arquivo ao acaso e o compara; arquivos acima do limite de tamanho, que o rsync pula, viram aviso. `scripts/install-backup.sh` instala um gatilho do systemd (sem sudo) que roda o backup ao conectar o HD.
+- **Hook de início de sessão** (`hooks/`, opcional): com `hooks: true` no manifesto, injeta o estado do projeto e até 4 notas relevantes, cada uma com data, idade e status (no máximo 1.500 caracteres, sem chamar modelo), e avisa que nota é registro: se discordar do código, vale o código. Também roda depois de uma compactação (`compact`), para o contexto não se perder. Um hook de fim de sessão (`session-end.sh`) deixa um marcador local, e a sessão seguinte avisa se o dia acabou sem `/devtrack`. O texto sai como `additionalContext`, com as tags do sistema neutralizadas. Desligado por padrão.
 
 ---
 
@@ -218,7 +218,7 @@ secondbrain/
 ├── .claude-plugin/                    ← plugin.json e marketplace.json
 ├── CLAUDE.md                          ← instruções do próprio repositório
 ├── skills/                            ← as 19 skills (uma pasta por skill)
-├── hooks/                             ← SessionStart opcional (hooks.json, session-start.sh)
+├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
 ├── scripts/
 │   ├── xmem.py                        ← memória cruzada: índice, busca, recall, digest, absorb-check, patterns
 │   ├── install-tools.sh               ← instala ferramentas em ~/.local/share/secondbrain/bin, ícones e atalho
@@ -251,7 +251,10 @@ python3 -I -m unittest discover -s tests          # motor, privacidade, linhagem
 python3 -I tests/eval_xmem.py                     # qualidade da busca (conjuntos de ajuste e reservado)
 # casos que tocam vault sensível ficam fora do repositório: ~/.local/share/secondbrain/eval_local.json (carregado sozinho)
 python3 -I tests/eval_xmem.py --auto --save       # 150 consultas geradas do seu índice; --save grava a linha de base, as próximas execuções mostram a diferença
-python3 -I scripts/check_vault.py <pasta-do-vault>   # integridade de um vault
+claude plugin eval . --tag free --runs 1 --no-publish --allow-tools Write   # evals/: a skill certa dispara e nada grava antes do sim (gasta chamadas do modelo)
+python3 -I scripts/check_vault.py <pasta-do-vault>   # integridade de um vault (e do ciclo de vida das notas)
+python3 -I scripts/check_vault.py --nota <arquivo.md>  # confere uma nota recém-gravada
+python3 -I scripts/xmem.py proximo decisoes            # próximo número sequencial (decisoes, features, rfcs, postmortems)
 ```
 
 ---

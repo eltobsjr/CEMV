@@ -5,7 +5,6 @@ description: |
   do SecondBrain: stack, padrões, estrutura, regras e como rodar.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/onboarding"
   - "cria o guia de onboarding"
   - "documenta como entrar no projeto"
   - "guia para novo dev"
@@ -15,7 +14,7 @@ description: |
 
 # SecondBrain — Onboarding
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Gera um guia de onboarding completo para novos desenvolvedores, usando tudo que
 o SecondBrain sabe sobre o projeto.

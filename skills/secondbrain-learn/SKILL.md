@@ -5,7 +5,6 @@ description: |
   simultaneamente na memória persistente do Claude Code e no vault Obsidian do projeto.
   
   Use esta skill sempre que o usuário pedir para:
-  - "/learn"
   - "salva isso na memória"
   - "anota isso"
   - "guarda esse aprendizado"
@@ -21,7 +20,7 @@ argument-hint: "[o que registrar]"
 
 # SecondBrain — Learn
 
-> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
+> **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Captura um aprendizado e persiste nos dois lugares: memória do Claude Code + vault Obsidian.
 
@@ -75,7 +74,7 @@ O nome do arquivo será: `{tipo}_{slug}.md`
 
 ## Passo 4 — Calcular o caminho da memória
 
-Use a regra de `references/vault-resolve.md`, seção 5 (todo caractere não alfanumérico do `pwd` vira `-`, não só `/`):
+Use a regra de `../../references/vault-resolve.md`, seção 5 (todo caractere não alfanumérico do `pwd` vira `-`, não só `/`):
 
 ```bash
 MEM="$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')/memory"
@@ -85,7 +84,7 @@ MEM="$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')/memory"
 
 ## Passo 4b — Procurar antes de criar (checagem de absorção)
 
-Com `$SB` definido (`references/vault-resolve.md`, seção 0), rode:
+Com `$SB` definido (`../../references/vault-resolve.md`, seção 0), rode:
 
 ```bash
 python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/xmem.py" absorb-check "<texto do aprendizado>" --project <projeto>
