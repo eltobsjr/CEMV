@@ -17,7 +17,8 @@ grep -qE '^hooks:[[:space:]]*true' "$manifest" || exit 0
 vault=$(dirname "$manifest")
 HERE="$(cd "$(dirname "$0")" && pwd)"
 XM="$HERE/../scripts/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/secondbrain/bin/xmem.py"
-if [ -f "$XM" ] && out=$(timeout 4 python3 -I "$XM" hook-context --cwd "$dir" 2>/dev/null) && [ -n "$out" ]; then
+# `--json`: o contexto sai como additionalContext (o Claude Code o embrulha e escapa as tags do sistema)
+if [ -f "$XM" ] && out=$(timeout 4 python3 -I "$XM" hook-context --json --cwd "$dir" 2>/dev/null) && [ -n "$out" ]; then
   echo "$out"
   exit 0
 fi

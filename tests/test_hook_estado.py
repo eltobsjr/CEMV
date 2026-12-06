@@ -73,7 +73,11 @@ class HookEstadoTest(unittest.TestCase):
 
     def test_estado_normal_entra_no_contexto(self):
         self.escrever_estado(f"atualizado: {dia(1)}\n")
-        self.assertIn("Fase de testes em andamento", self.hook())
+        out = self.hook()
+        self.assertIn("Fase de testes em andamento", out)
+        self.assertIn("vale o código", out, "a nota é registro, não ordem")
+        self.assertIn(f"ESTADO.md atualizado em {dia(1)}", out, "cada fato vem com a data dele")
+        self.assertLess(out.index("vale o código"), out.index("Fase de testes"), "o aviso vem antes do conteúdo")
 
     def test_rascunho_nao_entra_como_fato(self):
         self.escrever_estado(f'atualizado: {dia(1)}\nultimo-devtrack: "Sessao"\norigem: rascunho gerado na migração a partir do último devtrack (o /devtrack reescreve)\n')
