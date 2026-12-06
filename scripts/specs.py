@@ -527,6 +527,7 @@ def verificar(vault, spec_path, ca=None, confirmar=False, gravar=True, timeout=T
             out.append(dict(base, resultado="aguarda-aprovacao", motivo=motivo))
             continue
         ligados = arquivos_ligados(proj, spec, crit["ca"])
+        anterior = ((provas(vault).get(rel) or {}).get(crit["ca"]) or {}).get("ultima") or {}
         ts = datetime.now()
         nome = f"{spec['numero']:03d}-" if spec["numero"] is not None else _slug(spec_path)[:20] + "-"
         nome += f"{crit['ca']}-{ts:%Y%m%d-%H%M%S-%f}.log"
@@ -537,6 +538,10 @@ def verificar(vault, spec_path, ca=None, confirmar=False, gravar=True, timeout=T
         rec = dict(base, resultado=resultado, codigo=codigo, data=ts.isoformat(timespec="seconds"), commit=commit, sujo=sujo,
                    trecho=_trecho(linhas), log=log_path, duracao=round(time.monotonic() - t0, 2),
                    arquivos={f: _hash_arquivo(os.path.join(proj, f)) for f in ligados})
+        if resultado != "passou" and (crit["status"] == "concluido" or anterior.get("resultado") == "passou"):
+            rec["aprendizado_proposto"] = (f"{crit['ca']} da spec {spec['numero'] if spec['numero'] is not None else rel} passava"
+                                           + (f" (em {anterior['data'][:10]}, {anterior.get('commit') or 'sem commit'})" if anterior.get("data") else "")
+                                           + " e quebrou. Se a causa ensinar algo, proponha um /learn ao usuário; não grave sem o sim.")
         out.append(rec)
         _guardar_prova(vault, rel, rec)
         if resultado == "passou":
@@ -619,6 +624,52 @@ def situacao(vault, spec_path=None):
     return out
 
 
+# ------------------------------------------------------------------ spec viva do sistema (derivada dos critérios provados)
+SISTEMA_MAX_LINHAS = 60
+NO_SISTEMA = {"provado": "", "manual": "", "reconferir": " (reconferir)", "sem-prova": " (sem prova)"}
+
+
+def caminho_sistema(vault):
+    try:
+        papeis = read_manifest(vault)[0]
+    except (OSError, SystemExit):
+        papeis = {}
+    return os.path.join(vault, papeis.get("sistema") or "SISTEMA.md")
+
+
+def rascunho_sistema(vault, hoje=None):
+    """SISTEMA.md: o que o sistema faz hoje, uma linha por critério concluído, agrupado por spec. Comportamento (o texto do
+    critério), nunca o comando nem o arquivo. Curto por construção: até SISTEMA_MAX_LINHAS linhas de comportamento."""
+    hoje = hoje or datetime.now().date().isoformat()
+    corpo, n = [], 0
+    for s in situacao(vault):
+        itens = [f"- {c['criterio']}{NO_SISTEMA[c['situacao']]}" for c in s["criterios"] if c["situacao"] in NO_SISTEMA]
+        if not itens:
+            continue
+        if n + len(itens) > SISTEMA_MAX_LINHAS:
+            corpo.append(f"\n(… mais specs; o limite é {SISTEMA_MAX_LINHAS} linhas: veja `xmem.py spec status`)")
+            break
+        corpo += ["", f"## {s['titulo']}"] + itens
+        n += len(itens)
+    cab = ["---", "tipo: sistema", f"atualizado: {hoje}", "fonte: critérios concluídos das specs (xmem.py spec sistema)", "---", "",
+           "# Sistema — o que ele faz hoje", "",
+           "Comportamento, não implementação. Cada linha vem de um critério concluído; a fonte é a spec. Reescrito ao fechar uma feature."]
+    return "\n".join(cab + (corpo or ["", "(nenhum critério concluído ainda)"])) + "\n"
+
+
+def gravar_sistema(vault, texto):
+    p = caminho_sistema(vault)
+    with _trava("specs"):
+        if os.path.isfile(p):
+            bdir = _mkdir(os.path.join(dados(), "backups", "specs", _slug(vault)))
+            shutil.copy2(p, os.path.join(bdir, f"SISTEMA.md-{datetime.now():%Y%m%d-%H%M%S-%f}"))
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p), prefix=".sbtmp-")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(texto)
+        os.replace(tmp, p)
+    return p
+
+
 # ------------------------------------------------------------------ arquivo editado -> critérios e testes (tdd-hook)
 CODIGO = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".dart", ".rs", ".java", ".kt", ".rb", ".swift", ".php",
           ".cs", ".c", ".cc", ".cpp", ".h", ".ex", ".exs", ".scala", ".vue", ".svelte")
@@ -673,23 +724,31 @@ def testes_por_convencao(proj, rel):
     return sorted(dict.fromkeys(achados))[:MAX_TESTES]
 
 
-def afetados(vault, arquivo):
-    """O que um arquivo editado afeta: critérios de spec ligados a ele e testes por convenção. None se o arquivo é do vault
-    ou de fora do projeto. Só lê: nunca roda nada."""
-    proj = pasta_projeto(vault)
-    alvo = os.path.realpath(arquivo)
-    if not alvo.startswith(os.path.realpath(proj) + os.sep) or alvo.startswith(os.path.realpath(vault) + os.sep):
-        return None
-    rel = os.path.relpath(alvo, os.path.realpath(proj))
-    crit = []
+def mapa_ligacoes(vault):
+    """{arquivo relativo ao projeto: [critérios ligados]}, lido uma vez para várias consultas."""
+    proj, mapa = pasta_projeto(vault), {}
     for p in listar_specs(vault):
         try:
             spec = ler_spec(p)
         except OSError:
             continue
         for c in spec["criterios"]:
-            if c["status"] != "descartado" and rel in arquivos_ligados(proj, spec, c["ca"]):
-                crit.append({"spec": os.path.relpath(p, vault), "numero": spec["numero"], "ca": c["ca"], "comando": c["comando"]})
+            if c["status"] == "descartado":
+                continue
+            for f in arquivos_ligados(proj, spec, c["ca"]):
+                mapa.setdefault(f, []).append({"spec": os.path.relpath(p, vault), "numero": spec["numero"], "ca": c["ca"], "comando": c["comando"]})
+    return mapa
+
+
+def afetados(vault, arquivo, mapa=None):
+    """O que um arquivo editado afeta: critérios de spec ligados a ele e testes por convenção. None se o arquivo é do vault
+    ou de fora do projeto. Só lê: nunca roda nada. `mapa` (de `mapa_ligacoes`) evita reler as specs a cada arquivo."""
+    proj = pasta_projeto(vault)
+    alvo = os.path.realpath(arquivo)
+    if not alvo.startswith(os.path.realpath(proj) + os.sep) or alvo.startswith(os.path.realpath(vault) + os.sep):
+        return None
+    rel = os.path.relpath(alvo, os.path.realpath(proj))
+    crit = list((mapa if mapa is not None else mapa_ligacoes(vault)).get(rel, []))
     return {"arquivo": rel, "criterios": crit, "testes": testes_por_convencao(proj, rel), "codigo": rel.endswith(CODIGO)}
 
 
@@ -764,6 +823,15 @@ def cmd(a, c):
     if getattr(a, "spec", None) and not spec:
         raise SystemExit("spec: " + MSG["sem_spec"].format(spec=a.spec))
     sub = a.spec_cmd
+    if sub == "sistema":
+        txt = rascunho_sistema(vault)
+        if not a.gravar:
+            print(txt + "\n(rascunho: nada foi gravado; com o sim do usuário, --gravar --sim)")
+            return
+        if not a.sim:
+            raise SystemExit("spec sistema: gravar SISTEMA.md exige o sim do usuário (--sim). Nada foi gravado.")
+        print(f"gravado: {gravar_sistema(vault, txt)}")
+        return
     if sub == "afetados":
         d = afetados(vault, os.path.abspath(a.arquivo))
         print(json.dumps(d, ensure_ascii=False, indent=1) if a.json else (aviso_edicao(d) or "nada ligado a este arquivo"))
@@ -838,6 +906,9 @@ def add_parser(sp):
     ss = s.add_subparsers(dest="spec_cmd", required=True)
     x = ss.add_parser("afetados", help="critérios e testes que um arquivo afeta (o mesmo do tdd-hook); só lê")
     x.add_argument("arquivo"); x.add_argument("project", nargs="?"); x.add_argument("--vault"); x.add_argument("--json", action="store_true")
+    x.set_defaults(spec=None)
+    x = ss.add_parser("sistema", help="rascunho do SISTEMA.md (spec viva: o comportamento concluído); grava só com --gravar --sim")
+    x.add_argument("project", nargs="?"); x.add_argument("--vault"); x.add_argument("--gravar", action="store_true"); x.add_argument("--sim", action="store_true")
     x.set_defaults(spec=None)
     for nome, ajuda in (("status", "critérios e situação: pendente, provado, reconferir, sem prova"),
                         ("verificar", "roda os comandos de verificação aprovados e grava a prova"),

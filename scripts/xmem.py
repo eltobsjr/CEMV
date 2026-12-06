@@ -1000,6 +1000,35 @@ def cmd_search(a, c, recall=False):
         print("Antes de aplicar: confirme que o contexto é o mesmo (stack, versão, restrição) e NÃO copie trechos de 🔒 para arquivos versionados ou públicos.")
 
 
+def precedentes(c, tema, current_project, k=5):
+    """Precedentes em OUTROS projetos para um tema, em dois níveis: título e link sempre; trecho curto só de vault `completo`
+    (a política `titulos` entrega só título e link, `nenhum` nem entra no índice). O caminho só vai junto quando há trecho."""
+    out = []
+    for h in hybrid(c, tema, k=k, exclude_project=current_project, min_cover=0.34):
+        r = h["row"]
+        aberto = visible(r, current_project) == "completo"
+        out.append({"titulo": r["title"], "ref": ref(r), "projeto": r["project"], "tipo": r["tipo"], "data": (r["data"] or "")[:10],
+                    "status": r["status"] or "", "restrito": not aberto, "trecho": snippet(r["text"], tema, 160) if aberto else "",
+                    "path": r["path"] if aberto else ""})
+    registrar_uso("precedentes", current_project, [h["ref"] for h in out])
+    return out
+
+
+def cmd_precedentes(a, c):
+    cur = a.project_atual or detect_project(c)
+    d = precedentes(c, a.tema, cur, k=a.limit)
+    if a.json:
+        print(json.dumps(d, ensure_ascii=False, indent=1))
+        return
+    if not d:
+        print("(nenhum precedente em outros projetos)")
+        return
+    for p in d:
+        print(f"- {p['titulo']}  `{p['ref']}`  ({p['tipo']}, {p['data'] or 's/ data'})")
+        print(f"    {p['trecho']}" if p["trecho"] else "    (restrito: só título e link; abra só se o usuário pedir)")
+    print("Usou um? Cite na spec: `referencia: <ref>` no frontmatter. Confirme que o contexto é o mesmo antes de aplicar.")
+
+
 def lineage(c, nid):
     chain, seen, frontier = [], {nid}, [nid]
     while frontier:
@@ -1537,6 +1566,35 @@ def aviso_sem_devtrack(c, projeto, vault):
             "Pergunte se registra agora; o aviso some com o devtrack.")
 
 
+def linhas_cemv(cur, vault, cwd):
+    """Specs (pendentes, reconferir, sem prova) e o que as mudanças sem commit afetam. Só leitura, nunca roda teste;
+    qualquer falha aqui some em silêncio (o início de sessão não pode quebrar)."""
+    out = []
+    try:
+        import specs
+        sit = specs.situacao(vault)
+        rec = [(f"{s['numero']:03d} " if s["numero"] is not None else "") + cr["ca"] for s in sit for cr in s["criterios"] if cr["situacao"] == "reconferir"]
+        pend = sum(s["resumo"]["pendente"] + s["resumo"]["em-progresso"] for s in sit)
+        semp = sum(s["resumo"]["sem-prova"] for s in sit)
+        partes = ([f"{len(rec)} a reconferir ({', '.join(rec[:4])})"] if rec else []) + ([f"{pend} pendente(s)"] if pend else []) \
+            + ([f"{semp} concluído(s) sem prova"] if semp else [])
+        if partes:
+            out.append("Specs: " + ", ".join(partes) + " (`xmem.py spec status`).")
+        proj = specs.pasta_projeto(vault)
+        afe, mapa = [], specs.mapa_ligacoes(vault)
+        for ln in _git_curto(proj, "status", "--porcelain", "--untracked-files=all").splitlines()[:30]:
+            rel = ln[3:].strip().strip('"').split(" -> ")[-1]
+            d = specs.afetados(vault, os.path.join(proj, rel), mapa) if rel else None
+            if d:
+                afe += [f"{x['ca']} (spec {x['numero']:03d})" if x["numero"] is not None else x["ca"] for x in d["criterios"]] + d["testes"]
+        afe = list(dict.fromkeys(afe))
+        if afe:
+            out.append("Mudanças sem commit afetam: " + ", ".join(afe[:6]) + ". Nenhum teste foi rodado.")
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 def cmd_hook_context(a, c):
     cwd = a.cwd or os.getcwd()
     cur = detect_project(c, cwd)
@@ -1567,13 +1625,20 @@ def cmd_hook_context(a, c):
         else:
             if fm_est.get("atualizado"):
                 out.append(f"ESTADO.md atualizado em {flat(fm_est['atualizado'])[:10]}.")
-            out += [l for l in body.splitlines() if l.strip()][:14]
+            out += [l for l in body.splitlines() if l.strip()][:10]
             m = re.search(r"## Próximo passo\s*\n+(.+)", body)
             q = (m.group(1) if m else cur)[:200]
+    out += linhas_cemv(cur, v, cwd)
     hits = hybrid(c, q, k=4, project=cur)
     registrar_uso("hook", cur, [h["row"]["id"] for h in hits])
     if hits:
         out.append("Notas relevantes: " + "; ".join(f"{h['row']['title'][:60]} `{ref(h['row'])}` {rotulo_nota(h['row'], fm=_fm_meta(c, h['row']['id']))}" for h in hits[:4]))
+    try:
+        prec = precedentes(c, q, cur, k=2)
+        if prec:      # só título e link no início de sessão, de qualquer vault: o trecho fica para `xmem.py precedentes`
+            out.append("Precedentes em outros projetos: " + "; ".join(f"{p['titulo'][:60]} `{p['ref']}`" for p in prec))
+    except sqlite3.Error:
+        pass
     try:
         import board
         mine = board.build(c, cur)
@@ -1595,7 +1660,7 @@ def cmd_hook_context(a, c):
     st = [t for t in open_items(c, project=cur, limit=50) if t["idade"] > STALE_OPEN_DAYS and t.get("kind", "devtrack") == "devtrack"]
     if st:
         out.append(f"{len(st)} item(ns) em aberto parado(s) há mais de {STALE_OPEN_DAYS} dias (veja o quadro: `xmem.py board show`).")
-    out.append("Memória cruzada: `python3 -I scripts/xmem.py recall \"<problema>\"` (busca em outros projetos).")
+    out.append("Memória cruzada: `xmem.py recall \"<problema>\"` (em ~/.local/share/secondbrain/bin; busca em outros projetos).")
     text = sanear_injecao("\n".join(out))
     if len(text) > a.max_chars:  # corta na última linha inteira, nunca no meio de uma frase
         text = text[:a.max_chars].rsplit("\n", 1)[0] + "\n…"
@@ -1969,6 +2034,8 @@ def main():
         s.add_argument("--todos-projetos", action="store_true", help="recall inclui o projeto atual")
         s.add_argument("--tambem", action="append", default=[], metavar="REFORMULAÇÃO",
                        help="outra forma de dizer a mesma busca (sinônimos); repetível. As listas se fundem por RRF")
+    s = sp.add_parser("precedentes", help="soluções de outros projetos para um tema: título e link; trecho só de vault aberto")
+    s.add_argument("tema"); s.add_argument("--project-atual"); s.add_argument("--limit", type=int, default=5); s.add_argument("--json", action="store_true")
     s = sp.add_parser("digest"); s.add_argument("topic"); s.add_argument("--project"); s.add_argument("--k", type=int, default=8); s.add_argument("--hops", type=int, default=1)
     s = sp.add_parser("absorb-check"); s.add_argument("text", nargs="?", default=""); s.add_argument("--file"); s.add_argument("--project")
     s = sp.add_parser("related"); s.add_argument("note")
@@ -2018,7 +2085,7 @@ def main():
     {"status": cmd_status, "search": lambda a, c: cmd_search(a, c), "recall": lambda a, c: cmd_search(a, c, True),
      "digest": cmd_digest, "absorb-check": cmd_absorb_check, "related": cmd_related, "patterns": cmd_patterns,
      "dups": cmd_dups, "uso": cmd_uso, "session-close": cmd_session_close, "continuidade": cmd_continuidade, "insights": cmd_insights, "hook-context": cmd_hook_context, "graph": cmd_graph,
-     "global-init": cmd_global_init, "board": lambda a, c: board.cmd(a, c),
+     "global-init": cmd_global_init, "precedentes": cmd_precedentes, "board": lambda a, c: board.cmd(a, c),
      "reconcile": lambda a, c: reconcile.cmd(a, c)}[a.cmd](a, c)
 
 

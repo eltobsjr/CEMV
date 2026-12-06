@@ -103,3 +103,4 @@ Se o diretório não existir mas a pasta `~/.claude/projects/` tiver um candidat
 | analise | `analise/` | relatórios do `/analyze` (sem acento, para portabilidade) |
 | checklist | `CHECKLIST.md` | |
 | visao | `{Projeto} — Visão Geral.md` | |
+| sistema | `SISTEMA.md` | spec viva: o que o sistema faz hoje, derivado dos critérios concluídos (`xmem.py spec sistema`); comportamento, nunca implementação |

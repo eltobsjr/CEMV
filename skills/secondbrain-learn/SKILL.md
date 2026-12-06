@@ -12,9 +12,8 @@ description: |
   - "lembra disso para o futuro"
   - "adiciona isso à memória do projeto"
   
-  Também PROPOR (e só gravar depois do sim) quando o usuário descobre algo surpreendente durante a sessão e diz
-  coisas como "nossa, não sabia que X", "cuidado com Y", "descobri que Z" —
-  mesmo sem pedir explicitamente para salvar.
+  Também PROPOR (só grava depois do sim) quando um erro acontece (verificação que quebrou depois
+  de provada, suposição corrigida pelo usuário) ou algo surpreende: "não sabia que X", "cuidado com Y".
 argument-hint: "[o que registrar]"
 ---
 

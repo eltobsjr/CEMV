@@ -174,3 +174,12 @@ class TddProporcionalTest(unittest.TestCase):
         ref = ler("references", "tdd-proporcional.md")
         for trecho in ("Mini", "Padrão", "Grande", "falhando", "contrato", "fatias", "tdd-hook", "## Arquivos por critério"):
             self.assertIn(trecho, ref, trecho)
+
+
+class CemvMemoriaTest(unittest.TestCase):
+    def test_feature_consulta_precedente_e_propoe_sistema(self):
+        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        for trecho in ("xmem.py precedentes", "referencia: <ref>", "spec sistema", "aprendizado_proposto"):
+            self.assertIn(trecho, txt, trecho)
+        self.assertIn("um erro acontece", ler("skills", "secondbrain-learn", "SKILL.md"))
+        self.assertIn("| sistema | `SISTEMA.md` |", ler("references", "vault-resolve.md"))

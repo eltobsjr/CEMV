@@ -17,3 +17,5 @@ Registro do que ficou para o dono decidir ou conferir. Cada item diz de onde vei
 7. **O hook de início sugere `python3 -I scripts/xmem.py recall`**, caminho que só existe dentro deste repositório. Num projeto do usuário o certo é o caminho instalado (`~/.local/share/secondbrain/bin/xmem.py`). A ser corrigido na Fase 4, quando o hook ganha orçamento fixo.
 8. **`plugin.json` e `marketplace.json` em inglês**, enquanto a política do projeto é português primeiro. Fica para a Fase 9 (renomeio do visível); não é bug.
 9. **`assets/logo/concepts/`** está fora do git de propósito (é do dono, segundo o ESTADO do plugin). Para o `git status` ficar limpo sem versioná-lo, entrou em `.git/info/exclude` (local, não versionado).
+10. **`xmem.py global-init`** grava no índice do vault global o caminho `scripts/xmem.py`, que só existe no repositório do plugin. Mesmo caso do item 7 (corrigido no hook na Fase 4); não mexi no texto do vault global para não mudar arquivo que o dono já tem.
+11. **Leitores de manifesto deixam arquivo aberto** (`xmem.manifest_scalars`, `_vault.read_manifest` usam `open().read()` sem `with`): só aviso `ResourceWarning` nos testes, inofensivo. Não mexi.

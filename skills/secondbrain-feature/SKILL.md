@@ -67,6 +67,12 @@ Caso contrário, pergunte na ordem abaixo, uma de cada vez:
 
 ---
 
+## Passo 2b — Precedente (antes de escrever)
+
+`python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}"/xmem.py precedentes "<objetivo da feature>"` mostra o que outros projetos já resolveram: título e link sempre; trecho só de vault aberto (de vault restrito, só título e link: não abra sem o usuário pedir). Se usar um, registre `referencia: <ref>` no frontmatter da spec e diga ao usuário qual foi.
+
+---
+
 ## Passo 3 — Resolver a pasta de destino
 
 Use o caminho do papel `features` no manifesto (`_secondbrain.md`). Ele pode ser `features/`, `HUs/`, `docs/hu/` ou outro — o projeto manda.
@@ -191,7 +197,7 @@ avise automaticamente:
 > "🎉 Todos os CAs da feature '{Nome}' estão concluídos.
 > Quer registrar isso no changelog? Posso gerar a entrada agora com `/release` (modo changelog)."
 
-Não execute o `/release` automaticamente — apenas sugira. O usuário decide.
+Não execute o `/release` automaticamente — apenas sugira. O usuário decide. Proponha também atualizar a spec viva do sistema: `xmem.py spec sistema` mostra o rascunho do `SISTEMA.md` (só o comportamento concluído); grave com `--gravar --sim` só depois do sim.
 
 ---
 
@@ -207,6 +213,6 @@ python3 -I "$X" spec verificar --spec NNN     # roda só os comandos aprovados; 
 
 1. **Aprovação é do dono, nunca sua.** O que voltar `aguarda-aprovacao` vem com o texto exato: mostre-o ao usuário e só depois de um "sim" rode `spec aprovar --spec NNN --sim` (fica aprovado até o texto mudar) ou `spec verificar --spec NNN --sim` (só desta vez). Vault versionado e comando que altera estado pedem o "sim" a cada vez. Regra completa: `../../references/vault-resolve.md`, seção 4.
 2. **Passo manual não roda:** pergunte ao usuário se conferiu; só com o "sim" dele o CA vira ✅.
-3. Falhou: mostre o trecho e o caminho do log (não leia o log inteiro sem precisar). `reconferir` = arquivo ligado ao CA mudou depois da prova: rode de novo.
+3. Falhou: mostre o trecho e o caminho do log (não leia o log inteiro sem precisar). `reconferir` = arquivo ligado ao CA mudou depois da prova: rode de novo. Veio `aprendizado_proposto` (quebrou depois de provado)? Proponha o `/learn`; nunca grave sem o sim.
 4. **Spec grande ou crítica** (Passo 1b, ou o usuário pedir): além disso, chame um subagente com contexto limpo seguindo `../../references/feature-verificar.md` (só o caminho da spec, o intervalo do diff e a saída do passo anterior; nunca a sua opinião). Ele aponta CA sem evidência e **código sem requisito**.
 5. Se o código faz algo que a spec não diz e é o certo, **corrija a spec primeiro**; se não é o certo, é achado. Spec e código não divergem em silêncio.
