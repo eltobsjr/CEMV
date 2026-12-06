@@ -172,3 +172,78 @@ class ModelosTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DetectarSubprojetosTest(unittest.TestCase):
+    """Projetos com os apps em subpastas (até 2 níveis), Makefile com `test:`, Go/Python/Maven fora da raiz."""
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="detectar-sub-")
+        import detectar
+        self.det = detectar
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def sub(self, r):
+        return {s["pasta"]: s for s in r["subprojetos"]}
+
+    def test_flutter_e_node_em_pastas_irmas(self):
+        escrever(self.d + "/mobile/pubspec.yaml", "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        escrever(self.d + "/backend/package.json", json.dumps({"name": "api", "scripts": {"test": "vitest run"}, "devDependencies": {"vitest": "1"}}))
+        r = self.det.detectar(self.d)
+        s = self.sub(r)
+        self.assertEqual(s["mobile"]["verificacao"], "cd mobile && flutter test")
+        self.assertEqual(s["backend"]["verificacao"], "cd backend && npm test")
+        self.assertTrue(r["monorepo"])
+        self.assertNotEqual(r["tipo_sugerido"], "desconhecido")
+        self.assertTrue(r["verificacao_sugerida"])
+
+    def test_dois_apps_flutter_irmaos(self):
+        for n in ("app-a", "app-b"):
+            escrever(self.d + f"/{n}/pubspec.yaml", "name: x\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        r = self.det.detectar(self.d)
+        self.assertEqual(r["tipo_sugerido"], "mobile")
+        self.assertTrue(r["monorepo"])
+        self.assertEqual(len(r["subprojetos"]), 2)
+
+    def test_makefile_com_alvo_test(self):
+        escrever(self.d + "/Makefile", "build:\n\tcc x.c\n\ntest:\n\t./rodar-testes.sh\n")
+        r = self.det.detectar(self.d)
+        self.assertEqual(r["verificacao_sugerida"], "make test")
+        escrever(self.d + "/Makefile", "build:\n\tcc x.c\n")
+        self.assertEqual(self.det.detectar(self.d)["verificacao_sugerida"], "")
+
+    def test_go_e_python_em_subpastas(self):
+        escrever(self.d + "/ponte/go.mod", "module ponte\n")
+        escrever(self.d + "/servico/pyproject.toml", "[project]\nname = 'servico'\n[tool.pytest.ini_options]\n")
+        r = self.det.detectar(self.d)
+        s = self.sub(r)
+        self.assertEqual(s["ponte"]["verificacao"], "cd ponte && go test ./...")
+        self.assertEqual(s["servico"]["verificacao"], "cd servico && python3 -m pytest -q")
+        self.assertIn("go", r["linguagens"])
+        self.assertIn("python", r["linguagens"])
+
+    def test_maven_em_subpasta_funda_e_pesado(self):
+        escrever(self.d + "/backend/modulo-api/pom.xml", "<project/>\n")
+        r = self.det.detectar(self.d)
+        s = self.sub(r)
+        self.assertEqual(s["backend/modulo-api"]["verificacao"], "cd backend/modulo-api && mvn -q test")
+        self.assertTrue(s["backend/modulo-api"]["pesado"])
+
+    def test_ignora_dependencias_vault_e_build(self):
+        for p in ("node_modules/lib", "build/out", ".dart_tool/x", "venv/lib", "AppSecondBrain/x", ".git/x"):
+            escrever(self.d + f"/{p}/package.json", json.dumps({"name": "x", "scripts": {"test": "jest"}}))
+        escrever(self.d + "/app/package.json", json.dumps({"name": "app", "scripts": {"test": "jest"}, "devDependencies": {"jest": "1"}}))
+        r = self.det.detectar(self.d)
+        self.assertEqual([s["pasta"] for s in r["subprojetos"]], ["app"])
+        self.assertFalse(r["monorepo"])
+
+    def test_arvore_grande_tem_limite(self):
+        for i in range(60):
+            for j in range(20):
+                os.makedirs(os.path.join(self.d, f"d{i}", f"e{j}"), exist_ok=True)
+        import time
+        t0 = time.monotonic()
+        self.det.detectar(self.d)
+        self.assertLess(time.monotonic() - t0, 3)
+        self.assertLessEqual(self.det.MAX_PASTAS, 1000)

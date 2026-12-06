@@ -9,7 +9,11 @@ import os
 import re
 import sys
 
-PULAR = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", "target", ".dart_tool", ".next"}
+PULAR = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", "target", ".dart_tool", ".next", "vendor", ".gradle"}
+MANIFESTOS = ("package.json", "pyproject.toml", "requirements.txt", "setup.py", "pubspec.yaml", "go.mod", "Cargo.toml", "pom.xml",
+              "build.gradle", "build.gradle.kts", "Gemfile", "Makefile")
+MAX_PASTAS = 600          # pastas visitadas no máximo: o detector não pode demorar em árvore grande
+PROFUNDIDADE = 2          # subprojetos procurados até 2 níveis abaixo da raiz
 
 
 def _ler(p, limite=200_000):
@@ -66,8 +70,58 @@ def _deps_js(raiz, pacotes):
     return deps
 
 
+def _make_test(raiz):
+    return bool(re.search(r"^test\s*:", _ler(os.path.join(raiz, "Makefile")), re.M))
+
+
+def _tem_manifesto(d):
+    return any(os.path.isfile(os.path.join(d, m)) for m in MANIFESTOS if m != "Makefile") or _make_test(d)
+
+
+def subprojetos(raiz):
+    """Pastas até PROFUNDIDADE níveis abaixo da raiz com manifesto próprio (ignora dependências, build e vaults)."""
+    out, fila, vistos = [], [(raiz, 0)], 0
+    while fila and vistos < MAX_PASTAS:
+        d, nivel = fila.pop(0)
+        vistos += 1
+        if nivel > 0 and _tem_manifesto(d):
+            out.append(os.path.relpath(d, raiz))
+        if nivel >= PROFUNDIDADE:
+            continue
+        try:
+            filhos = sorted(e.name for e in os.scandir(d) if e.is_dir(follow_symlinks=False))
+        except OSError:
+            continue
+        fila += [(os.path.join(d, f), nivel + 1) for f in filhos
+                 if f not in PULAR and not f.startswith(".") and not f.endswith("SecondBrain")]
+    return out
+
+
 def detectar(raiz="."):
+    """Analisa a raiz e cada subprojeto (até 2 níveis): um comando de verificação por subprojeto."""
     raiz = os.path.abspath(raiz)
+    r = _analisar(raiz)
+    subs = []
+    for rel in subprojetos(raiz):
+        a = _analisar(os.path.join(raiz, rel))
+        cmd = a["testes"][0]["comando"] if a["testes"] else ""
+        subs.append({"pasta": rel, "linguagens": a["linguagens"], "tipo": a["tipo_sugerido"], "testes": a["testes"],
+                     "verificacao": f"cd {rel} && {cmd}" if cmd else "", "pesado": bool(a["testes"] and a["testes"][0].get("pesado"))})
+    r["subprojetos"] = subs
+    for s in subs:
+        r["linguagens"] += [x for x in s["linguagens"] if x not in r["linguagens"]]
+    raiz_tem = _tem_manifesto(raiz)
+    r["monorepo"] = r["monorepo"] or (len(subs) + (1 if raiz_tem else 0)) >= 2
+    if r["tipo_sugerido"] == "desconhecido":
+        tipos = [s["tipo"] for s in subs]
+        r["tipo_sugerido"] = next((t for t in ("mobile", "web-banco", "cli") if t in tipos), "desconhecido")
+    if not r["verificacao_sugerida"]:
+        r["verificacao_sugerida"] = next((s["verificacao"] for s in subs if s["verificacao"] and not s["pesado"]),
+                                         next((s["verificacao"] for s in subs if s["verificacao"]), ""))
+    return r
+
+
+def _analisar(raiz):
     pkg = _json(os.path.join(raiz, "package.json"))
     pyproj = _ler(os.path.join(raiz, "pyproject.toml"))
     pubspec = _ler(os.path.join(raiz, "pubspec.yaml"))
@@ -86,6 +140,8 @@ def detectar(raiz="."):
         ling[ling.index("javascript")] = "typescript"
 
     testes = []
+    if _make_test(raiz):
+        testes.append({"ferramenta": "make", "comando": "make test"})
     if "flutter" in pubspec:
         testes.append({"ferramenta": "flutter test", "comando": "flutter test"})
     elif pubspec:
@@ -103,9 +159,9 @@ def detectar(raiz="."):
     if "rust" in ling:
         testes.append({"ferramenta": "cargo test", "comando": "cargo test"})
     if _existe(raiz, "pom.xml"):
-        testes.append({"ferramenta": "maven", "comando": "mvn -q test"})
+        testes.append({"ferramenta": "maven", "comando": "mvn -q test", "pesado": True})
     elif any(_existe(raiz, g) for g in ("build.gradle", "build.gradle.kts")):
-        testes.append({"ferramenta": "gradle", "comando": "./gradlew test"})
+        testes.append({"ferramenta": "gradle", "comando": "./gradlew test", "pesado": True})
     if "ruby" in ling:
         testes.append({"ferramenta": "rspec" if _existe(raiz, "spec") else "rake test",
                        "comando": "bundle exec rspec" if _existe(raiz, "spec") else "bundle exec rake test"})
@@ -176,6 +232,8 @@ def main(argv=None):
     print(f"testes: {', '.join(t['ferramenta'] for t in r['testes']) or 'nenhum detectado'}")
     print(f"verificação sugerida: {r['verificacao_sugerida'] or '(nenhuma: pergunte ao usuário)'}")
     print(f"CI: {', '.join(r['ci']) or '—'}; linters: {', '.join(r['linters']) or '—'}")
+    for s in r["subprojetos"]:
+        print(f"  {s['pasta']}: {s['tipo']}, {s['verificacao'] or 'sem teste detectado'}" + (" (pesado)" if s["pesado"] else ""))
     print(f"docs: {', '.join(r['docs']) or '—'}; monorepo: {'sim (' + ', '.join(r['pacotes']) + ')' if r['monorepo'] else 'não'}")
     return 0
 
