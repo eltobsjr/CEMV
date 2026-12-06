@@ -23,24 +23,17 @@ Responda sempre em **português (Brasil)**, exceto para termos técnicos sem tra
 
 ## Skills disponíveis
 
-Este projeto usa o **SecondBrain** — um conjunto de 19 skills para memória persistente de projetos.
-As skills ficam em `skills/` e são ativadas pelo usuário com `/nome-da-skill`. A lista completa e o que cada uma faz estão no `README.md`.
+Este projeto é o **CEMV** (antes SecondBrain; o nome técnico do plugin continua `secondbrain`): um conjunto de 19 skills com o ciclo Contexto, Especificação, Memória e Verificação. As skills ficam em `skills/` e são ativadas com `/nome-da-skill`. A lista completa está no `README.md`.
 
-Principais skills:
-- `/analyze` — análise completa e estratégica do projeto (gera/atualiza `PROJECT_CONTEXT.md`)
-- `/feature` — cria spec de funcionalidade com critérios de aceitação
-- `/devtrack` — registra sessão de trabalho (também reescreve o `ESTADO.md` e reindexa)
-- `/decision` — documenta decisões técnicas (formato MADR)
-- `/recall` — procura nos outros projetos uma solução para o problema atual (memória cruzada)
-- `/patterns` — consolida padrões que se repetem entre projetos
-- `/board` — quadro kanban das pendências (cartões derivados das caixas + `quadro.md` por projeto)
-- `/audit` — audita a saúde do SecondBrain
-- `/context` — resume o estado atual do projeto para o Claude
-- `/readme` — gera ou atualiza o README
+- **C — Contexto:** `/secondbrain-setup`, `/context`, `/resume`, `/standup`, `/analyze`, `/onboarding`
+- **E — Especificação:** `/feature`, `/rfc`, `/decision`, `/board`, `/readme`
+- **M — Memória:** `/devtrack`, `/learn`, `/recall`, `/patterns`, `/postmortem`, `/release`, `/backup`
+- **V — Verificação:** `/audit`, o modo `/feature verificar` e o motor `xmem.py spec` (roda só o comando aprovado pelo dono e guarda a prova)
 
 ## Trabalhando neste repositório
 
-- As ferramentas ficam em `scripts/` (motor `xmem.py`, instalador `install-tools.sh`) e a interface em `gui/`.
+- As ferramentas ficam em `scripts/` (motor `xmem.py`, que encaixa `board.py`, `specs.py`, `painel.py`, `automacao.py` e `reconcile.py`; instalador `install-tools.sh`), os modelos do setup em `modelos/` e a interface em `gui/`.
+- Orçamento de contexto: `python3 -I scripts/orcamento.py`; o teste cobra teto por skill. Comando novo no motor vai num módulo com `add_parser(sp)`, não no `xmem.py`.
 - Antes de propor commit, rode `python3 -I -m unittest discover -s tests`.
 - Detalhes de arquitetura em `docs/ARQUITETURA-MEMORIA-CRUZADA.md`.
 - O logo é gerado por `assets/logo/build_logo.py`; não edite os SVGs à mão.

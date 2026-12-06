@@ -1,5 +1,5 @@
 {
   "name": "secondbrain",
-  "version": "0.8.4",
-  "description": "SecondBrain skill suite for Claude Code — persistent project memory, session logging, and knowledge management."
+  "version": "0.9.0",
+  "description": "CEMV (antes SecondBrain): skills para Claude Code com contexto, especificação, memória e verificação de projetos."
 }

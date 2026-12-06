@@ -44,8 +44,9 @@ if [ -f "$SB/gui/secondbrain_gui.py" ]; then
   cat > "$APPS/io.github.eltobsjr.SecondBrain.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=SecondBrain
-Comment=Memória cruzada dos seus projetos
+Name=CEMV
+GenericName=SecondBrain
+Comment=Contexto, especificação, memória e verificação dos seus projetos
 Exec=python3 $SB/gui/secondbrain_gui.py
 Icon=io.github.eltobsjr.SecondBrain
 Terminal=false

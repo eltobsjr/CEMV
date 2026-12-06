@@ -1,7 +1,7 @@
 {
   "name": "secondbrain",
-  "description": "Persistent memory, documentation and knowledge tracking for software projects. 19 skills covering daily workflow, knowledge capture, project management, documentation, analysis and special events.",
-  "version": "0.8.4",
+  "description": "CEMV (antes SecondBrain): ciclo Contexto, Especificação, Memória e Verificação para projetos de software. 19 skills: specs com critérios que se provam sozinhos, memória persistente e cruzada entre projetos, quadro e interface nativa.",
+  "version": "0.9.0",
   "author": {
     "name": "eltobsjr",
     "url": "https://github.com/eltobsjr"
@@ -9,10 +9,13 @@
   "repository": "https://github.com/eltobsjr/secondbrain",
   "license": "MIT",
   "keywords": [
+    "cemv",
     "secondbrain",
-    "memory",
-    "workflow",
-    "documentation",
+    "specs",
+    "verificacao",
+    "tdd",
+    "memoria",
+    "documentacao",
     "devlog",
     "knowledge-management"
   ]

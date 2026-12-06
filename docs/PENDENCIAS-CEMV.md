@@ -4,7 +4,12 @@ Registro do que ficou para o dono decidir ou conferir. Cada item diz de onde vei
 
 ## Decisões do dono
 
-(nenhuma por enquanto)
+1. **`name` do plugin.** Ficou `secondbrain`. Mudar para `cemv` quebraria a instalação existente (`/plugin install secondbrain@secondbrain`, o marketplace, os comandos `/secondbrain-*` e as skills que os testes leem). Caminho sugerido, se o dono quiser: publicar um marketplace novo `cemv` com o mesmo código e manter o `secondbrain` por algumas versões, com aviso no hook; ou só manter o nome técnico e usar CEMV no que é visível (o que foi feito).
+2. **Conferir se o nome CEMV já é usado por outro projeto ou marca** antes de divulgar. Não pesquisei (pedido explícito para não publicar o nome) e não divulguei em lugar nenhum fora deste repositório local.
+3. **Rodar os evals pagos** (`claude plugin eval . --tag free --runs 1 --no-publish` e os novos `resume-dispara`, `recall-dispara`, `board-dispara`) para medir o efeito das descrições curtas no disparo das skills.
+4. **Testar numa sessão nova do Claude Code:** o hook de início (linhas novas), o `tdd-hook` (com `tdd-hook: true` num vault de teste) e o `/feature verificar` pedindo o sim antes de aprovar.
+5. **Abrir a interface** e conferir as páginas Início e Specs (desenho, teclado, contraste, diálogo de aprovação, saída ao vivo). O Início virou a tela de abertura; se preferir que continue sendo Notas, é uma linha (`set_visible_child_name`).
+6. **Push, tag e instalação** ficaram para o dono (a branch `cemv` só tem commits locais).
 
 ## Incoerências achadas na revisão do código (Fase 0)
 
@@ -14,7 +19,7 @@ Registro do que ficou para o dono decidir ou conferir. Cada item diz de onde vei
 4. **`CLAUDE.md` do repositório** citava as decisões até a 013; existem até a 016. *Corrigido*.
 5. **`xmem.hybrid` calcula `norm` duas vezes** (linhas seguidas, mesmo valor). Inofensivo; não mexi para não tocar no ranking sem medir.
 6. **`xmem.cmd_search`**: `kinds = None` seguido de `if recall: kinds = None` (código morto). Inofensivo.
-7. **O hook de início sugere `python3 -I scripts/xmem.py recall`**, caminho que só existe dentro deste repositório. Num projeto do usuário o certo é o caminho instalado (`~/.local/share/secondbrain/bin/xmem.py`). A ser corrigido na Fase 4, quando o hook ganha orçamento fixo.
+7. *Corrigido na Fase 4.* **O hook de início sugeria `python3 -I scripts/xmem.py recall`**, caminho que só existe dentro deste repositório. Num projeto do usuário o certo é o caminho instalado (`~/.local/share/secondbrain/bin/xmem.py`). A ser corrigido na Fase 4, quando o hook ganha orçamento fixo.
 8. **`plugin.json` e `marketplace.json` em inglês**, enquanto a política do projeto é português primeiro. Fica para a Fase 9 (renomeio do visível); não é bug.
 9. **`assets/logo/concepts/`** está fora do git de propósito (é do dono, segundo o ESTADO do plugin). Para o `git status` ficar limpo sem versioná-lo, entrou em `.git/info/exclude` (local, não versionado).
 10. **`xmem.py global-init`** grava no índice do vault global o caminho `scripts/xmem.py`, que só existe no repositório do plugin. Mesmo caso do item 7 (corrigido no hook na Fase 4); não mexi no texto do vault global para não mudar arquivo que o dono já tem.

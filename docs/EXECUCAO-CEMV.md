@@ -138,3 +138,15 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_automacao.py` (7). Escritos antes do código, mas a primeira execução só aconteceu depois de o código existir: 1 falha (a spec da fixture tinha data de modificação de hoje e não contava como parada; a fixture passou a envelhecer o arquivo com `os.utime`), depois OK. `test_docs.py` +1. Suíte: 317 → 325, OK.
 
 **Não verificado**: o agendamento de verdade (systemd/cron) e o workflow de CI num repositório real; a revisão semanal num projeto com histórico longo.
+
+## Fase 9 — Agrupar por CEMV e virar CEMV
+
+**O que mudou**
+- README e CLAUDE.md agrupam as 19 skills por C, E, M e V (nenhuma removida nem renomeada). O README abre com o ciclo CEMV e ganhou "Para quem chega agora": instalação com conferência (`install-tools.sh --check`), migração sem perder vault (`auto migrar`, cópia antes) e política de idioma. Estrutura do repositório, hooks e testes atualizados.
+- Renomeio só do visível: título e marca da janela ("CEMV", com dica "antes SecondBrain"), atalho do menu (`Name=CEMV`), README, CHANGELOG e `plugin.json`/`marketplace.json` (`description` e `keywords`). O `name` do plugin continua `secondbrain`: mudar quebraria a instalação existente; a decisão de migração ficou para o dono em `docs/PENDENCIAS-CEMV.md`. Nomes internos (pasta de dados, glob dos vaults, `secondbrain-*` das skills, APP_ID) ficaram.
+- `cemv` entrou em `PROPRIOS` da guarda de publicação.
+- Versão 0.9.0 em `package.json`, `plugin.json`, `marketplace.json`, CHANGELOG e arquitetura. O `ESTADO.md` do vault do plugin (fora do git) foi atualizado.
+
+**Testes**: `test_docs.py` +2 (todas as skills em um grupo, guia de quem chega, `name` mantido, `cemv` na guarda e nas keywords). Suíte: 325 → 327, OK.
+
+**Não verificado**: se o nome CEMV já é usado por outro projeto (item para o dono); a aparência do nome novo na janela.

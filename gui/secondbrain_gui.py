@@ -900,7 +900,7 @@ class Win(Adw.ApplicationWindow):
     SCOPES = (("projeto", "Este projeto"), ("todos", "Todos"), ("outros", "Outros projetos"))
 
     def __init__(self, app):
-        super().__init__(application=app, title="SecondBrain", default_width=1360, default_height=860)
+        super().__init__(application=app, title="CEMV", default_width=1360, default_height=860)
         self.add_css_class("sb-win")
         self.c = xmem.connect()
         self.style = Adw.StyleManager.get_default()
@@ -972,7 +972,7 @@ class Win(Adw.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, css_classes=["sb-side"], vexpand=True)
         brand = Gtk.Box(spacing=10, margin_top=20, margin_start=24, margin_end=16)
         brand.append(Gtk.Image(icon_name=APP_ID, pixel_size=28))
-        brand.append(Gtk.Label(label="SecondBrain", xalign=0, css_classes=["sb-brand"]))
+        brand.append(Gtk.Label(label="CEMV", xalign=0, css_classes=["sb-brand"], tooltip_text="CEMV (antes SecondBrain): Contexto, Especificação, Memória e Verificação"))
         box.append(brand)
         self.nav = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["sb-list"], margin_start=12, margin_end=12)
         for page, label, icon in (("inicio", "Início", "go-home-symbolic"),

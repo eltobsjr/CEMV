@@ -4,6 +4,26 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+## [0.9.0] - 2026-12-06
+
+O SecondBrain vira **CEMV** (Contexto, Especificação, Memória, Verificação) no que é visível; o nome técnico `secondbrain` (plugin, comandos `/secondbrain-*`, pastas e caminhos) não mudou. Só acréscimos: nenhuma skill, tela, comando ou formato de vault deixou de funcionar.
+
+### Adicionado
+- **V:** `xmem.py spec status|verificar|aprovar|afetados|sistema|relatorio` (`scripts/specs.py`): roda o comando da coluna Verificação só depois de o dono aprovar o texto exato (aprovação fora do vault, presa ao hash do texto e ao vault; vault versionado e comando que altera estado pedem o sim a cada vez; passo manual nunca roda), guarda a prova fora do vault, troca só o Status na spec e marca `reconferir` quando um arquivo ligado ao critério muda.
+- Quadro lê a tabela de critérios (cartões derivados `criterio-spec`; `reconferir` em Revisão), sem escrever caixas.
+- TDD proporcional (`references/tdd-proporcional.md`) e o `tdd-hook` opcional (chave própria, desligado por padrão) que aponta critérios e testes afetados por um arquivo editado, sem rodar nada.
+- `xmem.py precedentes` (título e link sempre; trecho só de vault aberto), `xmem.py painel` (o mecânico de /context, /resume, /standup e /audit em poucas linhas), `xmem.py auto` (rascunhos do git, avisos, revisão semanal, migração com cópia antes; só propõe).
+- Hook de início com specs, o que as mudanças sem commit afetam e precedentes, no mesmo teto de 1.500 caracteres.
+- Spec viva do sistema (`SISTEMA.md`, papel `sistema`), derivada dos critérios concluídos; grava só com o sim.
+- Setup: `scripts/detectar.py` (testes, CI, linters, docs, monorepo, tipo e comando de verificação), modos rápido e completo, entrevista por tipo e `modelos/` (app mobile, web com banco, CLI e oito documentos com fonte de verdade e data de conferência) preenchidos por `scripts/modelos.py`, que nunca sobrescreve.
+- Interface: páginas **Início** (onde estou e o que faço agora) e **Specs** (critérios, prova, fila reconferir, Verificar com diálogo que mostra o texto exato e saída ao vivo).
+- `scripts/orcamento.py` e teste de orçamento de contexto por skill; exemplo de CI e de agendamento em `docs/exemplos/`.
+
+### Alterado
+- Descrições das skills com o gatilho em uma ou duas frases (−57% de texto carregado em toda sessão); as frases antigas estão em `evals/GATILHOS.md`.
+- `/feature verificar` usa o motor; o subagente revisor fica para spec grande ou crítica. Modelo completo da spec e detalhes do quadro em `references/`.
+- README e CLAUDE.md agrupam as 19 skills pelo ciclo CEMV.
+
 ## [0.8.4] - 2026-11-19
 
 ### Alterado

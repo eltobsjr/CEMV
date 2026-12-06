@@ -223,3 +223,20 @@ class AutomacaoDocsTest(unittest.TestCase):
         ag = ler("docs", "exemplos", "agendar.md")
         for trecho in ("OnCalendar", "cron", "auto semanal", "nunca é automatizado"):
             self.assertIn(trecho, ag)
+
+
+class CemvNomeTest(unittest.TestCase):
+    def test_readme_agrupa_as_skills_pelo_ciclo_e_explica_quem_chega(self):
+        r = ler("README.md")
+        for g in ("### C — Contexto", "### E — Especificação", "### M — Memória", "### V — Verificação"):
+            self.assertIn(g, r)
+        n = len([d for d in os.listdir(os.path.join(RAIZ, "skills")) if os.path.isfile(os.path.join(RAIZ, "skills", d, "SKILL.md"))])
+        sec = r[r.index("### C — Contexto"):r.index("### Qual usar quando")]
+        self.assertEqual(len(re.findall(r"^\| `/", sec, re.M)), n, "toda skill aparece em um grupo")
+        for trecho in ("Para quem chega agora", "install-tools.sh --check", "auto migrar", "Idioma"):
+            self.assertIn(trecho, r)
+
+    def test_nome_tecnico_mantido_e_guarda_conhece_o_nome_novo(self):
+        self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["name"], "secondbrain", "mudar `name` quebra a instalação existente")
+        self.assertIn('"cemv"', ler("scripts", "guard_publico.py"))
+        self.assertIn("cemv", json.loads(ler(".claude-plugin", "plugin.json"))["keywords"])

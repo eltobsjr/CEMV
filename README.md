@@ -1,12 +1,21 @@
 <p align="center"><img src="assets/logo/secondbrain-icon.svg" width="112" alt="Logo do SecondBrain: um cérebro cuja rede neural é o S do nome, traçado por três nós ligados"></p>
 
-# secondbrain
+# CEMV (antes SecondBrain)
 
-Suite de 19 skills para Claude Code que cria e mantém um sistema de memória persistente, documentação e rastreamento de conhecimento para projetos de software, com **memória cruzada entre projetos** e uma **interface nativa para Linux**.
+Suite de 19 skills para Claude Code com um ciclo de trabalho para projetos de software: **Contexto, Especificação, Memória e Verificação**. Specs que lembram e se provam sozinhas: o agente dizer que testou não vale; vale a verificação rodando. Tem **memória cruzada entre projetos** e uma **interface nativa para Linux**.
+
+O nome técnico do plugin continua `secondbrain` (instalação, comandos `/secondbrain-*`, pastas `{Projeto}SecondBrain/` e `~/.local/share/secondbrain`): nada do que já funciona mudou de nome.
+
+## O ciclo CEMV
+
+- **C — Contexto:** o que o agente sabe ao começar (ESTADO.md, painel, notas relevantes, precedentes de outros projetos), sob demanda e com orçamento fixo.
+- **E — Especificação:** o que é "pronto": cada critério de aceitação tem a sua verificação (um comando, um teste ou, sem jeito, um passo manual). Entre E e V fica a implementação, com TDD proporcional ao tamanho (`references/tdd-proporcional.md`).
+- **M — Memória:** o que fica para depois (devtrack, decisões, aprendizados), e cada erro vira um aprendizado *proposto*, que só é gravado com o sim do dono.
+- **V — Verificação:** está mesmo certo? `xmem.py spec verificar` roda o comando aprovado, guarda a prova e marca `reconferir` quando o código ligado ao critério muda.
 
 ## O que é
 
-O **SecondBrain** é uma camada de conhecimento viva que cresce junto com o projeto. A cada sessão, o Claude sabe exatamente onde o projeto parou, quais decisões foram tomadas e o que está em aberto, sem precisar reexplicar nada. E, quando um problema já foi resolvido em outro projeto seu, ele consegue achar a solução.
+O **CEMV** é uma camada de conhecimento viva que cresce junto com o projeto. A cada sessão, o Claude sabe exatamente onde o projeto parou, quais decisões foram tomadas e o que está em aberto, sem precisar reexplicar nada. E, quando um problema já foi resolvido em outro projeto seu, ele consegue achar a solução.
 
 Ele une quatro camadas:
 
@@ -40,6 +49,12 @@ E, dentro de qualquer projeto no Claude Code:
 
 O Claude explora o repositório, faz perguntas e gera a estrutura. Em vaults que já existem, nada é refeito: a primeira skill que rodar adapta o vault (veja "Estrutura modular").
 
+### Para quem chega agora
+
+1. **Instale e confira que deu certo.** Depois dos dois comandos acima, rode `bash <pasta-do-plugin>/scripts/install-tools.sh --check`: tem de terminar com "ferramentas em dia". Numa sessão nova do Claude Code, `/context` num projeto já configurado tem de mostrar o painel; se o comando não aparecer, o plugin não carregou (reinicie o Claude Code).
+2. **Vault que você já tem não se perde.** Nada é movido, renomeado ou apagado. Vault sem manifesto: `xmem.py auto migrar <vault>` mostra o plano e, com `--sim`, copia o vault inteiro para `~/.local/share/secondbrain/backups/migracao/` antes de gravar só o `_secondbrain.md` inferido. As chaves novas do manifesto (`tdd-hook`) são opcionais e vêm desligadas.
+3. **Idioma.** Português do Brasil primeiro: skills, mensagens e documentação. Os textos para o usuário ficam reunidos (por exemplo `MSG` em `scripts/specs.py`) para facilitar a tradução depois. O idioma do *seu* projeto é perguntado no setup e vale para o que for gerado nele.
+
 ### Instalar, atualizar e verificar
 
 As ferramentas ficam em `~/.local/share/secondbrain/bin` e as skills as chamam por esse caminho (cada comando já o traz, porque o shell do Claude não guarda variáveis entre chamadas).
@@ -56,6 +71,7 @@ Depois de atualizar o plugin (`/plugin update secondbrain@secondbrain`) rode o i
 ```
 Início da sessão   →  /context
 Travou num erro    →  /recall "descrição do problema"
+Spec pronta?       →  /feature verificar NNN   (roda o comando aprovado e guarda a prova)
 Novo aprendizado   →  /learn  "o que descobriu"
 Nova decisão       →  /decision
 Final da sessão    →  /devtrack
@@ -64,18 +80,50 @@ De vez em quando   →  /audit  e  /patterns
 
 ---
 
-## Skills (19)
+## Skills (19), agrupadas pelo ciclo CEMV
 
-### Workflow diário
+Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápido. O V também está no motor (`xmem.py spec`) e no modo `/feature verificar`.
+
+### C — Contexto: o que o agente sabe ao começar
 
 | Comando | O que faz |
 |---|---|
 | `/secondbrain-setup` | Setup inicial: explora o repo, faz perguntas e gera as camadas. Detecta SecondBrain existente e adapta em vez de recriar. `--estrutura` ajusta módulos e pastas; `--import-history` importa o histórico de commits (até 50). |
 | `/context` | Briefing compacto de início de sessão: estado, pendências e próxima ação. Usa o `ESTADO.md` e o `digest` da memória cruzada. |
-| `/devtrack` | Gera o log da sessão, reescreve o `ESTADO.md`, regenera o `INDEX.md` e reindexa a memória cruzada. |
-| `/standup` | Daily standup em 3 blocos (ontem / hoje / bloqueios) |
-| `/board` | Quadro kanban das pendências (Triagem, A fazer, Fazendo, Bloqueado, Revisão, Feito, Descartado). Os cartões vêm das caixas `- [ ]` dos vaults; as decisões ficam em `quadro.md` por projeto (formato do Obsidian Kanban), com backup e sem tocar nas notas de origem. Ver, mover, criar e fazer triagem em lote; `--json` para integrações. |
 | `/resume` | Revisão completa: o que foi feito, pendências abertas e próxima ação |
+| `/standup` | Daily standup em 3 blocos (ontem / hoje / bloqueios) |
+| `/analyze` | Análise completa em 16 dimensões, com nota geral, top 10 problemas e pontos fortes. Salva `PROJECT_CONTEXT.md`. |
+| `/onboarding` | Guia completo para novos devs |
+
+### E — Especificação: o que é "pronto"
+
+| Comando | O que faz |
+|---|---|
+| `/feature` | Spec de funcionalidade com critérios de aceitação (🔲 🔄 ✅ ❌), cada um com a sua verificação; spec proporcional ao tamanho, precedente de outros projetos antes de escrever e modo `verificar` (roda o comando aprovado e guarda a prova; subagente revisor só para spec grande) |
+| `/rfc` | Proposta formal de mudança técnica com alternativas e pontos em aberto |
+| `/decision` | Registra uma decisão em formato MADR (contexto, fatores, alternativas, consequências, confirmação), com `status` e `substitui`. |
+| `/board` | Quadro kanban das pendências (Triagem, A fazer, Fazendo, Bloqueado, Revisão, Feito, Descartado). Os cartões vêm das caixas `- [ ]` dos vaults; as decisões ficam em `quadro.md` por projeto (formato do Obsidian Kanban), com backup e sem tocar nas notas de origem. Ver, mover, criar e fazer triagem em lote; `--json` para integrações. |
+| `/readme` | Gera ou atualiza o README do projeto |
+
+### M — Memória: o que fica para depois
+
+| Comando | O que faz |
+|---|---|
+| `/devtrack` | Gera o log da sessão, reescreve o `ESTADO.md`, regenera o `INDEX.md` e reindexa a memória cruzada. |
+| `/learn` | Captura um aprendizado na memória do Claude Code e, se for longo, no vault. Antes de gravar, roda a checagem de absorção (duplicata, substituição, segredo). |
+| `/recall` | **Memória cruzada:** procura nos outros projetos uma solução, decisão ou aprendizado para o problema atual. |
+| `/patterns` | Encontra o que se repete em 2+ projetos e registra o padrão no vault global. |
+| `/postmortem` | Post-mortem: linha do tempo, causa raiz, impacto e plano de ação |
+| `/release` | Release notes, CHANGELOG e tag git, ou só o CHANGELOG (antigo `/changelog`). Nunca cria tag sem pedido e confirmação, nem faz push |
+| `/backup` | Backup dos vaults e da memória para HD externo, em cópia simples e sem apagar nada |
+
+### V — Verificação: está mesmo certo
+
+| Comando | O que faz |
+|---|---|
+| `/audit` | 16 verificações: links, caminhos, tarefas abandonadas, devtracks, memórias conflitantes, vault x manifesto, limites do `MEMORY.md`, frescor, segredos, equipe nova em vault privado, índice/estado/backup, integridade de caminhos e memória cruzada (parados, contradições, duplicatas) |
+
+**Verificação no motor:** `xmem.py spec status|verificar|aprovar` roda o comando da coluna Verificação de cada critério **só depois de o dono aprovar o texto exato** (aprovação fora do vault), guarda a prova (resultado, data, commit, trecho) e marca `reconferir` quando um arquivo ligado ao critério muda. Passo manual nunca roda.
 
 ### Qual usar quando (as que parecem se repetir)
 
@@ -98,39 +146,6 @@ A página Quadro abre no **Calendário**, na última semana que tem registro: o 
 Devtrack é retrato de fim de sessão, e uma caixa `- [ ]` nele fica aberta para sempre se ninguém a reescrever. Em projetos reais, a grande maioria dos itens abertos nunca mais aparece numa sessão seguinte. Por isso o quadro **oculta por padrão** (sem apagar) o que não é pendência viva: pergunta de checklist, frase de estado, item repetido e item sem-sinal (o projeto seguiu 14+ dias e nem o `ESTADO.md` nem a `prioridade/atual.md` o citam). `board summary` mostra quantos há por projeto, `board show --ocultos` lista cada um com o motivo, e uma decisão sua no `quadro.md` sempre vence.
 
 `xmem.py reconcile <projeto>` confronta as pendências com o git e propõe o que fechar, em três níveis (só o A fecha, com `--aplicar A --sim`). Os repositórios vêm da chave `repos:` do manifesto; os marcados `referencia` só entram sob pedido. O `/devtrack` concilia a sessão anterior ao abrir e só usa caixa para o que ainda vai ser feito. Detalhes em `docs/ARQUITETURA-MEMORIA-CRUZADA.md`, seção 8d.
-
-### Captura de conhecimento
-
-| Comando | O que faz |
-|---|---|
-| `/learn` | Captura um aprendizado na memória do Claude Code e, se for longo, no vault. Antes de gravar, roda a checagem de absorção (duplicata, substituição, segredo). |
-| `/decision` | Registra uma decisão em formato MADR (contexto, fatores, alternativas, consequências, confirmação), com `status` e `substitui`. |
-| `/recall` | **Memória cruzada:** procura nos outros projetos uma solução, decisão ou aprendizado para o problema atual. |
-| `/patterns` | Encontra o que se repete em 2+ projetos e registra o padrão no vault global. |
-
-### Gestão de projeto
-
-| Comando | O que faz |
-|---|---|
-| `/feature` | Spec de funcionalidade com critérios de aceitação rastreáveis (🔲 🔄 ✅ ❌), cada um com sua verificação; spec proporcional ao tamanho da tarefa e modo `verificar` (um subagente confere a feature contra o código) |
-| `/audit` | 16 verificações: links, caminhos, tarefas abandonadas, devtracks, memórias conflitantes, vault x manifesto, limites do `MEMORY.md`, frescor, segredos, equipe nova em vault privado, índice/estado/backup, integridade de caminhos e memória cruzada (parados, contradições, duplicatas) |
-| `/analyze` | Análise completa em 16 dimensões, com nota geral, top 10 problemas e pontos fortes. Salva `PROJECT_CONTEXT.md`. |
-
-### Documentação e releases
-
-| Comando | O que faz |
-|---|---|
-| `/readme` | Gera ou atualiza o README do projeto |
-| `/onboarding` | Guia completo para novos devs |
-| `/release` | Release notes, CHANGELOG e tag git, ou só o CHANGELOG (antigo `/changelog`). Nunca cria tag sem pedido e confirmação, nem faz push |
-| `/backup` | Backup dos vaults e da memória para HD externo, em cópia simples e sem apagar nada |
-
-### Eventos especiais
-
-| Comando | O que faz |
-|---|---|
-| `/postmortem` | Post-mortem: linha do tempo, causa raiz, impacto e plano de ação |
-| `/rfc` | Proposta formal de mudança técnica com alternativas e pontos em aberto |
 
 ---
 
@@ -168,7 +183,8 @@ Arquitetura completa, limiares e limites: [`docs/ARQUITETURA-MEMORIA-CRUZADA.md`
 ### Backup e hooks
 
 - **Backup em HD externo:** `scripts/backup.sh` copia vaults, `CLAUDE.md` e memória para um HD que você marcou (`init`), em cópia simples. **Nunca apaga:** versões antigas vão para `_versoes/`. Cada backup grava um `MANIFEST.sha256`: `backup.sh verify` confere uma amostra (ou `--all`) e `backup.sh restore-test` restaura um arquivo ao acaso e o compara; arquivos acima do limite de tamanho, que o rsync pula, viram aviso. `scripts/install-backup.sh` instala um gatilho do systemd (sem sudo) que roda o backup ao conectar o HD.
-- **Hook de início de sessão** (`hooks/`, opcional): com `hooks: true` no manifesto, injeta o estado do projeto e até 4 notas relevantes, cada uma com data, idade e status (no máximo 1.500 caracteres, sem chamar modelo), e avisa que nota é registro: se discordar do código, vale o código. Também roda depois de uma compactação (`compact`), para o contexto não se perder. Um hook de fim de sessão (`session-end.sh`) deixa um marcador local, e a sessão seguinte avisa se o dia acabou sem `/devtrack`. O texto sai como `additionalContext`, com as tags do sistema neutralizadas. Desligado por padrão.
+- **Hook de início de sessão** (`hooks/`, opcional): com `hooks: true` no manifesto, injeta o estado do projeto e até 4 notas relevantes, cada uma com data, idade e status (no máximo 1.500 caracteres, sem chamar modelo), e avisa que nota é registro: se discordar do código, vale o código. Também roda depois de uma compactação (`compact`), para o contexto não se perder, e traz as specs (pendentes, a reconferir), o que as mudanças sem commit afetam e precedentes de outros projetos (só título e link). Um hook de fim de sessão (`session-end.sh`) deixa um marcador local, e a sessão seguinte avisa se o dia acabou sem `/devtrack`. O texto sai como `additionalContext`, com as tags do sistema neutralizadas. Desligado por padrão.
+- **Hook de TDD** (`tdd-hook: true` no manifesto, chave própria, desligado por padrão): ao editar um arquivo, avisa quais critérios de spec e quais testes ele afeta. Só avisa; nunca roda teste.
 
 ---
 
@@ -221,6 +237,10 @@ secondbrain/
 ├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
 ├── scripts/
 │   ├── xmem.py                        ← memória cruzada: índice, busca, recall, digest, absorb-check, patterns
+│   ├── specs.py                       ← V: critérios das specs, aprovação fora do vault, prova, reconferir (`xmem.py spec`)
+│   ├── painel.py / automacao.py       ← painel curto do projeto; rascunhos, avisos, revisão semanal, migração (só propõem)
+│   ├── detectar.py / modelos.py       ← setup: detecta testes, CI e tipo; preenche os modelos sem sobrescrever
+│   ├── orcamento.py                   ← orçamento de contexto das skills (descrições e corpos)
 │   ├── install-tools.sh               ← instala ferramentas em ~/.local/share/secondbrain/bin, ícones e atalho
 │   ├── infer_manifest.py              ← infere o manifesto de um vault existente (dry-run)
 │   ├── add_frontmatter.py             ← tipo/data nas notas sem frontmatter (aditivo, dry-run)
@@ -231,9 +251,11 @@ secondbrain/
 │   └── _vault.py                      ← utilitários comuns
 ├── gui/                               ← interface nativa (GTK4 + libadwaita + WebKitGTK)
 ├── assets/logo/                       ← logo (SVG e PNG) e build_logo.py, que gera tudo
-├── references/                        ← protocolo comum, modelo do manifesto, formato do ESTADO, devtrack
+├── references/                        ← protocolo comum, modelo do manifesto, formato do ESTADO, devtrack, TDD proporcional
+├── modelos/                           ← modelos do setup: app mobile, web com banco, CLI e oito documentos
 ├── docs/                              ← arquitetura da memória cruzada
 ├── tests/                             ← testes (xmem, interface) e avaliação de qualidade da busca
+├── evals/                             ← casos do `claude plugin eval` e GATILHOS.md (as frases de cada skill)
 ├── package.json
 └── README.md
 ```
@@ -255,6 +277,7 @@ claude plugin eval . --tag free --runs 1 --no-publish --allow-tools Write   # ev
 python3 -I scripts/check_vault.py <pasta-do-vault>   # integridade de um vault (e do ciclo de vida das notas)
 python3 -I scripts/check_vault.py --nota <arquivo.md>  # confere uma nota recém-gravada
 python3 -I scripts/xmem.py proximo decisoes            # próximo número sequencial (decisoes, features, rfcs, postmortems)
+python3 -I scripts/orcamento.py                        # quanto cada skill custa de contexto (caracteres e tokens estimados)
 ```
 
 ---
