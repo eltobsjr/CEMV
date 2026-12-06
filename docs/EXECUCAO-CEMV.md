@@ -178,3 +178,11 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 3. **O hook de início listava o `quadro.md` como nota relevante:** agora ele fica fora da lista. O teste novo em `test_quadro_convite.py` falhou antes da correção.
 
 Suíte: 338 → 347, OK. Guarda: árvore limpa. Não rodei o detector nos projetos reais: os testes usam só estruturas fictícias que reproduzem os casos relatados.
+
+## Correções do detector, segunda rodada
+
+1. **Maven e Gradle mais fundos:** `pom.xml` e `build.gradle` são procurados até o 3º nível; os outros manifestos continuam até o 2º. O teto de 600 pastas visitadas vale igual. Um `pom.xml` com `<modules>` vira um subprojeto só (`mvn -q test`, pesado), sem listar os módulos; na raiz, o `mvn -q test` da raiz cobre os módulos.
+2. **Flutter/Dart em subpasta:** a pasta com `pubspec.yaml` vira um subprojeto e a busca não desce nela, então `android/` e `ios/`, que têm `build.gradle`, não viram subprojetos falsos. Sugere `cd <pasta> && flutter test`, ou `dart test` em pacote Dart puro. A lista `subprojetos` traz um comando por pasta (Flutter, npm e Maven no mesmo projeto, testado junto).
+3. **Tipo misto:** com dois ou mais subprojetos de tipos diferentes e a raiz sem tipo, `tipo_sugerido` vira `monorepo` e o campo novo `tipos` lista os tipos achados. `references/setup-entrevista.md` diz como entrevistar um monorepo (por subprojeto; o pesado não vira verificação padrão).
+
+**Testes:** `DetectarSegundaRodadaTest` (5) e `DetectarRaizMultimoduloTest` (1), escritos antes. Quatro falharam na primeira execução; o do Dart puro já passava. O da raiz multimódulo falhou antes do ajuste final. Fixtures só fictícias. Suíte: 347 → 353, OK. Não rodei nos projetos reais.
