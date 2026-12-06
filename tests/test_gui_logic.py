@@ -132,7 +132,7 @@ class GuiLogic(unittest.TestCase):
         if not node:
             self.skipTest("node ausente")
         import insights_page
-        data = '{"desde":"2026-10-01","dias_parado":14,"atividade":[],"parados_por_projeto":{},"total_parados":0,"projetos_sem_devtrack":[],"contradicoes":[],"quadro":{"orfaos":[],"parados":[]}}'
+        data = '{"desde":"2026-10-01","dias_parado":14,"atividade":[],"parados_por_projeto":{},"total_parados":0,"projetos_sem_devtrack":[],"contradicoes":[],"quadro":{"orfaos":[],"parados":[]},"recall":{"registros":10,"desde":"2026-11-01","por_comando":{"search":6,"hook":4},"por_projeto":{},"buscas":6,"buscas_vazias":2,"pct_vazias":33,"ativas":100,"nunca_voltaram":60,"pct_nunca":60,"carencia_dias":28}}'
         h = insights_page.INSIGHTS_HTML.replace("{{THEME}}", self.g.graph_theme()).replace("{{DATA}}", data).replace("{{COLORS}}", "{}")
         js = h.split("<script>")[1].split("</script>")[0]
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:

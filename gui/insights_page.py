@@ -74,6 +74,21 @@ const g=el('div','grid');root.append(g);
   if(!q[t].length)continue;const h=el('div','tag '+cls,l+' ('+q[t].length+')');h.style.margin='8px 0 4px';c.append(h);
   for(const k of q[t].slice(0,8))c.append(el('div','item',k.projeto+' · '+k.status+' · '+k.titulo))}
  g.append(c)}
+// recall
+{const R=D.recall;const c=card('Recall: o que a busca devolve','Vem do log local de uso, que nunca guarda o texto das buscas. Voltar numa busca não prova que a nota serviu; buscas vazias são o piso do que falha.');
+ if(!R){c.append(el('div','ok','Ainda sem log de uso: ele nasce na primeira busca ou abertura de sessão.'))}
+ else{
+  const line=el('div','leg');
+  const itens=[[R.registros+' consultas desde '+(R.desde||'?'),'tag'],
+   [R.buscas?(R.buscas_vazias+' de '+R.buscas+' buscas vazias ('+R.pct_vazias+'%)'):'nenhuma busca ainda',R.pct_vazias>20?'err':'tag'],
+   [R.nunca_voltaram+' de '+R.ativas+' notas com mais de '+R.carencia_dias+' dias nunca voltaram ('+R.pct_nunca+'%)',R.pct_nunca>50?'warn':'tag']];
+  for(const [t,cls] of itens){const s=el('span',cls);s.textContent=t;line.append(s)}
+  c.append(line);
+  const ent=Object.entries(R.por_comando);const max=Math.max(1,...ent.map(e=>e[1]));
+  for(const [k,n] of ent.slice(0,8)){const row=el('div','row');row.append(el('span','n',k));
+   const bar=el('div','bar');const s=el('span');s.style.width=(n/max*100)+'%';s.style.background='var(--ac)';bar.append(s);const w=el('div');w.style.flex='1';w.append(bar);row.append(w,el('span','v',String(n)));c.append(row)}
+  if(R.buscas&&R.pct_vazias>20)c.append(el('div','item err','Mais de 20% das buscas voltaram vazias: vale rever as palavras que você usa e as notas que faltam.'))}
+ g.append(c)}
 // contradições
 {const c=card('Contradições declaradas','Notas ativas que se contradizem e ainda não foram resolvidas.');
  if(!D.contradicoes.length)c.append(el('div','ok','Nenhuma contradição declarada.'));

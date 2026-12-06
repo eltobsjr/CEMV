@@ -14,7 +14,13 @@ header{flex:none;padding:22px 28px 14px;border-bottom:1px solid var(--bd);displa
 h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.015em}
 .chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:999px;background:var(--chip);color:var(--chip-fg);font-size:13px;font-weight:500}
 .chip i{width:9px;height:9px;border-radius:50%}
-.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative}
+#fmore.on{background:var(--ac);color:var(--on-ac)}
+#fclear{display:none;background:transparent;color:var(--ac)}
+#pop{position:absolute;top:44px;left:0;z-index:8;display:none;flex-direction:column;gap:12px;width:320px;padding:16px;background:var(--panel);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#pop.show{display:flex}
+#pop label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--mut)}
+#pop select{width:100%}
 #f{width:260px;max-width:100%;height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--panel);padding:0 12px;outline:none}
 #f:focus{border-color:var(--ac)}
 select{height:36px;border-radius:10px;border:1px solid var(--bd);background-color:var(--panel);color:var(--fg);padding:0 10px}
@@ -97,14 +103,18 @@ aside h3{margin:0 0 14px;font-size:18px;line-height:1.35;font-weight:700;overflo
 <main>
   <header>
     <div class="h1"><h1 id="ttl">Quadro</h1><span class="chip" id="pj"></span><span id="cnt"></span>
-      <div id="vseg"><button id="vc" class="on">Calendário</button><button id="va">Agenda</button><button id="vq">Quadro</button><button id="vl">Lista</button><button id="vo">Projetos</button></div><button class="btn pri" id="newb" title="Atalho: n">Novo cartão</button></div>
+      <div id="vseg"><button id="vc" class="on">Calendário</button><button id="va">Agenda</button><button id="vq">Kanban</button><button id="vl">Lista</button><button id="vo">Projetos</button></div><button class="btn pri" id="newb" title="Atalho: n">Novo cartão</button></div>
     <div class="filters">
       <input id="f" placeholder="Filtrar cartões" spellcheck="false">
       <select id="fp"><option value="">Prioridade: todas</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>
-      <select id="fe"><option value="">Etiqueta: todas</option></select>
-      <select id="ft"><option value="">Tipo: todos</option><option value="todo">todo</option><option value="manual">manual</option><option value="criterio-feature">critério de feature</option></select>
-      <select id="fs"><option value="">Situação: todas</option><option value="atrasado">atrasado</option><option value="hoje">vence hoje</option><option value="chegando">chegando</option><option value="no-prazo">no prazo</option><option value="sem-prazo">sem prazo</option></select>
-      <select id="fj"><option value="">Projeto: todos</option></select>
+      <button class="btn" id="fmore" aria-haspopup="true" aria-expanded="false">Mais filtros</button>
+      <button class="btn" id="fclear" title="Limpar todos os filtros">Limpar filtros</button>
+      <div id="pop" role="dialog" aria-label="Mais filtros">
+        <label>Etiqueta<select id="fe"><option value="">Etiqueta: todas</option></select></label>
+        <label>Tipo<select id="ft"><option value="">Tipo: todos</option><option value="todo">todo</option><option value="manual">manual</option><option value="criterio-feature">critério de feature</option></select></label>
+        <label>Situação<select id="fs"><option value="">Situação: todas</option><option value="atrasado">atrasado</option><option value="hoje">vence hoje</option><option value="chegando">chegando</option><option value="no-prazo">no prazo</option><option value="sem-prazo">sem prazo</option></select></label>
+        <label>Projeto<select id="fj"><option value="">Projeto: todos</option></select></label>
+      </div>
     </div>
   </header>
   <div id="weeks"></div><div id="sprint"></div>
@@ -184,7 +194,7 @@ function render0(){
   for(const [id,name] of [['vc','calendario'],['va','agenda'],['vq','quadro'],['vl','lista'],['vo','projetos']]){
     const b=$(id);b.style.display=allowed.includes(name)?'':'none';b.classList.toggle('on',v===name)}
   $('f').parentElement.style.display=v==='projetos'?'none':'flex';
-  const fj=$('fj');fj.style.display=single?'none':'';
+  const fj=$('fj');fj.parentElement.style.display=single?'none':'';
   const pjs=DATA.projetos||[];
   if(fj.options.length!==pjs.length+1){fj.innerHTML='<option value="">Projeto: todos</option>';for(const p of pjs){const o=el('option',null,p);o.value=p;fj.append(o)}fj.value=state.proj}
   const tags=[...new Set(cards.flatMap(k=>k.etiquetas||[]))].sort();
@@ -193,6 +203,9 @@ function render0(){
   const open=cards.filter(k=>!closed(k)).length;
   const filtering=state.q||state.prio||state.tipo||state.tag||state.sit||state.proj;
   $('cnt').textContent=open+' abertos'+(filtering?' · '+vis.length+' no filtro':'');
+  const nAdv=[state.tipo,state.tag,state.sit,state.proj].filter(Boolean).length;
+  $('fmore').textContent=nAdv?'Mais filtros · '+nAdv:'Mais filtros';$('fmore').classList.toggle('on',nAdv>0);
+  $('fclear').style.display=filtering?'inline-flex':'none';
   const b=$('banner');
   const old=single&&v==='quadro'?cards.filter(k=>k.status==='triagem'&&k.idade_dias>=DATA.triagem_dias):[];
   if(old.length){b.classList.add('show');$('bt').innerHTML='<b>'+old.length+'</b> '+(old.length===1?'cartão em Triagem tem':'cartões em Triagem têm')+' mais de '+DATA.triagem_dias+' dias. A maioria costuma ser caixa esquecida em devtrack antigo.';
@@ -349,6 +362,13 @@ function renderList(vis){
     r.tabIndex=0;r.dataset.id=k.id;r.onclick=()=>openCard(k.id);r.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard(k.id,true)}});t.append(r)}
   root.append(t);
 }
+function closePop(){const p=$('pop');if(!p.classList.contains('show'))return false;p.classList.remove('show');$('fmore').setAttribute('aria-expanded','false');return true}
+$('fmore').onclick=()=>{const p=$('pop');const on=!p.classList.contains('show');p.classList.toggle('show',on);$('fmore').setAttribute('aria-expanded',on)};
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#pop,#fmore'))closePop()});
+function clearFilters(){state.q=state.prio=state.tipo=state.tag=state.sit=state.proj='';for(const id of ['f','fp','ft','fe','fs','fj'])$(id).value='';render()}
+$('fclear').onclick=clearFilters;
+/* vindo do grafo: abre o detalhe do cartão */
+window.sbOpenCard=id=>{if(!(DATA.cartoes||[]).some(k=>k.id===id))return;openCard(id)};
 function showNew(){state.newForm=true;state.sel=null;$('app').classList.add('sel');renderDrawer()}
 function renderDrawer(){
   const d=$('drawer');d.innerHTML='';
@@ -395,7 +415,9 @@ function renderDrawer(){
   if(!(k.origem&&k.origem.nota))open.disabled=true;
   const disc=el('button','btn',k.status==='descartado'?'Restaurar':'Descartar');
   disc.onclick=()=>send({op:'move',project:k.projeto,id:k.id,col:k.status==='descartado'?'a-fazer':'descartado'});
-  acts.append(open,disc);d.append(acts);
+  const gr=el('button','btn','Ver no grafo');gr.onclick=()=>send({op:'graph',project:k.projeto,rel:k.origem&&k.origem.nota});
+  if(!(k.origem&&k.origem.nota))gr.disabled=true;
+  acts.append(open,gr,disc);d.append(acts);
   const close=el('button','btn','Fechar');close.style.marginTop='10px';close.style.width='100%';close.onclick=()=>{state.sel=null;render()};d.append(close);
 }
 function renderOverview(){
@@ -430,6 +452,7 @@ window.addEventListener('keydown',ev=>{
   const typing=/^(INPUT|SELECT|TEXTAREA)$/.test((ev.target||{}).tagName||'');
   if(ev.key==='Escape'){
     if(hideToast())return;                                  // 1º Esc fecha o aviso de erro
+    if(closePop())return;
     if(typing){ev.target.blur();return}                     // dentro de um campo, Esc só sai dele: não descarta o que foi digitado
     state.sel=null;state.newForm=false;$('app').classList.remove('sel');render();return}
   if(typing||ev.ctrlKey||ev.metaKey||ev.altKey)return;

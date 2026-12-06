@@ -200,7 +200,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}canvas.drag{
 #right h3{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
 #right .meta{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
 #right .meta i{width:9px;height:9px;border-radius:50%;flex:none}
-.acts{display:flex;gap:10px;margin:18px 0 22px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
 .btn{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--chip);color:var(--fg);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .btn.pri{flex:1;background:var(--ac);color:var(--on-ac)}
 .btn:hover{filter:brightness(1.08)}
@@ -211,6 +211,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}canvas.drag{
 .nb small i{width:8px;height:8px;border-radius:50%;flex:none}
 #tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:7px 11px;display:none;max-width:340px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:5}
 #tip b{font-weight:600}#tip span{color:var(--mut)}
+.sh{display:inline-block;width:14px;height:14px;flex:none;background:var(--mut)}
+.sh.c{border-radius:50%}.sh.s{border-radius:3px}.sh.r{border-radius:50%;background:transparent;border:2px solid var(--mut)}
+.sh.d{width:10px;height:10px;transform:rotate(45deg);background:var(--warn);margin:0 2px}
+.sh.o{border-radius:50%;background:transparent;border:2px solid #d98a1c}
+.sh.x{border-radius:50%;background:transparent;border:2px dashed var(--mut)}
+.leg span.sm{font-size:12px;color:var(--mut)}
+.dual{position:relative;height:26px;margin-top:6px}
+.dual .trk{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:var(--chip)}
+.dual .fill{position:absolute;top:0;bottom:0;background:var(--ac);border-radius:2px}
+.dual input{position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-runnable-track{background:transparent;height:26px}
+.dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ac);border:2px solid var(--panel);margin-top:5px;cursor:pointer}
+.ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+#adv summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mut);list-style:none}
+#adv summary::before{content:'▸ '}#adv[open] summary::before{content:'▾ '}
+#adv>div{margin-top:16px}
+.seg button:disabled{opacity:.4;cursor:default}
+#stats .lnk{margin-left:6px}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+canvas:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.nb.kb{outline:2px solid var(--ac)}
 #ftog{display:none}
 @media (max-width:1240px){
   #app,#app.sel{grid-template-columns:0 minmax(0,1fr) 0}
@@ -231,36 +252,48 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}canvas.drag{
     <div><div class="sec">Camadas</div><div class="chips" id="groups"></div></div>
     <div id="tagsec" style="display:none"><div class="sec">Etiquetas</div><div class="chips" id="tags"></div></div>
     <div><div class="lh"><span class="sec" style="margin:0">Período</span><b id="tl" style="font-size:13px;font-weight:500">todo</b></div>
-      <input id="t0" type="range" min="0" max="0" value="0"><input id="t1" type="range" min="0" max="0" value="0"></div>
-    <div><div class="sec">Tipo de nota</div><select id="tipo" title="Filtrar por tipo de nota"></select></div>
-    <div><div class="lh"><span class="sec" style="margin:0">Semelhança mínima</span><b id="sv">0.30</b></div>
-      <input id="min" type="range" min="0.16" max="0.75" step="0.02" value="0.30">
-      <p class="hint">Mais alto mostra menos arestas automáticas: só as mais fortes.</p></div>
+      <div class="dual"><div class="trk"><div class="fill" id="fillr"></div></div>
+        <input id="t0" type="range" min="0" max="0" value="0" aria-label="Início do período"><input id="t1" type="range" min="0" max="0" value="0" aria-label="Fim do período"></div>
+      <div class="ends"><span id="e0"></span><span id="e1"></span></div></div>
+    <details id="adv"><summary>Avançado</summary>
+      <div><div class="sec">Tipo de nota</div><select id="tipo" title="Filtrar por tipo de nota"></select></div>
+      <div><div class="lh"><span class="sec" style="margin:0">Semelhança mínima</span><b id="sv">0.30</b></div>
+        <input id="min" type="range" min="0.16" max="0.75" step="0.02" value="0.30">
+        <p class="hint">Mais alto mostra menos arestas automáticas: só as mais fortes.</p></div>
+    </details>
     <div class="leg"><div class="sec" style="margin-bottom:0">Legenda</div>
       <span><i style="border-color:var(--mut)"></i>Link direto</span>
       <span><i style="border-color:var(--mut);opacity:.5"></i>Semelhança automática</span>
       <span><i style="border-color:var(--ac)"></i>Entre projetos</span>
-      <span style="color:var(--mut);font-size:12px">Duplo clique abre a nota</span></div>
+      <span><b class="sh c"></b>Conhecimento</span>
+      <span><b class="sh s"></b>Memória</span>
+      <span><b class="sh r"></b>Registro</span>
+      <span><b class="sh d"></b>Tarefa em andamento</span>
+      <span><b class="sh o"></b>Sensível</span>
+      <span><b class="sh x"></b>Substituída</span>
+      <span class="sm">Casca sólida = projeto; tracejada = tema.</span>
+      <span class="sm">Duplo clique abre a nota (tarefa: o cartão). Setas navegam, Enter abre.</span></div>
   </aside>
   <section id="main">
     <div id="top">
       <div id="crumb"><button class="lnk" id="cback">← Todos os projetos</button><b id="crumbn"></b></div>
       <input id="q" placeholder="Buscar nota ou projeto no mapa" spellcheck="false">
       <button class="btn" id="ftog">Filtros</button>
+      <button class="chip" id="m-cross" title="Mostrar só as relações entre projetos diferentes" aria-pressed="false">Só entre projetos</button>
       <div class="seg" id="modes">
-        <button id="m-all" class="on">Tudo</button><button id="m-cross">Entre projetos</button><button id="m-local" title="Só a vizinhança da nota selecionada">Vizinhança</button><button id="m-iso" title="Notas sem nenhuma relação visível">Isoladas</button>
+        <button id="m-all" class="on">Tudo</button><button id="m-local" disabled title="Selecione uma nota para ver só a vizinhança dela">Vizinhança</button><button id="m-iso" title="Notas sem nenhuma relação visível">Isoladas</button>
       </div>
       <div class="seg" id="hops"><button id="h1" class="on">1 salto</button><button id="h2">2 saltos</button></div>
       <span id="stats"></span>
     </div>
     <div id="stage">
-      <canvas id="c"></canvas><div id="empty">Nenhuma nota com os filtros atuais</div><div id="tip"></div>
-      <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="fit" title="Ajustar à tela (F)" aria-label="Ajustar à tela">⤢</button></div>
+      <canvas id="c" tabindex="0" role="application" aria-label="Mapa de notas. Setas navegam entre notas relacionadas, Enter abre a nota, F ajusta à tela."></canvas><div id="live" role="status" aria-live="polite"></div><div id="empty">Nenhuma nota com os filtros atuais</div><div id="tip"></div>
+      <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="fit" title="Ajustar à tela (F)" aria-label="Ajustar à tela">⤢</button><button id="relay" title="Restaurar as posições originais das notas" aria-label="Restaurar posições">↺</button></div>
     </div>
   </section>
   <aside id="right">
     <div class="tags" id="rc"></div><h3 id="rt"></h3><div class="meta" id="rm"></div>
-    <div class="acts"><button class="btn pri" id="open">Abrir nota</button><button class="btn" id="nbh">Vizinhança</button></div>
+    <div class="acts"><button class="btn pri" id="open">Abrir nota</button><button class="btn" id="nbh">Vizinhança</button><button class="btn" id="onote" style="display:none">Nota de origem</button></div>
     <div id="rs" style="display:none"><div class="sec">Relações</div><div id="rn"></div></div>
   </aside>
 </div>
@@ -271,7 +304,7 @@ const KG={tarefa:'t',decisao:'k',feature:'k',rfc:'k',nota:'k',analise:'k',padrao
 const GROUP_LABEL={k:'Conhecimento',m:'Memória',t:'Tarefas',r:'Registro'};
 const STATUS_VAR={fazendo:'--warn',bloqueado:'--err',revisao:'--kind'};
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),tip=document.getElementById('tip');
-const N=DATA.nodes.map(n=>Object.assign({},n));
+const N=DATA.nodes.map(n=>Object.assign({},n,{ox:n.x,oy:n.y}));
 const byId=new Map(N.map(n=>[n.id,n]));
 const ADJ=new Map(N.map(n=>[n.id,[]]));
 for(const e of DATA.edges){ if(!byId.has(e.src)||!byId.has(e.dst)) continue;
@@ -285,6 +318,36 @@ state.t1=Math.max(0,MONTHS.length-1);
 const inPeriod=n=>{if(!n.data||!MONTHS.length)return true;const m=n.data.slice(0,7);return m>=MONTHS[state.t0]&&m<=MONTHS[state.t1]};
 const tagOk=n=>!state.tags.size||(n.tags||[]).some(t=>state.tags.has(t));
 const cam={x:0,y:0,k:1};
+/* cores lidas uma vez (getComputedStyle a cada quadro era o gargalo do desenho); dropColors() ao trocar o tema */
+const cssCache={};
+const cssv=v=>cssCache[v]||(cssCache[v]=getComputedStyle(document.body).getPropertyValue(v).trim());
+const bodyColor=()=>cssCache.__c||(cssCache.__c=getComputedStyle(document.body).color);
+function dropColors(){for(const k in cssCache)delete cssCache[k]}
+const hist=[];
+const POS={};
+const POSKEY='sb.pos.'+N.filter(n=>n.id>0).length+'.'+N.reduce((s,n)=>n.id>0?(s+n.id)%1000000007:s,0);
+function loadPos(){
+  try{const p=JSON.parse(localStorage.getItem(POSKEY)||'null');
+    if(p)for(const id in p){const n=byId.get(+id);if(n&&isFinite(p[id][0])&&isFinite(p[id][1])){n.x=p[id][0];n.y=p[id][1];POS[id]=p[id]}}}catch(e){}
+  for(const n of N)if(n.id<0&&n.origin!=null){const o=byId.get(n.origin);if(o){n.x+=o.x-o.ox;n.y+=o.y-o.oy}}   /* tarefas acompanham a nota de origem */
+}
+function savePos(){try{localStorage.setItem(POSKEY,JSON.stringify(POS))}catch(e){}}
+function projStats(list){
+  const projs=new Map();
+  for(const n of list){const s=projs.get(n.project)||{n:0,cx:0,cy:0,minx:1e9,maxx:-1e9,miny:1e9,maxy:-1e9};
+    s.n++;s.cx+=n.x;s.cy+=n.y;s.minx=Math.min(s.minx,n.x);s.maxx=Math.max(s.maxx,n.x);s.miny=Math.min(s.miny,n.y);s.maxy=Math.max(s.maxy,n.y);projs.set(n.project,s)}
+  for(const s of projs.values()){s.cx/=s.n;s.cy/=s.n}
+  return projs;
+}
+/* arrastar uma nota puxa os vizinhos visíveis (as tarefas dela vão junto); a posição fica salva */
+function moveNode(n,x,y){
+  const dx=x-n.x,dy=y-n.y;n.x=x;n.y=y;
+  if(n.id>0){POS[n.id]=[x,y];
+    for(const a of ADJ.get(n.id)||[]){const o=byId.get(a.other);if(!o||!vis.ids.has(o.id))continue;
+      const f=a.e.type==='task'?1:(a.e.type==='related_to'&&a.e.score<0.5?0.12:0.3);
+      o.x+=dx*f;o.y+=dy*f;if(o.id>0)POS[o.id]=[o.x,o.y]}}
+  vis.projects=projStats(vis.nodes);hulls=null;schedule();
+}
 let W=0,H=0,dpr=window.devicePixelRatio||1,dirty=true,raf=0,tween=null,pan=null,dragN=null,down=null,moved=false;
 let vis={nodes:[],edges:[],deg:new Map(),projects:new Map()};
 
@@ -335,14 +398,13 @@ function build(){
   }
   const sid=new Set(shown.map(n=>n.id));
   const finalEdges=edges.filter(e=>sid.has(e.src)&&sid.has(e.dst));
-  const projs=new Map();
-  for(const n of shown){const s=projs.get(n.project)||{n:0,cx:0,cy:0,minx:1e9,maxx:-1e9,miny:1e9,maxy:-1e9};
-    s.n++;s.cx+=n.x;s.cy+=n.y;s.minx=Math.min(s.minx,n.x);s.maxx=Math.max(s.maxx,n.x);s.miny=Math.min(s.miny,n.y);s.maxy=Math.max(s.maxy,n.y);projs.set(n.project,s)}
-  for(const s of projs.values()){s.cx/=s.n;s.cy/=s.n}
-  vis={nodes:shown,edges:finalEdges,deg,projects:projs,ids:sid};hubs=null;
+  const hiddenIso=(state.local&&state.sel&&ids.has(state.sel))||state.isolated||q||state.tipo||state.focus?0:nodes.length-shown.length;
+  vis={nodes:shown,edges:finalEdges,deg,projects:projStats(shown),ids:sid};hubs=null;
   const cross=finalEdges.filter(e=>e.cross).length;
-  document.getElementById('stats').textContent=`${shown.length} notas · ${finalEdges.length} relações · ${cross} entre projetos`
-    +(state.local&&!state.sel?' · modo local: selecione uma nota':'');
+  const st=document.getElementById('stats');
+  st.textContent=`${shown.length} notas · ${finalEdges.length} relações · ${cross} entre projetos`;
+  if(hiddenIso){const b=document.createElement('button');b.className='lnk';b.textContent='· '+hiddenIso+' sem relação (ocultas)';
+    b.title='Mostrar também as notas sem nenhuma relação';b.onclick=()=>setMode('iso');st.appendChild(b)}
   document.getElementById('empty').style.display=shown.length?'none':'flex';
   hulls=null;schedule();
 }
@@ -393,8 +455,7 @@ function drawClusters(){
 /* ---------- desenho ---------- */
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--bg');ctx.fillRect(0,0,W,H);
-  const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  const bg=cssv('--bg');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   if(!hulls)hulls=computeHulls();
   for(const h of hulls){ctx.beginPath();if(!smoothClosed(ctx,h.h.map(p=>[sx(p[0]),sy(p[1])])))continue;
     ctx.fillStyle=rgb(h.color,0.07);ctx.fill();ctx.strokeStyle=rgb(h.color,0.30);ctx.lineWidth=1.2;ctx.stroke()}
@@ -405,16 +466,24 @@ function draw(){
   const near=new Set(); if(focus){near.add(focus);for(const a of ADJ.get(focus)||[])near.add(a.other)}
   drawEdges(vis.edges,focus,near);
   let labels=[];
+  const fgc=bodyColor();
   for(const n of vis.nodes){
     const d=vis.deg.get(n.id)||0, r=3+Math.min(9,Math.sqrt(d)*1.7)*(0.75+Math.min(.55,cam.k*.18));
     const dim=focus&&!near.has(n.id);
     ctx.globalAlpha=dim?0.22:(n.inactive?0.5:1);
-    if(n.kind==='tarefa'){const R=r+3,X=sx(n.x),Y=sy(n.y);ctx.beginPath();ctx.moveTo(X,Y-R);ctx.lineTo(X+R,Y);ctx.lineTo(X,Y+R);ctx.lineTo(X-R,Y);ctx.closePath();
-      ctx.fillStyle=cssv(STATUS_VAR[n.tipo]||'--warn');ctx.fill();ctx.strokeStyle=bg;ctx.lineWidth=1.5;ctx.stroke();continue}
-    ctx.beginPath();ctx.arc(sx(n.x),sy(n.y),r,0,6.2832);ctx.fillStyle=COLORS[n.project]||'#8a97b2';ctx.fill();
-    if(n.sens==='alta'){ctx.strokeStyle=rgb('#d98a1c',.9);ctx.lineWidth=1.4;ctx.stroke()}
-    if(n.inactive){ctx.setLineDash([2,2]);ctx.strokeStyle=bg;ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([])}
-    if(n.id===sel||n.id===hover){ctx.strokeStyle=getComputedStyle(document.body).color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(n.x),sy(n.y),r+2.5,0,6.2832);ctx.stroke()}
+    const X=sx(n.x),Y=sy(n.y),col=COLORS[n.project]||'#8a97b2',g=KG[n.kind]||'r';
+    ctx.beginPath();
+    if(n.kind==='tarefa'){const R=r+3;ctx.moveTo(X,Y-R);ctx.lineTo(X+R,Y);ctx.lineTo(X,Y+R);ctx.lineTo(X-R,Y);ctx.closePath();
+      ctx.fillStyle=cssv(STATUS_VAR[n.tipo]||'--warn');ctx.fill();ctx.strokeStyle=bg;ctx.lineWidth=1.5;ctx.stroke()}
+    else{
+      /* forma por camada: conhecimento = círculo cheio, memória = quadrado, registro = anel */
+      if(g==='m'){const s=r*.9;ctx.rect(X-s,Y-s,2*s,2*s)}else ctx.arc(X,Y,g==='r'?r*.85:r,0,6.2832);
+      if(g==='r'){ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()}
+      else{ctx.fillStyle=col;ctx.fill()}
+      if(n.sens==='alta'){ctx.beginPath();ctx.arc(X,Y,r+1.8,0,6.2832);ctx.strokeStyle=rgb('#d98a1c',.9);ctx.lineWidth=1.4;ctx.stroke()}
+      if(n.inactive){ctx.beginPath();ctx.arc(X,Y,r*.85,0,6.2832);ctx.setLineDash([2,2]);ctx.strokeStyle=bg;ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([])}
+    }
+    if(n.id===sel||n.id===hover){ctx.strokeStyle=fgc;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,r+(n.kind==='tarefa'?6:2.5),0,6.2832);ctx.stroke()}
     if(focus&&near.has(n.id)&&n.id!==focus&&n.id!==sel)labels.push(n);
     if(cam.k>=1.8)labels.push(n);
   }
@@ -425,7 +494,7 @@ function draw(){
   if(sel&&byId.has(sel)&&vis.deg.has(sel))labels.push(byId.get(sel));
   if(hover&&byId.has(hover)&&vis.deg.has(hover))labels.push(byId.get(hover));
   drawLabels(labels);
-  ctx.font='12px Inter,Cantarell,system-ui';ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--mut');
+  ctx.font='12px Inter,Cantarell,system-ui';ctx.fillStyle=cssv('--mut');
   ctx.fillText(cam.k<0.3?'Role para aproximar e ver os nomes':'',W-190,H-14);
 }
 let hubs=null;
@@ -437,7 +506,7 @@ function topHubs(){
 function pill(x,y,text,color){
   ctx.font='600 12px Inter,Cantarell,system-ui';ctx.textBaseline='middle';
   const w=ctx.measureText(text).width+16,h=22;
-  const bg=getComputedStyle(document.body).getPropertyValue('--card').trim()||'rgba(255,255,255,.9)';
+  const bg=cssv('--card')||'rgba(255,255,255,.9)';
   ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(x-w/2,y-h/2,w,h,11);else ctx.rect(x-w/2,y-h/2,w,h);
   ctx.globalAlpha=.92;ctx.fillStyle=bg;ctx.fill();ctx.globalAlpha=1;
@@ -458,7 +527,6 @@ function drawProjectLabels(){
   }
 }
 const TYPED={task:['--warn',[3,3]],supersedes:['--kind',[6,4]],extends:['--ok',[]],contradicts:['--err',[]],implements:['--warn',[]],references:['--mut',[2,3]]};
-const cssv=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 function drawEdges(edges,focus,near){
   const b={at:[],am:[],ct:[],cm:[]};
   for(const e of edges){
@@ -469,7 +537,7 @@ function drawEdges(edges,focus,near){
   const stroke=(arr,color,alpha,width)=>{if(!arr.length)return;ctx.beginPath();
     for(const e of arr){const a=byId.get(e.src),c=byId.get(e.dst);if(!a||!c)continue;ctx.moveTo(sx(a.x),sy(a.y));ctx.lineTo(sx(c.x),sy(c.y))}
     ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.stroke();ctx.globalAlpha=1};
-  const mut=getComputedStyle(document.body).getPropertyValue('--mut').trim(),ac=getComputedStyle(document.body).getPropertyValue('--ac').trim();
+  const mut=cssv('--mut'),ac=cssv('--ac');
   const faded=(focus&&!near.has(-1))?0.55:1;
   stroke(b.at,mut,0.26*faded,0.9);stroke(b.am,mut,0.50*faded,1.15);
   stroke(b.ct,ac,0.17*faded,0.85);stroke(b.cm,ac,0.55*faded,1.3);
@@ -484,12 +552,15 @@ function drawEdges(edges,focus,near){
   ctx.beginPath();
   for(const adj of ADJ.get(focus)||[]){const c=byId.get(adj.other);if(!c||!inVis(c.id))continue;
     ctx.moveTo(sx(a.x),sy(a.y));ctx.lineTo(sx(c.x),sy(c.y))}
-  ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--fg').trim();ctx.globalAlpha=.55;ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1;
+  ctx.strokeStyle=cssv('--fg');ctx.globalAlpha=.55;ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1;
 }
 function inVis(id){return vis.ids.has(id)}
 function drawLabels(nodes){
   const seen=new Set(),titles=new Set(),rects=[];
-  const color=getComputedStyle(document.body).color,halo=getComputedStyle(document.body).getPropertyValue('--halo');
+  const color=bodyColor(),halo=cssv('--halo');
+  /* quem tem mais relações disputa o espaço primeiro; selecionada e sob o mouse sempre ganham */
+  const rank=n=>(n.id===state.sel?2e6:0)+(n.id===state.hover?1e6:0)+(vis.deg.get(n.id)||0);
+  nodes=nodes.filter(Boolean).sort((a,b)=>rank(b)-rank(a));
   ctx.font='12px Inter,Cantarell,system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
   for(const n of nodes){
     if(!n||seen.has(n.id))continue;seen.add(n.id);
@@ -523,7 +594,7 @@ cv.addEventListener('pointerdown',ev=>{
 cv.addEventListener('pointermove',ev=>{
   const r=cv.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;
   if(down&&Math.hypot(mx-down.mx,my-down.my)>3)moved=true;
-  if(dragN){dragN.x=wx(mx);dragN.y=wy(my);schedule();return}
+  if(dragN){if(moved)moveNode(dragN,wx(mx),wy(my));return}
   if(pan){cam.x=pan.cx+(mx-pan.mx)/cam.k;cam.y=pan.cy+(my-pan.my)/cam.k;schedule();return}
   const n=pick(mx,my);const id=n?n.id:null;
   cv.style.cursor=(!n&&!state.focus&&hitProject(mx,my))?'pointer':'';
@@ -534,6 +605,7 @@ cv.addEventListener('pointermove',ev=>{
 });
 cv.addEventListener('pointerup',ev=>{
   cv.classList.remove('drag');
+  if(dragN&&moved)savePos();
   if(dragN&&!moved)select(dragN.id);
   else if(!dragN&&!moved){const r=cv.getBoundingClientRect(),hp=state.focus?null:hitProject(ev.clientX-r.left,ev.clientY-r.top);if(hp)focusProject(hp);else select(null)}
   dragN=null;pan=null;down=null;saveCam();schedule();
@@ -554,8 +626,9 @@ const EDGE_PT={links_to:'Cita',related_to:'Semelhante',supersedes:'Substitui',ex
 function select(id){
   state.sel=id||null;
   const app=document.getElementById('app');
-  if(!id){app.classList.remove('sel');if(state.local)build();schedule();return}
+  if(!id){app.classList.remove('sel');document.getElementById('m-local').disabled=true;if(state.local)setMode('all');else schedule();return}
   const n=byId.get(id);if(!n)return;
+  document.getElementById('m-local').disabled=false;state.rel=[];state.kb=-1;
   document.getElementById('rt').textContent=n.title;
   const rm=document.getElementById('rm');rm.innerHTML='';
   const dot=document.createElement('i');dot.style.background=COLORS[n.project]||'#8a97b2';rm.appendChild(dot);
@@ -568,6 +641,7 @@ function select(id){
   if(n.inactive)tag('Substituída');
   const rel=(ADJ.get(id)||[]).slice().sort((a,b)=>b.e.score-a.e.score);
   const box=document.getElementById('rn');box.innerHTML='';
+  document.getElementById('live').textContent=n.title+', '+n.project+', '+deg+' conexões';
   document.getElementById('rs').style.display=rel.length?'block':'none';
   for(const a of rel.slice(0,12)){
     const o=byId.get(a.other);if(!o)continue;
@@ -578,15 +652,32 @@ function select(id){
     const lab=EDGE_PT[a.e.type]||a.e.type;
     sm.appendChild(document.createTextNode(lab+(a.e.type==='related_to'?' '+a.e.score.toFixed(2).replace('.',','):'')+' · '+o.project));
     b.appendChild(sm);
-    b.onclick=()=>{select(o.id);flyTo(o.x,o.y,Math.max(cam.k,1.1))};
-    box.appendChild(b);
+    b.onclick=()=>go(o);
+    state.rel.push(o);box.appendChild(b);
   }
-  document.getElementById('open').onclick=()=>openNote(id);
+  const isT=n.kind==='tarefa'&&n.card,ob=document.getElementById('open'),on=document.getElementById('onote');
+  ob.textContent=isT?'Abrir no Quadro':'Abrir nota';ob.onclick=()=>openNote(id);
+  on.style.display=isT?'':'none';on.onclick=()=>postRaw(n.origin);
   app.classList.add('sel');
   if(state.local)build();
   schedule();
 }
-function openNote(id){const n=byId.get(id);const target=n&&n.origin?n.origin:id;try{window.webkit.messageHandlers.sb.postMessage(String(target))}catch(e){}}
+function postRaw(v){try{window.webkit.messageHandlers.sb.postMessage(String(v))}catch(e){}}
+/* tarefa abre o cartão no Quadro; nota abre o leitor */
+function openNote(id){const n=byId.get(id);
+  if(n&&n.kind==='tarefa'&&n.card){try{window.webkit.messageHandlers.sb.postMessage(JSON.stringify({op:'card',project:n.project,id:n.card}))}catch(e){}return}
+  postRaw(n&&n.origin?n.origin:id)}
+function go(o){if(state.sel!=null&&state.sel!==o.id)hist.push(state.sel);select(o.id);flyTo(o.x,o.y,Math.max(cam.k,1.1))}
+function kbMove(d){
+  if(state.sel==null){const h=topHubs()[0]||vis.nodes[0];if(h){select(h.id);flyTo(h.x,h.y,Math.max(cam.k,1.1))}return}
+  const L=state.rel||[];if(!L.length)return;
+  state.kb=state.kb<0?(d>0?0:L.length-1):(state.kb+d+L.length)%L.length;
+  const bs=document.querySelectorAll('#rn .nb');bs.forEach((b,i)=>b.classList.toggle('kb',i===state.kb));
+  const b=bs[state.kb];if(b)b.scrollIntoView({block:'nearest'});
+  document.getElementById('live').textContent=L[state.kb].title+', '+L[state.kb].project;
+}
+function kbEnter(){const L=state.rel||[];const o=L[state.kb>=0?state.kb:0];if(o)go(o)}
+function kbBack(){const p=hist.pop();if(p==null)return;const n=byId.get(p);select(p);if(n)flyTo(n.x,n.y,Math.max(cam.k,1.1))}
 function flyTo(x,y,k,ms=280){
   tween={x0:cam.x,y0:cam.y,k0:cam.k,x:-x,y:-y,k:k||cam.k,t0:performance.now(),ms};
   schedule();
@@ -669,23 +760,26 @@ function hitProject(mx,my){
 }
 document.getElementById('cback').onclick=()=>exitFocus();
 function setMode(m){
-  state.cross=m==='cross';state.isolated=m==='iso';
+  state.isolated=m==='iso';
   if(m==='local'){if(!state.local)state.local=1}else state.local=0;
   state.mode=m;
-  for(const k of ['all','cross','local','iso'])document.getElementById('m-'+k).classList.toggle('on',k===m);
+  for(const k of ['all','local','iso'])document.getElementById('m-'+k).classList.toggle('on',k===m);
   document.getElementById('hops').classList.toggle('show',m==='local');
   document.getElementById('h1').classList.toggle('on',state.local!==2);
   document.getElementById('h2').classList.toggle('on',state.local===2);
   build();if(m==='local')fit();
 }
-for(const k of ['all','cross','local','iso'])document.getElementById('m-'+k).onclick=()=>setMode(k);
+for(const k of ['all','local','iso'])document.getElementById('m-'+k).onclick=()=>setMode(k);
+document.getElementById('m-cross').onclick=()=>{state.cross=!state.cross;const b=document.getElementById('m-cross');b.classList.toggle('on',state.cross);b.setAttribute('aria-pressed',state.cross);build()};
+document.getElementById('relay').onclick=()=>{for(const n of N){n.x=n.ox;n.y=n.oy}for(const k in POS)delete POS[k];try{localStorage.removeItem(POSKEY)}catch(e){}
+  vis.projects=projStats(vis.nodes);hulls=null;fit();schedule()};
 document.getElementById('h1').onclick=()=>{state.local=1;setMode('local')};
 document.getElementById('h2').onclick=()=>{state.local=2;setMode('local')};
 document.getElementById('nbh').onclick=()=>{if(state.sel){setMode('local')}};
 document.getElementById('ftog').onclick=()=>document.getElementById('app').classList.toggle('fo');
 document.getElementById('zin').onclick=()=>zoomBy(1.25);
 document.getElementById('zout').onclick=()=>zoomBy(1/1.25);
-document.getElementById('reset').onclick=()=>{if(state.focus)exitFocus();state.projects=new Set(projects);state.groups=new Set(['k','m','t']);state.tipo='';state.min=0.30;state.q='';state.tags=new Set();state.t0=0;state.t1=Math.max(0,MONTHS.length-1);state.bodyQ='';state.bodyIds=new Set();buildTags();buildPeriod();
+document.getElementById('reset').onclick=()=>{state.cross=false;document.getElementById('m-cross').classList.remove('on');if(state.focus)exitFocus();state.projects=new Set(projects);state.groups=new Set(['k','m','t']);state.tipo='';state.min=0.30;state.q='';state.tags=new Set();state.t0=0;state.t1=Math.max(0,MONTHS.length-1);state.bodyQ='';state.bodyIds=new Set();buildTags();buildPeriod();
   document.getElementById('q').value='';document.getElementById('tipo').value='';document.getElementById('min').value='0.30';document.getElementById('sv').textContent='0.30';
   buildPanels();setMode('all');fit()};
 document.getElementById('min').oninput=ev=>{state.min=+ev.target.value;document.getElementById('sv').textContent=state.min.toFixed(2);build()};
@@ -716,6 +810,9 @@ function buildPeriod(){
   a.max=b.max=Math.max(0,MONTHS.length-1);a.value=state.t0;b.value=state.t1;
   const full=state.t0===0&&state.t1===MONTHS.length-1;
   document.getElementById('tl').textContent=!MONTHS.length||full?'todo o período':fmtM(MONTHS[state.t0])+' → '+fmtM(MONTHS[state.t1]);
+  const mx=Math.max(1,MONTHS.length-1),f=document.getElementById('fillr');
+  f.style.left=(state.t0/mx*100)+'%';f.style.right=(100-state.t1/mx*100)+'%';
+  document.getElementById('e0').textContent=fmtM(MONTHS[0]);document.getElementById('e1').textContent=fmtM(MONTHS[MONTHS.length-1]);
   a.disabled=b.disabled=MONTHS.length<2;
 }
 document.getElementById('t0').oninput=e=>{state.t0=Math.min(+e.target.value,state.t1);buildPeriod();build()};
@@ -739,7 +836,12 @@ document.getElementById('q').oninput=ev=>{state.q=ev.target.value;build();
   clearTimeout(qtimer);qtimer=setTimeout(()=>{if(state.q.trim().length>=2)fit()},200)};
 document.getElementById('q').onkeydown=ev=>{if(ev.key==='Enter'){const n=vis.nodes[0];if(n){select(n.id);flyTo(n.x,n.y,Math.max(cam.k,1.2))}}};
 window.addEventListener('keydown',ev=>{
-  if(ev.target.tagName==='INPUT')return;
+  if(ev.target.tagName==='INPUT'||ev.target.tagName==='SELECT'||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  const kbOk=ev.target===cv||ev.target===document.body;
+  if(kbOk&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();kbMove(ev.key==='ArrowDown'?1:-1);return}
+  if(kbOk&&ev.key==='ArrowRight'){ev.preventDefault();kbEnter();return}
+  if(kbOk&&ev.key==='ArrowLeft'){ev.preventDefault();kbBack();return}
+  if(kbOk&&ev.key==='Enter'&&state.sel!=null){openNote(state.sel);return}
   if(ev.key==='f'||ev.key==='F')fit();
   else if(ev.key==='Escape'){if(state.focus)exitFocus();else select(null);document.getElementById('q').blur()}
   else if(ev.key==='+'||ev.key==='=')zoomBy(1.2);
@@ -752,12 +854,19 @@ function resize(){W=cv.clientWidth;H=cv.clientHeight;dpr=window.devicePixelRatio
   if(!userCam&&W>0&&H>0&&vis.nodes.length)fit(false);else schedule()}
 new ResizeObserver(resize).observe(cv);
 window.sbBodyHits=(q,ids)=>{if(q.trim().toLowerCase()!==state.q.trim().toLowerCase())return;state.bodyQ=q.trim().toLowerCase();state.bodyIds=new Set(ids);build();clearTimeout(qtimer);qtimer=setTimeout(()=>fit(),120)};
-window.sbSetDark=on=>{document.body.classList.toggle('dark',!!on);schedule()};
+window.sbSetDark=on=>{document.body.classList.toggle('dark',!!on);dropColors();schedule()};
 window.sbSetProject=p=>{if(p&&projects.includes(p)){focusProject(p)}else{if(state.focus)exitFocus();state.projects=new Set(projects);buildPanels();build();fit(true)}};
 window.sbRedraw=build;
 window.sbSelect=id=>select(id);
+/* vindo do Quadro: garante que a nota está visível e voa até ela */
+window.sbReveal=id=>{const n=byId.get(id);if(!n)return;
+  if(state.focus&&n.project!==state.focus)exitFocus();
+  const g=KG[n.kind]||'r';
+  if(!state.projects.has(n.project)||(g!=='r'&&!state.groups.has(g))){state.projects.add(n.project);if(g!=='r')state.groups.add(g);buildPanels();build()}
+  if(!vis.ids.has(id))setMode('iso');
+  select(id);flyTo(n.x,n.y,Math.max(cam.k,1.2))};
 
-buildTipos();buildLegend();buildTags();buildPeriod();buildPanels();resize();build();
+loadPos();buildTipos();buildLegend();buildTags();buildPeriod();buildPanels();resize();build();
 if(!START_PROJECT&&loadCam()){userCam=true;schedule()}else fit(false);
 if(START_PROJECT&&projects.includes(START_PROJECT))focusProject(START_PROJECT);
 </script>"""
@@ -1142,7 +1251,7 @@ class Win(Adw.ApplicationWindow):
                 ang = i * 2.4
                 nid = -(i + 1)
                 nodes.append({"id": nid, "project": t["projeto"], "kind": "tarefa", "title": t["titulo"].replace("`", ""), "tipo": t["status"],
-                              "data": "", "sens": "normal", "inactive": 0, "origin": oid, "prio": t["prioridade"],
+                              "data": "", "sens": "normal", "inactive": 0, "origin": oid, "prio": t["prioridade"], "card": t["id"],
                               "x": ox + 26 * math.cos(ang), "y": oy + 26 * math.sin(ang)})
                 edges.append({"src": nid, "dst": oid, "type": "task", "score": 1.0, "cross": False})
         except Exception:  # noqa: BLE001  (o quadro nunca pode impedir o grafo)
@@ -1181,6 +1290,9 @@ class Win(Adw.ApplicationWindow):
             try:
                 m = json.loads(raw)
             except ValueError:
+                return
+            if m.get("op") == "card" and isinstance(m.get("project"), str) and isinstance(m.get("id"), str):
+                self.goto_card(m["project"], m["id"])     # tarefa do grafo -> cartão no Quadro
                 return
             if m.get("op") == "body-search" and len(m.get("q", "")) >= 3:
                 hits = xmem.hybrid(self.c, m["q"], k=120, include_inactive=True)
@@ -1295,16 +1407,44 @@ class Win(Adw.ApplicationWindow):
         except Exception as e:  # noqa: BLE001  nada pode falhar em silêncio
             self.board_toast(f"Não consegui concluir a ação: {e}", erro=True)
 
+    def go_page(self, name):
+        for i in range(12):
+            r = self.nav.get_row_at_index(i)
+            if r is None:
+                return
+            if getattr(r, "page", None) == name:
+                self.nav.select_row(r)
+                return
+
+    def select_project(self, name):
+        for i in range(1, 400):
+            r = self.plist.get_row_at_index(i)
+            if r is None:
+                return False
+            if getattr(r, "proj", None) == name:
+                self.plist.select_row(r)
+                return True
+        return False
+
+    def goto_card(self, project, cid):
+        """Abre o cartão no Quadro (vem do grafo). Repete a chamada uma vez: a página pode estar atualizando os dados."""
+        self.select_project(project)
+        self.go_page("quadro")
+        code = f"window.sbOpenCard&&window.sbOpenCard({json.dumps(cid)});"
+        self.js(self.board_page, code)
+        GLib.timeout_add(350, lambda: (self.js(self.board_page, code), False)[1])
+
     def _board_msg(self, m):
         op, proj = m.get("op"), m.get("project")
         if op == "project":
-            for i in range(1, 400):
-                r = self.plist.get_row_at_index(i)
-                if r is None:
-                    break
-                if getattr(r, "proj", None) == m.get("name"):
-                    self.plist.select_row(r)
-                    break
+            self.select_project(m.get("name"))
+        elif op == "graph":          # cartão do Quadro -> nota de origem no grafo
+            r = self.c.execute("select id from notes where project=? and rel=?", (proj, m.get("rel"))).fetchone()
+            if not r:
+                self.board_toast("Este cartão não tem nota de origem para mostrar no grafo.")
+                return
+            self.go_page("grafo")
+            self.js(self.graph, f"window.sbReveal&&window.sbReveal({int(r['id'])});")
         elif op == "open":
             r = self.c.execute("select id from notes where project=? and rel=?", (proj, m.get("rel"))).fetchone()
             if r:
