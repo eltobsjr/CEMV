@@ -63,6 +63,7 @@ case "$cmd" in
     systemctl --user daemon-reload
     echo "removido (o script em $BIN e os backups nos HDs foram mantidos)" ;;
   status)
-    systemctl --user status cemv-backup.path --no-pager 2>&1 | head -8 ;;
+    systemctl --user status cemv-backup.path --no-pager 2>&1 | head -8
+    systemctl --user cat secondbrain-backup.path >/dev/null 2>&1 && { echo "--- unidade antiga (secondbrain-backup.path) ainda instalada:"; systemctl --user status secondbrain-backup.path --no-pager 2>&1 | head -4; } ;;
   *) echo "uso: install-backup.sh [install|uninstall|status|--limpar-antigo]"; exit 2 ;;
 esac

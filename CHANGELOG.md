@@ -4,6 +4,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+## [0.10.1] - 2026-12-06
+
+### Corrigido
+- O aviso de "reinicie o Claude Code" depois de atualizar o plugin não disparava quando o registro do plugin antigo vinha antes do novo em `installed_plugins.json`; agora olha todos os registros.
+- O instalador deixa `~/.local/share/cemv` com permissão 700.
+- `install-backup.sh status` mostra também a unidade antiga enquanto ela existir.
+
 ## [0.10.0] - 2026-12-06
 
 O produto passa a se chamar **CEMV** também no nome técnico. **O vault não muda:** pastas `{Projeto}SecondBrain/`, manifesto `_secondbrain.md` e os vaults existentes continuam como estão. Até a 1.0, os nomes antigos continuam valendo.

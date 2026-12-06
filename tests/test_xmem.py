@@ -173,6 +173,9 @@ class XmemTest(unittest.TestCase):
         self.assertEqual(self.xmem.plugin_version_notice(script, inst), "", "instalada mais antiga (checkout de desenvolvimento): sem aviso")
         registro("0.6.0", "0.10.0")
         self.assertIn("0.10.0", self.xmem.plugin_version_notice(script, inst), "compara como número (0.10 > 0.9), não como texto")
+        # registro do plugin antigo vem antes do novo no arquivo: o aviso não pode depender da ordem
+        write(inst, json.dumps({"plugins": {"secondbrain@secondbrain": [{"version": "0.5.0"}], "cemv@cemv": [{"version": "0.7.0"}]}}))
+        self.assertIn("0.7.0", self.xmem.plugin_version_notice(script, inst), "olha todos os registros, não só o primeiro")
         os.remove(inst)
         self.assertEqual(self.xmem.plugin_version_notice(script, inst), "", "sem registro de instalação: silêncio, nunca erro")
 

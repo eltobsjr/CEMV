@@ -1,7 +1,7 @@
 {
   "name": "cemv",
   "description": "CEMV (antes SecondBrain): ciclo Contexto, Especificação, Memória e Verificação para projetos de software. 19 skills: specs com critérios que se provam sozinhos, memória persistente e cruzada entre projetos, quadro e interface nativa.",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "author": {
     "name": "eltobsjr",
     "url": "https://github.com/eltobsjr"

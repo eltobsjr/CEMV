@@ -2,7 +2,7 @@
 tipo: arquitetura
 status: ativo
 data: 2026-11-19
-versao: 0.10.0
+versao: 0.10.1
 ---
 
 # Arquitetura da memória cruzada do CEMV

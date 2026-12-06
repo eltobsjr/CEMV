@@ -241,4 +241,18 @@ A suíte e o teste novo pegaram todos.
 - O systemd de verdade.
 - O redirecionamento do GitHub depois do renomeio.
 
-Nada foi instalado, enviado nem tocado nos vaults reais. Os commits intermediários da branch deixam o teste de renomeio falhando; só o último fecha com a suíte verde.
+Neste ponto nada tinha sido instalado, enviado nem tocado nos vaults reais (a instalação e o push vieram depois, na seção abaixo). Os commits intermediários da branch deixam o teste de renomeio falhando; só o último fecha com a suíte verde.
+
+## Instalação, auditoria e correções (0.10.1)
+
+**Instalação (06/12/2026):** merge da `cemv-rename` na `main` (fast-forward), push, ferramentas 0.10.0 em `~/.local/share/cemv/bin` (com a cópia de compatibilidade), `xmem.py auto migrar-dados --sim` (114 arquivos copiados, a pasta antiga intacta), plugin `cemv@cemv` instalado e `secondbrain@secondbrain` desativado.
+
+**Auditoria independente (agente Opus, só leitura, os 19 vaults):** nenhum vault alterado pelo renomeio; dados idênticos por hash e banco íntegro; saída igual à 0.9.0 nos comandos do motor e nos hooks de início dos 19 projetos; sem achado crítico nem alto. Quatro médios e alguns baixos, corrigidos ou entregues ao dono abaixo.
+
+**Corrigido nesta versão:**
+- O aviso de versão nova do plugin olhava só o primeiro registro de `installed_plugins.json`; com o `secondbrain@` antes do `cemv@` nunca disparava. Agora junta todos os registros. Teste escrito antes e visto falhar.
+- O instalador deixa `~/.local/share/cemv` com permissão 700 (a antiga já era).
+- `install-backup.sh status` mostra também a unidade antiga enquanto ela existir.
+- `PENDENCIAS-CEMV.md` (itens 1 e 8) e este diário atualizados.
+
+**Fica como está, de propósito:** `OpenBot` e `Agents` na lista de pastas que a busca de vaults pula (`xmem.py`): tirar mudaria o que a busca encontra.

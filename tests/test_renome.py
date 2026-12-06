@@ -90,7 +90,7 @@ class PluginTest(unittest.TestCase):
         mk = json.loads(ler(os.path.join(RAIZ, ".claude-plugin", "marketplace.json")))
         pk = json.loads(ler(os.path.join(RAIZ, "package.json")))
         self.assertEqual((pj["name"], pk["name"], mk["name"], mk["plugins"][0]["name"]), ("cemv",) * 4)
-        self.assertEqual({pj["version"], pk["version"], mk["plugins"][0]["version"]}, {"0.10.0"})
+        self.assertEqual({pj["version"], pk["version"], mk["plugins"][0]["version"]}, {"0.10.1"})
         self.assertIn("github.com/eltobsjr/cemv", pj["repository"])
         self.assertIn("/plugin install cemv@cemv", ler(os.path.join(RAIZ, "README.md")))
 

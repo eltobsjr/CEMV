@@ -1379,7 +1379,9 @@ def plugin_version_notice(script=None, installed_json=None):
         with open(os.path.join(raiz, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
             carregada = json.load(fh)["version"]
         with open(installed_json or os.path.join(HOME, ".claude/plugins/installed_plugins.json"), encoding="utf-8") as fh:
-            regs = next(v for k, v in json.load(fh)["plugins"].items() if k.split("@")[0] in ("cemv", "secondbrain"))
+            plugins = json.load(fh)["plugins"]
+        # todos os registros do plugin (nome atual e o antigo), em qualquer ordem no arquivo
+        regs = [r for k, v in plugins.items() if k.split("@")[0] in ("cemv", "secondbrain") for r in v]
         instalada = max((r["version"] for r in regs), key=_ver)
         if _ver(instalada) > _ver(carregada):
             return (f"⚠ CEMV: esta sessão carregou o plugin {carregada}, mas a {instalada} já está instalada. "

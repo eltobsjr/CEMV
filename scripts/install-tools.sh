@@ -31,7 +31,7 @@ fi
 
 instalar_em() {   # $1 = pasta de destino
   local dest="$1"
-  mkdir -p "$dest"
+  mkdir -p "$dest"; chmod 700 "$(dirname "$dest")" 2>/dev/null || true
   for f in $FILES; do
     [ -f "$HERE/$f" ] && install -m 755 "$HERE/$f" "$dest/$f"
   done
