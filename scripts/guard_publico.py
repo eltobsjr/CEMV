@@ -189,7 +189,12 @@ def instalar_hooks(repo, forcar=False):
         if os.path.exists(alvo) and MARCA not in open(alvo, encoding="utf-8", errors="ignore").read():
             os.replace(alvo, alvo + ".bak")
         with open(alvo, "w", encoding="utf-8") as fh:
-            fh.write(f"#!/bin/sh\n# {MARCA}: barra dado pessoal e nome de projeto antes de ir para o repositório público\nexec python3 -I \"{me}\" {modo}\n")
+            fh.write(f"#!/bin/sh\n# {MARCA}: barra dado pessoal e nome de projeto antes de ir para o repositório público\n"
+                     "# acha a guarda mesmo com a pasta do repositório renomeada: a do próprio repositório, a deste caminho ou a instalada\n"
+                     "G=\"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/guard_publico.py\"\n"
+                     f"grep -qs \"{MARCA}\" \"$G\" || G=\"{me}\"\n"
+                     "[ -f \"$G\" ] || G=\"$HOME/.local/share/cemv/bin/guard_publico.py\"\n"
+                     f"exec python3 -I \"$G\" {modo}\n")
         os.chmod(alvo, 0o755)
         feitos.append(nome)
     if feitos:

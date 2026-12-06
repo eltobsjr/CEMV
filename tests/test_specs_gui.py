@@ -147,7 +147,7 @@ class GuiIntegracaoTest(unittest.TestCase):
     def test_janela_registra_as_paginas_novas(self):
         sys.path.insert(0, GUI)
         try:
-            import secondbrain_gui as g
+            import cemv_gui as g
         except Exception as e:  # noqa: BLE001
             self.skipTest(f"GTK/WebKit indisponível: {e}")
         import inspect
@@ -167,7 +167,7 @@ class QuadroOffGuiTest(unittest.TestCase):
     def test_pagina_do_quadro_some_em_quadro_off(self):
         sys.path.insert(0, GUI)
         try:
-            import secondbrain_gui as g
+            import cemv_gui as g
         except Exception as e:  # noqa: BLE001
             self.skipTest(f"GTK/WebKit indisponível: {e}")
         import inspect

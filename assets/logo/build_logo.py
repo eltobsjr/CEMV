@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Gera os SVGs do logo do SecondBrain (reprodutível). Uso: python3 build_logo.py
+"""Gera os SVGs do logo do CEMV (reprodutível; o S vem do nome antigo, SecondBrain). Uso: python3 build_logo.py
 
 Conceito: um cérebro de perfil cuja rede neural é o S do nome, um S traçado por três nós ligados.
 As dobras só partem da borda (fissura lateral, sulco do topo, dobra occipital): nada de rabiscos
 internos, que formam rosto. Paleta Catppuccin Macchiato (a mesma da família Eltob Indicator).
 
 Saídas:
-  secondbrain-icon.svg        ícone com fundo (principal)
-  secondbrain-icon-small.svg  corte para 16-48 px (traço e nós mais grossos, só duas dobras)
-  secondbrain-mark.svg        marca em linha, um só tom (preto), fundo transparente
-  secondbrain-mark-color.svg  marca em linha colorida, para fundo escuro
+  cemv-icon.svg        ícone com fundo (principal)
+  cemv-icon-small.svg  corte para 16-48 px (traço e nós mais grossos, só duas dobras)
+  cemv-mark.svg        marca em linha, um só tom (preto), fundo transparente
+  cemv-mark-color.svg  marca em linha colorida, para fundo escuro
   s-mark*.svg                 monograma antigo (só o S), uso alternativo
 """
 import math
@@ -78,12 +78,12 @@ def write(name, content):
 # --- ícone com fundo (cérebro cheio; dobras e S em negativo, na cor do fundo) ---
 icon = (f'<path d="{BRAIN}" fill="{BLUE}"/>' + STEM.format(fill=f' fill="{BLUE}"')
         + folds(5, ("top", "syl", "occ")) + smark(128, 104, 0.47, S_NORMAL, BASE, MAUVE))
-write("secondbrain-icon.svg", svg(tile(icon), "SecondBrain"))
+write("cemv-icon.svg", svg(tile(icon), "CEMV"))
 
 # --- corte pequeno (16-48 px): sem a dobra occipital, S e nós mais grossos ---
 small = (f'<path d="{BRAIN}" fill="{BLUE}"/>' + STEM_SMALL.format(fill=f' fill="{BLUE}"')
          + folds(8, ("top", "syl")) + smark(128, 104, 0.55, S_SMALL, BASE, MAUVE))
-write("secondbrain-icon-small.svg", svg(tile(small), "SecondBrain (corte pequeno)"))
+write("cemv-icon-small.svg", svg(tile(small), "CEMV (corte pequeno)"))
 
 
 # --- marca em linha: sem negativo, funciona em qualquer fundo ---
@@ -95,9 +95,9 @@ def line_mark(col, node_col, accent):
             + smark(128, 104, 0.47, S_NORMAL, col, node_col, accent))
 
 
-write("secondbrain-mark.svg", svg(line_mark("#000000", "#000000", False), "SecondBrain"))
-write("secondbrain-mark-color.svg", svg(line_mark(BLUE, MAUVE, True), "SecondBrain (para fundo escuro)"))
+write("cemv-mark.svg", svg(line_mark("#000000", "#000000", False), "CEMV"))
+write("cemv-mark-color.svg", svg(line_mark(BLUE, MAUVE, True), "CEMV (para fundo escuro)"))
 
 # --- monograma antigo (só o S), uso alternativo ---
-write("s-mark.svg", svg(smark(128, 128, 1.0, dict(S_NORMAL), "#000000", "#000000", False), "SecondBrain S"))
-write("s-icon.svg", svg(tile(smark(128, 128, 0.78, dict(S_NORMAL), BLUE, MAUVE)), "SecondBrain S"))
+write("s-mark.svg", svg(smark(128, 128, 1.0, dict(S_NORMAL), "#000000", "#000000", False), "CEMV S"))
+write("s-icon.svg", svg(tile(smark(128, 128, 0.78, dict(S_NORMAL), BLUE, MAUVE)), "CEMV S"))

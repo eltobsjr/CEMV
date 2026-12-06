@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SecondBrain — backup dos vaults para HD externo.
+# CEMV — backup dos vaults para HD externo.
 #
 # Princípios:
 #   - SÓ COPIA. Nunca apaga nada no destino (sem --delete). Arquivo alterado na origem tem a
@@ -18,15 +18,18 @@
 set -u
 
 MARK=".secondbrain-backup"
-STATE="${XDG_STATE_HOME:-$HOME/.local/state}/secondbrain"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/cemv"
+OLD_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/secondbrain"   # estado de antes da 0.10: lido como reserva
+[ ! -d "$STATE" ] && [ -d "$OLD_STATE" ] && STATE="$OLD_STATE"
 LOG="$STATE/backup.log"
-MIN_HOURS="${SECONDBRAIN_BACKUP_MIN_HOURS:-6}"
-MAX_SIZE="${SECONDBRAIN_BACKUP_MAX_SIZE:-50M}"
+MIN_HOURS="${CEMV_BACKUP_MIN_HOURS:-${SECONDBRAIN_BACKUP_MIN_HOURS:-6}}"
+MAX_SIZE="${CEMV_BACKUP_MAX_SIZE:-${SECONDBRAIN_BACKUP_MAX_SIZE:-50M}}"
+TEST_DRIVE="${CEMV_TEST_DRIVE:-${SECONDBRAIN_TEST_DRIVE:-}}"
 HOST="$(hostname -s)"
 mkdir -p "$STATE"
 
 log()    { printf '%s %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG" >&2; }
-notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a SecondBrain "$1" "${2:-}" >/dev/null 2>&1 || true; }
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a CEMV "$1" "${2:-}" >/dev/null 2>&1 || true; }
 
 # ---------- fontes (caminhos relativos a $HOME) ----------
 sources() {
@@ -38,7 +41,7 @@ sources() {
     [ -f "$proj/CLAUDE.md" ] && echo "${proj#"$HOME"/}/CLAUDE.md"
   done < <(find "$HOME" -maxdepth 6 -type d -name '*SecondBrain' \
             -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/.claude/*' \
-            -not -path '*/backups-secondbrain/*' 2>/dev/null | sort)
+            -not -path '*/backups-secondbrain/*' -not -path '*/backups-cemv/*' 2>/dev/null | sort)
   for d in "$HOME"/.claude/projects/*/memory; do
     [ -d "$d" ] && echo "${d#"$HOME"/}"
   done
@@ -66,7 +69,7 @@ marked_drives() {
     [ -d "$m" ] && [ -f "$m/$MARK" ] && mountpoint -q "$m" 2>/dev/null && echo "$m"
   done
   # somente para testes automatizados: pasta comum fazendo papel de HD
-  [ -n "${SECONDBRAIN_TEST_DRIVE:-}" ] && [ -f "$SECONDBRAIN_TEST_DRIVE/$MARK" ] && echo "$SECONDBRAIN_TEST_DRIVE"
+  [ -n "$TEST_DRIVE" ] && [ -f "$TEST_DRIVE/$MARK" ] && echo "$TEST_DRIVE"
 }
 
 backup_one() {
@@ -95,7 +98,7 @@ backup_one() {
           "${SRC[@]}" "$dest/current/" 2>/dev/null | awk -F': ' '/Total transferred file size/{gsub(/[^0-9]/,"",$2); print $2}')
   avail=$(df -B1 --output=avail "$mount" | tail -1 | tr -d ' ')
   if [ -n "$need" ] && [ -n "$avail" ] && [ "$need" -gt "$avail" ]; then
-    log "ERRO: espaço insuficiente em $mount (precisa ${need} B, livre ${avail} B)"; notify "Backup SecondBrain falhou" "Espaço insuficiente em $mount"; return 1
+    log "ERRO: espaço insuficiente em $mount (precisa ${need} B, livre ${avail} B)"; notify "Backup CEMV falhou" "Espaço insuficiente em $mount"; return 1
   fi
 
   local extra=(); [ "$dry" = 1 ] && extra=(--dry-run -v)
@@ -107,25 +110,25 @@ backup_one() {
     if [ "$dry" = 0 ]; then
       date '+%F %T' > "$dest/ULTIMO_BACKUP"
       cat > "$dest/LEIAME.txt" <<EOF
-Backup do SecondBrain (cópia simples, sem criptografia).
+Backup do CEMV (cópia simples, sem criptografia).
   current/   espelho atual, com os mesmos caminhos relativos a \$HOME (restaurar = copiar de volta)
   _versoes/  versões anteriores de arquivos que mudaram (uma pasta por backup)
 MANIFEST.sha256  sha256 de tudo em current/ (conferido por `backup.sh verify`)
 Nada é apagado por este backup: arquivos removidos na origem permanecem em current/.
-Gerado por secondbrain/scripts/backup.sh
+Gerado por cemv/scripts/backup.sh
 EOF
       manifest "$dest" || log "aviso: não consegui gerar o MANIFEST.sha256 em $dest"
       big=$(skipped_big "${SRC[@]}")
       if [ "${big:-0}" -gt 0 ]; then
-        log "AVISO: $big arquivo(s) acima de $MAX_SIZE ficaram fora do backup (limite SECONDBRAIN_BACKUP_MAX_SIZE)"
-        notify "Backup SecondBrain: $big arquivo(s) grande(s) ficaram de fora" "Limite $MAX_SIZE"
+        log "AVISO: $big arquivo(s) acima de $MAX_SIZE ficaram fora do backup (limite CEMV_BACKUP_MAX_SIZE)"
+        notify "Backup CEMV: $big arquivo(s) grande(s) ficaram de fora" "Limite $MAX_SIZE"
       fi
       log "ok: $mount (${#SRC[@]} fontes)"
-      notify "Backup SecondBrain concluído" "$mount"
+      notify "Backup CEMV concluído" "$mount"
     fi
     return 0
   fi
-  log "ERRO: rsync saiu com código $rc (veja $LOG)"; notify "Backup SecondBrain falhou" "rsync código $rc"; return $rc
+  log "ERRO: rsync saiu com código $rc (veja $LOG)"; notify "Backup CEMV falhou" "rsync código $rc"; return $rc
 }
 
 cmd="${1:-run}"; shift || true
@@ -135,7 +138,7 @@ for a in "$@"; do case "$a" in --dry-run) dry=1;; --force) force=1;; --all) all=
 case "$cmd" in
   init)
     m="${1:-}"; [ -z "$m" ] && { echo "uso: backup.sh init <ponto-de-montagem>"; exit 2; }
-    { mountpoint -q "$m" || [ "$m" = "${SECONDBRAIN_TEST_DRIVE:-}" ]; } || { echo "$m não é um ponto de montagem (HD conectado e montado?)"; exit 1; }
+    { mountpoint -q "$m" || [ "$m" = "$TEST_DRIVE" ]; } || { echo "$m não é um ponto de montagem (HD conectado e montado?)"; exit 1; }
     [ -f "$m/$MARK" ] && { echo "já marcado: $m"; exit 0; }
     printf 'criado=%s\nmaquina=%s\n' "$(date '+%F')" "$HOST" > "$m/$MARK" && echo "HD marcado: $m (backups em $m/secondbrain-backup/$HOST)"
     ;;

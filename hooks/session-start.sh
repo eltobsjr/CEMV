@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SecondBrain — hook opcional de SessionStart (desligado por padrão).
+# CEMV — hook opcional de SessionStart (desligado por padrão).
 # Só age se o vault do projeto tiver `hooks: true` no _secondbrain.md. Não chama modelo, não grava nada,
 # não reindexa: injeta um retrato curto (ESTADO + notas relevantes + itens parados), no máximo 1500 caracteres.
 dir="${CLAUDE_PROJECT_DIR:-$PWD}"
@@ -16,7 +16,7 @@ grep -qE '^hooks:[[:space:]]*true' "$manifest" || exit 0
 
 vault=$(dirname "$manifest")
 HERE="$(cd "$(dirname "$0")" && pwd)"
-XM="$HERE/../scripts/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/secondbrain/bin/xmem.py"
+XM="$HERE/../scripts/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/cemv/bin/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/secondbrain/bin/xmem.py"
 # `--json`: o contexto sai como additionalContext (o Claude Code o embrulha e escapa as tags do sistema)
 if [ -f "$XM" ] && out=$(timeout 4 python3 -I "$XM" hook-context --json --cwd "$dir" 2>/dev/null) && [ -n "$out" ]; then
   echo "$out"
@@ -31,7 +31,7 @@ estado="${estado:-ESTADO.md}"; devdir="${devdir:-devtrack/}"
 dentro() { r=$(realpath -m -- "$vault/$1" 2>/dev/null) && case "$r" in "$(realpath -- "$vault")"/*) return 0 ;; esac; return 1; }
 dentro "$estado" || estado="ESTADO.md"
 dentro "$devdir" || devdir="devtrack/"
-echo "SecondBrain ($(basename "$vault")): contexto do projeto."
+echo "CEMV (vault $(basename "$vault")): contexto do projeto."
 if [ -f "$vault/$estado" ] && dentro "$estado"; then
   if head -n 12 "$vault/$estado" | grep -qiE '^origem:[[:space:]]*"?rascunho'; then
     echo "⚠ $estado é um rascunho gerado na migração, não um retrato verificado. Confirme o estado com o usuário e rode /devtrack para reescrevê-lo."

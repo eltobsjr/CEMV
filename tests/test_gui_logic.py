@@ -16,7 +16,7 @@ class GuiLogic(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            import secondbrain_gui as g
+            import cemv_gui as g
         except Exception as e:  # sem GTK/WebKit neste ambiente
             raise unittest.SkipTest(f"GTK/WebKit indisponível: {e}")
         cls.g = g

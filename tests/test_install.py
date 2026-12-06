@@ -13,7 +13,7 @@ class InstallTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="install-")
         self.env = dict(os.environ, HOME=self.home)
-        self.sb = os.path.join(self.home, ".local/share/secondbrain/bin")
+        self.sb = os.path.join(self.home, ".local/share/cemv/bin")
 
     def tearDown(self):
         shutil.rmtree(self.home, ignore_errors=True)
@@ -34,7 +34,7 @@ class InstallTest(unittest.TestCase):
         self.assertIn("defasado:   xmem.py", r.stdout)
 
     def test_todo_script_esta_na_lista_e_e_instalado(self):
-        """Script novo em scripts/ que não entra em FILES fica fora de ~/.local/share/secondbrain/bin e as skills não o acham."""
+        """Script novo em scripts/ que não entra em FILES fica fora de ~/.local/share/cemv/bin e as skills não o acham."""
         import re
         texto = open(INSTALL, encoding="utf-8").read()
         lista = set(re.search(r'^FILES="([^"]+)"', texto, re.M).group(1).split())

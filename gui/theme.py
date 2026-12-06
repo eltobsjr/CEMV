@@ -1,4 +1,4 @@
-"""Tokens visuais do SecondBrain, compartilhados pela interface GTK, pelo leitor e pelo grafo.
+"""Tokens visuais do CEMV, compartilhados pela interface GTK, pelo leitor e pelo grafo.
 
 Uma só fonte de cor, tipografia e espaço (Catppuccin Macchiato no escuro, Latte no claro), para que as
 três superfícies (GTK, leitor em WebKit, grafo em WebKit) não divirjam. Regras de leitura do redesign:
@@ -41,7 +41,7 @@ def css_vars(dark, selector=":root"):
 
 
 def gtk_css(dark):
-    """Folha de estilo da parte nativa. Classes `sb-*` são aplicadas pelos widgets de gui/secondbrain_gui.py."""
+    """Folha de estilo da parte nativa. Classes `sb-*` são aplicadas pelos widgets de gui/cemv_gui.py."""
     t = tokens(dark)
     return f"""
 window.sb-win {{ background-color: {t['base']}; color: {t['text']}; }}

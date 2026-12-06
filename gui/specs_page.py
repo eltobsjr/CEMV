@@ -1,6 +1,6 @@
 """Página Specs da interface: critérios de cada spec, situação, última prova, fila "reconferir" e o botão Verificar.
 
-Sem GTK aqui: a janela (secondbrain_gui.py) chama `payload`, `validar_msg`, `pendencias_aprovacao` e `Execucao`. Quem roda
+Sem GTK aqui: a janela (cemv_gui.py) chama `payload`, `validar_msg`, `pendencias_aprovacao` e `Execucao`. Quem roda
 comando é scripts/specs.py, e só o texto exato que o dono aprovou (ou que ele confirmou para esta vez no diálogo)."""
 import os
 import threading
