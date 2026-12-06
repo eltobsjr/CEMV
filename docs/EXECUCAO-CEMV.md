@@ -163,3 +163,10 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_quadro_convite.py` (9) escrito antes; primeira execução: 6 falhas e 2 erros, depois OK. Cobre: o modo lido do manifesto (com compatibilidade), derivado igual a antes, **em manual a caixa nova em devtrack não vira cartão**, só o `quadro.md` aparece, off vazio e sem gravação, leitores respeitando o modo (open_items, continuidade, Insights, painel; Specs continua com os critérios), propose só sugere, junta ESTADO e caixa iguais, corta pelos 14 dias e não repropõe o descartado, CLI `--json` curta com a pergunta, hook com Agora, Próximo passo, candidatas e uma única pergunta, modelo/inferência/setup. `test_specs_gui.py` +1 (página do quadro em `off`), `test_docs.py` +1. Suíte: 327 → 338, OK. Orçamento: corpos 95.985 (teto 96.000: no limite; a seção de integração do `/board` foi condensada para caber).
 
 **Não verificado**: os dois evals novos (custo de modelo); o fluxo de convite numa sessão real; a página "Sem quadro" em janela real. Os quadros reais do dono não foram tocados (testes só com HOME isolado).
+
+## Fechamento
+
+- Suíte completa: 240 testes na linha de base → **338**, OK, com `HOME` isolado e `python3 -I`.
+- `scripts/guard_publico.py --tree`: árvore limpa (e a guarda de pre-commit rodou em todos os commits; barrou uma vez um e-mail fictício num teste, trocado pelo formato aceito).
+- Orçamento: descrições 10.433 → 4.476 caracteres (−57%); corpos 99.334 → 95.985 (−3,4%), com todas as funções novas.
+- Nada foi enviado (sem push, sem PR, sem tag), nada foi instalado (`install-tools.sh` não rodou) e nenhum vault real foi tocado. O que depende de janela real, de sessão nova do Claude Code ou de custo de modelo está marcado como não verificado em cada fase e listado em `docs/PENDENCIAS-CEMV.md`.
