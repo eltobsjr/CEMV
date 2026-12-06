@@ -51,7 +51,7 @@ class MensagemTest(unittest.TestCase):
         for m in ("xmem", "_vault", "board"):
             sys.modules.pop(m, None)
         os.environ["HOME"] = tempfile.mkdtemp(prefix="teclado-")
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(os.environ["HOME"], "x.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(os.environ["HOME"], "x.db")
         cls.board = importlib.import_module("board")
 
     def test_mensagens_certas_passam(self):

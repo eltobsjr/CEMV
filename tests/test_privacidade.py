@@ -28,7 +28,7 @@ def manifesto(extra=""):
 class PrivacidadeTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="priv-home-")
-        self.env = {"PATH": os.environ["PATH"], "HOME": self.home, "SECONDBRAIN_XMEM_DB": os.path.join(self.home, "x.db"), "LC_ALL": "C.UTF-8"}
+        self.env = {"PATH": os.environ["PATH"], "HOME": self.home, "CEMV_XMEM_DB": os.path.join(self.home, "x.db"), "LC_ALL": "C.UTF-8"}
         self.pub = os.path.join(self.home, "dev/proj_pub/ProjPubSecondBrain")
         self.res = os.path.join(self.home, "dev/proj_res/ProjResSecondBrain")
         self.nao = os.path.join(self.home, "dev/proj_nao/ProjNaoSecondBrain")

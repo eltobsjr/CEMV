@@ -25,7 +25,7 @@ class ReposTest(unittest.TestCase):
     def setUp(self):
         self.base = tempfile.mkdtemp(prefix="repos-")
         os.environ["HOME"] = self.base
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(self.base, "x.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(self.base, "x.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "pend", "reconcile"):
             sys.modules.pop(m, None)

@@ -384,7 +384,7 @@ def main():
     if r["manifesto_invalido"]:
         print(f"  ⚠ manifesto com valor inválido (tratado como o mais restrito): {', '.join(r['manifesto_invalido'])}")
     if r["estado_rascunho_antigo"] is not None:
-        print(f"  ✗ ESTADO.md é rascunho de migração há {r['estado_rascunho_antigo']} dias (limite {RASCUNHO_MAX_DIAS}): rode /devtrack para reescrevê-lo")
+        print(f"  ✗ ESTADO.md é rascunho de migração há {r['estado_rascunho_antigo']} dias (limite {RASCUNHO_MAX_DIAS}): rode /cemv-devtrack para reescrevê-lo")
     if r["estado_longo"]:
         print(f"  ⚠ ESTADO.md tem {r['estado_longo']} linhas (limite {ESTADO_MAX_LINHAS}): corte o que é histórico, que mora no devtrack")
     for rel, alvo in r["vigente_cita_substituida"][:15]:

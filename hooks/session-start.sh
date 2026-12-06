@@ -34,7 +34,7 @@ dentro "$devdir" || devdir="devtrack/"
 echo "CEMV (vault $(basename "$vault")): contexto do projeto."
 if [ -f "$vault/$estado" ] && dentro "$estado"; then
   if head -n 12 "$vault/$estado" | grep -qiE '^origem:[[:space:]]*"?rascunho'; then
-    echo "⚠ $estado é um rascunho gerado na migração, não um retrato verificado. Confirme o estado com o usuário e rode /devtrack para reescrevê-lo."
+    echo "⚠ $estado é um rascunho gerado na migração, não um retrato verificado. Confirme o estado com o usuário e rode /cemv-devtrack para reescrevê-lo."
   else
     echo "--- $estado (primeiras linhas) ---"; head -n 25 "$vault/$estado"
   fi
@@ -42,5 +42,5 @@ else
   last=$(ls "$vault/$devdir" 2>/dev/null | sort | tail -1)
   [ -n "$last" ] && echo "Último devtrack: $devdir$last (leia para retomar)."
 fi
-echo "Ao encerrar a sessão, rode /devtrack. Mapa do vault: $(basename "$vault")/_secondbrain.md"
+echo "Ao encerrar a sessão, rode /cemv-devtrack. Mapa do vault: $(basename "$vault")/_secondbrain.md"
 exit 0

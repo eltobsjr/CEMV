@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Painel de um projeto numa chamada só, com saída curta: o trabalho mecânico que /context, /resume, /standup e /audit
+"""Painel de um projeto numa chamada só, com saída curta: o trabalho mecânico que /cemv-context, /cemv-resume, /cemv-standup e /cemv-audit
 faziam com cinco ou seis comandos (ESTADO, último devtrack, git, quadro, prontos, prazos e specs). Só lê.
 
 Uso (via xmem): xmem.py painel [projeto] [--json] [--cwd PASTA]
@@ -83,7 +83,7 @@ def texto(d):
         if e["proximo_passo"]:
             out.append(f"Próximo passo: {e['proximo_passo']}")
     else:
-        out.append("ESTADO.md: não existe (o /devtrack o cria)")
+        out.append("ESTADO.md: não existe (o /cemv-devtrack o cria)")
     if d["devtrack"]:
         out.append(f"Último devtrack: {d['devtrack']['data']} — {d['devtrack']['titulo']}")
     if g["branch"] or g["commits"]:

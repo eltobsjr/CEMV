@@ -1,6 +1,6 @@
 # Formato padrão de devtrack
 
-Arquivo de referência para a skill `secondbrain:devtrack`.
+Arquivo de referência para a skill `cemv:devtrack`.
 
 ## Nome do arquivo
 
@@ -93,6 +93,6 @@ O frontmatter leva `resumo:` (uma frase: o que mudou e o que ficou aberto): é o
 
 - **Seja específico sobre arquivos.** Um devtrack sem caminhos de arquivo é inútil.
 - **Capture o "por quê".** O "o quê" está no git diff. O "por quê" só existe se for escrito agora.
-- **Status com checkboxes.** Permite que `/resume` e `/context` extraiam pendências automaticamente.
+- **Status com checkboxes.** Permite que `/cemv-resume` e `/cemv-context` extraiam pendências automaticamente.
 - **Não resumir demais.** Um devtrack longo e detalhado vale muito mais do que um parágrafo vago.
 - **Sessões de análise/planejamento** (sem código) também merecem devtrack — marque com `> Sessão de análise. Sem implementação de código.` no topo.

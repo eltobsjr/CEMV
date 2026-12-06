@@ -1,4 +1,4 @@
-"""`xmem.py painel`: o trabalho mecânico de /context, /resume, /standup e /audit num comando de saída curta."""
+"""`xmem.py painel`: o trabalho mecânico de /cemv-context, /cemv-resume, /cemv-standup e /cemv-audit num comando de saída curta."""
 import importlib
 import io
 import json
@@ -26,8 +26,8 @@ class PainelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="painel-")
-        cls._env = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB", "SECONDBRAIN_SEM_USO")}
-        os.environ.update(HOME=cls.home, SECONDBRAIN_XMEM_DB=os.path.join(cls.home, "xmem.db"), SECONDBRAIN_SEM_USO="1")
+        cls._env = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB", "CEMV_SEM_USO")}
+        os.environ.update(HOME=cls.home, CEMV_XMEM_DB=os.path.join(cls.home, "xmem.db"), CEMV_SEM_USO="1")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "specs", "painel"):
             sys.modules.pop(m, None)

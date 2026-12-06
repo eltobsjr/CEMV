@@ -26,7 +26,7 @@ class BoardTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="board-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board"):
             sys.modules.pop(m, None)

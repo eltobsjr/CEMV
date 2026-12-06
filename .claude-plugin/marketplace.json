@@ -1,15 +1,15 @@
 {
-  "name": "secondbrain",
+  "name": "cemv",
   "owner": {
     "name": "eltobsjr",
     "url": "https://github.com/eltobsjr"
   },
   "plugins": [
     {
-      "name": "secondbrain",
+      "name": "cemv",
       "source": "./",
       "description": "CEMV (antes SecondBrain): Contexto, Especificação, Memória e Verificação — 19 skills, specs que se provam sozinhas e vault modular por projeto.",
-      "version": "0.9.0"
+      "version": "0.10.0"
     }
   ]
 }

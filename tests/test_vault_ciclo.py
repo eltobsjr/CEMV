@@ -91,7 +91,7 @@ class CicloTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="ciclo-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "x.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "x.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "check_vault"):
             sys.modules.pop(m, None)

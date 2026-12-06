@@ -41,7 +41,7 @@ class HookEstadoTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="hook-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault"):
             sys.modules.pop(m, None)
@@ -80,7 +80,7 @@ class HookEstadoTest(unittest.TestCase):
         self.assertLess(out.index("vale o código"), out.index("Fase de testes"), "o aviso vem antes do conteúdo")
 
     def test_rascunho_nao_entra_como_fato(self):
-        self.escrever_estado(f'atualizado: {dia(1)}\nultimo-devtrack: "Sessao"\norigem: rascunho gerado na migração a partir do último devtrack (o /devtrack reescreve)\n')
+        self.escrever_estado(f'atualizado: {dia(1)}\nultimo-devtrack: "Sessao"\norigem: rascunho gerado na migração a partir do último devtrack (o /cemv-devtrack reescreve)\n')
         out = self.hook()
         self.assertNotIn("Fase de testes em andamento", out, "o corpo do rascunho não é injetado")
         self.assertIn("rascunho", out)

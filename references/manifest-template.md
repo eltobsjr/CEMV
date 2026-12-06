@@ -15,7 +15,7 @@ tdd-hook: false            # true = ao editar um arquivo, avisa quais critérios
 repos:                     # repositórios git do projeto, relativos à pasta ao lado do vault
   - codigo ativo           # ativo = entra na conciliação (xmem.py reconcile)
   - referencias/antigo referencia   # só se consulta quando o usuário pedir
-diataxis: false            # true = usa tipo-doc e o aviso no /audit
+diataxis: false            # true = usa tipo-doc e o aviso no /cemv-audit
 modulos: [devtrack, decisoes, features, rfcs, prioridade, estado]
 papeis:                    # papel -> caminho real dentro do vault
   devtrack: devtrack/
@@ -25,7 +25,7 @@ papeis:                    # papel -> caminho real dentro do vault
   prioridade: prioridade/atual.md
   estado: ESTADO.md
   indice: INDEX.md         # mapa gerado por scripts/build_index.py (não editar à mão)
-  analise: analise/        # relatórios do /analyze
+  analise: analise/        # relatórios do /cemv-analyze
 extras:                    # pastas próprias do projeto (respeitadas, nunca "desorganização")
   - { path: requisitos/, descricao: "Requisitos, casos de uso, rastreabilidade" }
   - { path: entregas/,   descricao: "O que saiu para terceiros" }
@@ -45,4 +45,4 @@ Mapa humano do vault: o que cada pasta guarda e por quê. Edite livremente; as s
 
 ## Mudar a estrutura depois
 
-Edite o frontmatter à mão, ou rode `/secondbrain-setup --estrutura`. Renomear uma pasta? Troque o caminho em `papeis`/`extras` — nada mais precisa mudar. Quer um módulo novo? Adicione em `modulos` e em `papeis`.
+Edite o frontmatter à mão, ou rode `/cemv-setup --estrutura`. Renomear uma pasta? Troque o caminho em `papeis`/`extras` — nada mais precisa mudar. Quer um módulo novo? Adicione em `modulos` e em `papeis`.

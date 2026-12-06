@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""xmem — memória cruzada dos vaults SecondBrain.
+"""xmem — memória cruzada dos vaults CEMV.
 
 Índice DERIVADO (SQLite + FTS5, só stdlib, sem rede, sem modelo) sobre todos os vaults, a memória
 do Claude Code e os CLAUDE.md. Os arquivos Markdown continuam sendo a fonte da verdade: o índice
@@ -941,7 +941,7 @@ def cmd_continuidade(a, c):
 
 
 def cmd_session_close(a, c):
-    """Parte mecânica do /devtrack (somente leitura): data, último devtrack e lacuna, devtrack de hoje, git da sessão, quadro,
+    """Parte mecânica do /cemv-devtrack (somente leitura): data, último devtrack e lacuna, devtrack de hoje, git da sessão, quadro,
     conciliação, revisão semanal e agenda. O SKILL.md fica só com o julgamento (o que foi feito, decisões, pendências)."""
     cur = a.project or detect_project(c)
     if not cur:
@@ -1382,7 +1382,7 @@ def plugin_version_notice(script=None, installed_json=None):
             regs = next(v for k, v in json.load(fh)["plugins"].items() if k.split("@")[0] in ("cemv", "secondbrain"))
         instalada = max((r["version"] for r in regs), key=_ver)
         if _ver(instalada) > _ver(carregada):
-            return (f"⚠ SecondBrain: esta sessão carregou o plugin {carregada}, mas a {instalada} já está instalada. "
+            return (f"⚠ CEMV: esta sessão carregou o plugin {carregada}, mas a {instalada} já está instalada. "
                     f"Skills e hook novos só valem numa sessão nova: reinicie o Claude Code.")
     except (OSError, ValueError, KeyError, StopIteration, TypeError):
         pass
@@ -1512,7 +1512,7 @@ def _git_curto(cwd, *args):
 
 def cmd_session_end(a, c=None):
     """Hook de SessionEnd: grava um marcador local (data, arquivos alterados no git, commits do dia). Sem modelo, sem índice,
-    nunca escreve no vault. Só age com `hooks: true` no manifesto. O SessionStart avisa se o dia acabou sem /devtrack."""
+    nunca escreve no vault. Só age com `hooks: true` no manifesto. O SessionStart avisa se o dia acabou sem /cemv-devtrack."""
     cwd = a.cwd or os.getcwd()
     vault = achar_vault(cwd)
     if not vault:
@@ -1568,7 +1568,7 @@ def aviso_sem_devtrack(c, projeto, vault):
     ult = c.execute("select max(data) d from notes where project=? and kind='devtrack'", (projeto,)).fetchone()["d"] or ""
     if ult[:10] >= dia:
         return None
-    return (f"⚠ A sessão de {dia} terminou sem /devtrack ({n} arquivo(s) alterado(s) no git, {k} commit(s) no dia). "
+    return (f"⚠ A sessão de {dia} terminou sem /cemv-devtrack ({n} arquivo(s) alterado(s) no git, {k} commit(s) no dia). "
             "Pergunte se registra agora; o aviso some com o devtrack.")
 
 
@@ -1607,7 +1607,7 @@ def cmd_hook_context(a, c):
     if not cur:
         return
     v = c.execute("select vault from notes where project=? limit 1", (cur,)).fetchone()["vault"]
-    out, used = [f"## SecondBrain — {cur}", AVISO_REGISTRO], 0
+    out, used = [f"## CEMV — {cur}", AVISO_REGISTRO], 0
     aviso = plugin_version_notice()
     if aviso:
         out.append(aviso)
@@ -1619,7 +1619,7 @@ def cmd_hook_context(a, c):
     if est and os.path.isfile(est):
         fm_est, body = parse_note(open(est, encoding="utf-8").read())[:2]
         if fm_est.get("revisar"):
-            out.append(f"⚠ ESTADO.md pode estar desatualizado: {str(fm_est['revisar'])[:200]}. Confirme com o usuário antes de confiar nele e reescreva-o no próximo /devtrack.")
+            out.append(f"⚠ ESTADO.md pode estar desatualizado: {str(fm_est['revisar'])[:200]}. Confirme com o usuário antes de confiar nele e reescreva-o no próximo /cemv-devtrack.")
         defasado = estado_defasado(v, fm_est)
         if defasado:
             out.append(defasado)
@@ -1627,7 +1627,7 @@ def cmd_hook_context(a, c):
             # rascunho gerado na migração: não é fato verificado, então o corpo NÃO entra no contexto como se fosse
             ult = str(fm_est.get("ultimo-devtrack") or "").strip()[:80]
             out.append("⚠ ESTADO.md é um rascunho gerado na migração, não um retrato verificado." +
-                       (f" Leia o último devtrack ({ult}) em vez dele e" if ult else " Confirme o estado com o usuário e") + " rode /devtrack para reescrevê-lo.")
+                       (f" Leia o último devtrack ({ult}) em vez dele e" if ult else " Confirme o estado com o usuário e") + " rode /cemv-devtrack para reescrevê-lo.")
         else:
             if fm_est.get("atualizado"):
                 out.append(f"ESTADO.md atualizado em {flat(fm_est['atualizado'])[:10]}.")
@@ -2073,7 +2073,7 @@ def main():
     reconcile.add_parser(sp)
     import specs  # noqa: E402  (verificação dos critérios das specs)
     specs.add_parser(sp)
-    import painel  # noqa: E402  (o mecânico de /context, /resume, /standup e /audit numa chamada)
+    import painel  # noqa: E402  (o mecânico de /cemv-context, /cemv-resume, /cemv-standup e /cemv-audit numa chamada)
     painel.add_parser(sp)
     import automacao  # noqa: E402  (rascunhos, avisos, revisão semanal e migração: só propõe)
     automacao.add_parser(sp)

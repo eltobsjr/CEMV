@@ -14,7 +14,7 @@ def ler(*p):
 
 class DocsTest(unittest.TestCase):
     def test_numero_de_skills(self):
-        n = len([d for d in os.listdir(os.path.join(RAIZ, "skills")) if os.path.isfile(os.path.join(RAIZ, "skills", d, "SKILL.md"))])
+        n = len([d for d in os.listdir(os.path.join(RAIZ, "skills")) if d.startswith("cemv-") and os.path.isfile(os.path.join(RAIZ, "skills", d, "SKILL.md"))])
         for arq in ("README.md", "CLAUDE.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
             achados = {int(x) for x in re.findall(r"\b(\d+) skills\b", ler(*arq.split("/")))}
             self.assertTrue(achados, f"{arq} deveria dizer quantas skills existem")
@@ -48,18 +48,18 @@ if __name__ == "__main__":
 
 class FontesTest(unittest.TestCase):
     def test_priority_nao_gera_caixas_e_skills_apontam_para_a_tabela(self):
-        pri = ler("skills", "secondbrain-board", "SKILL.md")
+        pri = ler("skills", "cemv-board", "SKILL.md")
         modelo = pri[pri.index("## Prioridades escritas"):]
         import re
         self.assertIsNone(re.search(r"^\s*- \[ \]", modelo, re.M), "a visão de prioridades não pode ter caixas: o quadro as leria de volta")
         for s in ("resume", "standup"):
-            self.assertIn("board show", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
+            self.assertIn("board show", ler("skills", f"cemv-{s}", "SKILL.md"), s)
         self.assertTrue(os.path.isfile(os.path.join(RAIZ, "references", "fontes-de-verdade.md")))
 
 
 class DevtrackEnxutoTest(unittest.TestCase):
     def test_skill_do_devtrack_abaixo_de_120_linhas_e_usa_o_motor(self):
-        txt = ler("skills", "secondbrain-devtrack", "SKILL.md")
+        txt = ler("skills", "cemv-devtrack", "SKILL.md")
         self.assertLess(len(txt.splitlines()), 120)
         self.assertIn("session-close", txt)
 
@@ -68,7 +68,7 @@ class ModelosTest(unittest.TestCase):
     def test_modelos_tirados_das_skills_existem_nas_referencias(self):
         import re
         for skill in ("analyze", "setup", "audit"):
-            txt = ler("skills", f"secondbrain-{skill}", "SKILL.md")
+            txt = ler("skills", f"cemv-{skill}", "SKILL.md")
             ref = ler("references", f"{skill}-modelos.md")
             for n in re.findall(r"\*\*Modelo (\d+)\*\*", txt):
                 self.assertIn(f"## Modelo {n} —", ref, f"{skill}: modelo {n} sem texto na referência")
@@ -77,13 +77,13 @@ class ModelosTest(unittest.TestCase):
 
 class FeatureVerificarTest(unittest.TestCase):
     def test_feature_tem_verificacao_tamanho_e_modo_verificar(self):
-        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        txt = ler("skills", "cemv-feature", "SKILL.md")
         for trecho in ("| Verificação |", "NEEDS CLARIFICATION", "Mini-spec", "Modo `verificar`", "references/feature-verificar.md", "✅ exige prova"):
             self.assertIn(trecho, txt, trecho)
         self.assertTrue(os.path.isfile(os.path.join(RAIZ, "references", "feature-verificar.md")))
 
     def test_recall_ensina_reformulacao(self):
-        self.assertIn("--tambem", ler("skills", "secondbrain-recall", "SKILL.md"))
+        self.assertIn("--tambem", ler("skills", "cemv-recall", "SKILL.md"))
 
     def test_evals_existem_com_casos_e_graders(self):
         base = os.path.join(RAIZ, "evals")
@@ -115,17 +115,17 @@ class FeatureVerificarTest(unittest.TestCase):
             self.assertIsNone(re.search(r'^\s+- "/[a-z-]+"\s*$', fm, re.M), f"{d}: a invocação por /nome não depende da description")
 
     def test_skills_ensinam_marcador_numero_por_script_e_acoes_do_postmortem(self):
-        self.assertIn("#tarefa", ler("skills", "secondbrain-devtrack", "SKILL.md"))
+        self.assertIn("#tarefa", ler("skills", "cemv-devtrack", "SKILL.md"))
         for s in ("decision", "feature", "rfc", "postmortem"):
-            self.assertIn("proximo", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
-            self.assertIn("check_vault.py", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
-        pm = ler("skills", "secondbrain-postmortem", "SKILL.md")
+            self.assertIn("proximo", ler("skills", f"cemv-{s}", "SKILL.md"), s)
+            self.assertIn("check_vault.py", ler("skills", f"cemv-{s}", "SKILL.md"), s)
+        pm = ler("skills", "cemv-postmortem", "SKILL.md")
         self.assertIn("Passo 5 — Ações viram cartões", pm)
         self.assertIn("board add", pm)
-        b = ler("skills", "secondbrain-board", "SKILL.md")
+        b = ler("skills", "cemv-board", "SKILL.md")
         for cmd in ("board ready", "board verificar"):
             self.assertIn(cmd, b)
-        self.assertIn("board ready", ler("skills", "secondbrain-context", "SKILL.md"))
+        self.assertIn("board ready", ler("skills", "cemv-context", "SKILL.md"))
 
     def test_frontmatter_dos_evals_e_yaml_valido(self):
         """O `claude plugin eval` recusa o caso inteiro se o frontmatter de um prompt.md ou de um grader não for YAML válido."""
@@ -153,13 +153,13 @@ class FeatureVerificarTest(unittest.TestCase):
 
 class CemvVerificacaoTest(unittest.TestCase):
     def test_feature_usa_o_motor_e_nunca_aprova_pelo_dono(self):
-        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        txt = ler("skills", "cemv-feature", "SKILL.md")
         for trecho in ("spec status", "spec verificar", "spec aprovar", "nunca sua", "Passo manual não roda"):
             self.assertIn(trecho, txt, trecho)
 
     def test_skills_de_leitura_enxergam_reconferir(self):
         for s in ("context", "resume", "standup", "board"):
-            self.assertIn("reconferir", ler("skills", f"secondbrain-{s}", "SKILL.md"), s)
+            self.assertIn("reconferir", ler("skills", f"cemv-{s}", "SKILL.md"), s)
 
     def test_excecao_do_comando_de_nota_esta_na_regra(self):
         txt = ler("references", "vault-resolve.md")
@@ -170,7 +170,7 @@ class CemvVerificacaoTest(unittest.TestCase):
 
 class TddProporcionalTest(unittest.TestCase):
     def test_feature_aponta_a_referencia_de_tdd(self):
-        self.assertIn("../../references/tdd-proporcional.md", ler("skills", "secondbrain-feature", "SKILL.md"))
+        self.assertIn("../../references/tdd-proporcional.md", ler("skills", "cemv-feature", "SKILL.md"))
         ref = ler("references", "tdd-proporcional.md")
         for trecho in ("Mini", "Padrão", "Grande", "falhando", "contrato", "fatias", "tdd-hook", "## Arquivos por critério"):
             self.assertIn(trecho, ref, trecho)
@@ -178,16 +178,16 @@ class TddProporcionalTest(unittest.TestCase):
 
 class CemvMemoriaTest(unittest.TestCase):
     def test_feature_consulta_precedente_e_propoe_sistema(self):
-        txt = ler("skills", "secondbrain-feature", "SKILL.md")
+        txt = ler("skills", "cemv-feature", "SKILL.md")
         for trecho in ("xmem.py precedentes", "referencia: <ref>", "spec sistema", "aprendizado_proposto"):
             self.assertIn(trecho, txt, trecho)
-        self.assertIn("um erro acontece", ler("skills", "secondbrain-learn", "SKILL.md"))
+        self.assertIn("um erro acontece", ler("skills", "cemv-learn", "SKILL.md"))
         self.assertIn("| sistema | `SISTEMA.md` |", ler("references", "vault-resolve.md"))
 
 
 class SetupCompletoTest(unittest.TestCase):
     def test_setup_usa_deteccao_modos_modelos_e_conferencia(self):
-        txt = ler("skills", "secondbrain-setup", "SKILL.md")
+        txt = ler("skills", "cemv-setup", "SKILL.md")
         for trecho in ("detectar.py", "rápido", "completo", "../../references/setup-entrevista.md", "modelos.py", "conferir", "nunca sobrescreve"):
             self.assertIn(trecho, txt, trecho)
         ref = ler("references", "setup-entrevista.md")
@@ -197,17 +197,17 @@ class SetupCompletoTest(unittest.TestCase):
 
 class GatilhosTest(unittest.TestCase):
     def descricao(self, s):
-        fm = re.match(r"---\n(.*?)\n---", ler("skills", f"secondbrain-{s}", "SKILL.md"), re.S).group(1)
+        fm = re.match(r"---\n(.*?)\n---", ler("skills", f"cemv-{s}", "SKILL.md"), re.S).group(1)
         return fm[fm.index("description:"):]
 
     def test_context_e_resume_nao_disputam_o_gatilho(self):
-        """Diagnóstico estático do eval context-dispara: as frases dele estão na description do /context, e a do /resume manda
-        para o /context quando é só retomar o trabalho."""
+        """Diagnóstico estático do eval context-dispara: as frases dele estão na description do /cemv-context, e a do /cemv-resume manda
+        para o /cemv-context quando é só retomar o trabalho."""
         ctx, res = self.descricao("context"), self.descricao("resume")
         for frase in ("por onde eu estava", "me coloca no contexto"):
             self.assertIn(frase, ctx)
             self.assertNotIn(frase, res)
-        self.assertIn("/context", res)
+        self.assertIn("/cemv-context", res)
 
     def test_frases_antigas_guardadas_para_os_evals(self):
         g = ler("evals", "GATILHOS.md")
@@ -219,7 +219,7 @@ class GatilhosTest(unittest.TestCase):
 
 class AutomacaoDocsTest(unittest.TestCase):
     def test_devtrack_aponta_o_rascunho_e_agendamento_documentado(self):
-        self.assertIn("auto rascunho-devtrack", ler("skills", "secondbrain-devtrack", "SKILL.md"))
+        self.assertIn("auto rascunho-devtrack", ler("skills", "cemv-devtrack", "SKILL.md"))
         ag = ler("docs", "exemplos", "agendar.md")
         for trecho in ("OnCalendar", "cron", "auto semanal", "nunca é automatizado"):
             self.assertIn(trecho, ag)
@@ -230,14 +230,14 @@ class CemvNomeTest(unittest.TestCase):
         r = ler("README.md")
         for g in ("### C — Contexto", "### E — Especificação", "### M — Memória", "### V — Verificação"):
             self.assertIn(g, r)
-        n = len([d for d in os.listdir(os.path.join(RAIZ, "skills")) if os.path.isfile(os.path.join(RAIZ, "skills", d, "SKILL.md"))])
+        n = len([d for d in os.listdir(os.path.join(RAIZ, "skills")) if d.startswith("cemv-") and os.path.isfile(os.path.join(RAIZ, "skills", d, "SKILL.md"))])
         sec = r[r.index("### C — Contexto"):r.index("### Qual usar quando")]
         self.assertEqual(len(re.findall(r"^\| `/", sec, re.M)), n, "toda skill aparece em um grupo")
         for trecho in ("Para quem chega agora", "install-tools.sh --check", "auto migrar", "Idioma"):
             self.assertIn(trecho, r)
 
     def test_nome_tecnico_mantido_e_guarda_conhece_o_nome_novo(self):
-        self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["name"], "secondbrain", "mudar `name` quebra a instalação existente")
+        self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["name"], "cemv", "0.10: o nome técnico virou cemv (aliases secondbrain-* até a 1.0)")
         self.assertIn('"cemv"', ler("scripts", "guard_publico.py"))
         self.assertIn("cemv", json.loads(ler(".claude-plugin", "plugin.json"))["keywords"])
 
@@ -248,7 +248,7 @@ class QuadroConviteDocsTest(unittest.TestCase):
         for trecho in ("uma** pergunta", "board propose", "sim explícito", "uma única pergunta"):
             self.assertIn(trecho, ref, trecho)
         for s in ("context", "board"):
-            self.assertIn("../../references/quadro-convite.md", ler("skills", f"secondbrain-{s}", "SKILL.md"))
+            self.assertIn("../../references/quadro-convite.md", ler("skills", f"cemv-{s}", "SKILL.md"))
         for caso in ("board-nao-adiciona-sem-sim", "board-propoe-ao-entrar"):
             g = os.listdir(os.path.join(RAIZ, "evals", caso, "graders"))
             self.assertIn("nao-adicionou.md", g, caso)

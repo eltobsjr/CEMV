@@ -2,10 +2,10 @@
 tipo: arquitetura
 status: ativo
 data: 2026-11-19
-versao: 0.9.0
+versao: 0.10.0
 ---
 
-# Arquitetura da memória cruzada do SecondBrain
+# Arquitetura da memória cruzada do CEMV
 
 > Documento para humanos **e** para a IA. Tudo aqui foi verificado em código ou executado nos seus dados; o que é limite ou suposição está marcado.
 
@@ -30,16 +30,16 @@ Cada projeto tem o seu vault. O objetivo é um **cérebro único e navegável**:
 
 ```
 vaults (.md)  ─┐
-memória Claude ├─►  xmem.py index  ─►  ~/.local/share/secondbrain/xmem.db (SQLite + FTS5, derivado)
+memória Claude ├─►  xmem.py index  ─►  ~/.local/share/cemv/xmem.db (SQLite + FTS5, derivado)
 CLAUDE.md     ─┘                          │
-                                          ├─► skills do Claude: /recall /patterns /learn /decision /audit /context
+                                          ├─► skills do Claude: /cemv-recall /cemv-patterns /cemv-learn /cemv-decision /cemv-audit /cemv-context
                                           ├─► hook de início de sessão (opt-in, ≤1500 caracteres)
                                           └─► interface nativa (GTK4 + libadwaita + WebKitGTK)
-~/GlobalSecondBrain/  (cartões de projeto, padroes/, licoes/, INDEX.md)  ◄── /patterns, global-init
+~/GlobalSecondBrain/  (cartões de projeto, padroes/, licoes/, INDEX.md)  ◄── /cemv-patterns, global-init
 ~/backups-… / HD externo  ◄── backup.sh (inclui o vault global)
 ```
 
-Ferramentas em `~/.local/share/secondbrain/bin` (variável `$SB`), copiadas por `scripts/install-tools.sh`.
+Ferramentas em `~/.local/share/cemv/bin` (variável `$SB`), copiadas por `scripts/install-tools.sh`.
 
 ## 4. Modelo de dados do índice (`scripts/xmem.py`)
 
@@ -62,7 +62,7 @@ Ferramentas em `~/.local/share/secondbrain/bin` (variável `$SB`), copiadas por 
 
 ### Qualidade medida (`tests/eval_xmem.py`)
 
-O repositório é público e não guarda nenhum caso de avaliação: os casos citariam assuntos dos projetos do dono. Eles vivem em `~/.local/share/secondbrain/eval_local.json` (formato em `tests/eval_local.example.json`), que o script carrega sozinho, e o resultado sai no terminal: `hit@3`, `hit@5` e MRR. Rode `eval_xmem.py --save` para fixar uma linha de base; as execuções seguintes mostram a diferença. `--auto` gera consultas de item conhecido a partir do índice real (mede regressão de ranking, não a qualidade "humana").
+O repositório é público e não guarda nenhum caso de avaliação: os casos citariam assuntos dos projetos do dono. Eles vivem em `~/.local/share/cemv/eval_local.json` (formato em `tests/eval_local.example.json`), que o script carrega sozinho, e o resultado sai no terminal: `hit@3`, `hit@5` e MRR. Rode `eval_xmem.py --save` para fixar uma linha de base; as execuções seguintes mostram a diferença. `--auto` gera consultas de item conhecido a partir do índice real (mede regressão de ranking, não a qualidade "humana").
 
 Método: os ajustes da seção anterior foram calibrados em um conjunto e conferidos em outro que não influenciou o ajuste; o número que vale é o do conjunto reservado. Por isso este documento não cita um MRR: ele envelhece a cada caso novo e dependia de dados pessoais. Meça no seu próprio vault.
 
@@ -100,9 +100,9 @@ Medido: uma **paráfrase** de decisão existente deu 0,67 (cai em "candidata"); 
 - Mudar o manifesto vale sem reindexar: `sync_policies` reaplica a política viva a cada índice, e `nenhum` tira o vault do índice.
 - **Sem projeto detectado não é licença para tudo.** Fora de um projeto vale a política gravada na nota; só `--sem-politica` (uso do dono, na mão; a interface passa por aqui) libera. O `absorb-check` respeita a política, e `board show` mascara o título das tarefas de vault restrito. Um teste de canário roda 14 comandos contra um vault restrito e exige que nenhum devolva o texto.
 
-Segredos: os 10 padrões do Memora mais `sk-…` são checados no `absorb-check` e no `/audit`. Nada é gravado na rede em nenhum componente.
+Segredos: os 10 padrões do Memora mais `sk-…` são checados no `absorb-check` e no `/cemv-audit`. Nada é gravado na rede em nenhum componente.
 
-## 8. Interface (`gui/secondbrain_gui.py`)
+## 8. Interface (`gui/cemv_gui.py`)
 
 GTK4 + libadwaita + WebKitGTK 6 (já instalados). Barra de projetos (🔒, itens parados), busca híbrida, alternância "Outros projetos" (recall) e "Substituídas", leitor de nota (Markdown com HTML cru **escapado**, JavaScript desligado, imagens remotas bloqueadas, links `[[...]]` navegáveis), painéis de linhagem/relacionadas/citada por, **grafo** e **pendências**. Somente leitura sobre os vaults. Atalho: `~/.local/share/applications/io.github.eltobsjr.SecondBrain.desktop`.
 
@@ -112,7 +112,7 @@ O mapa é **calculado em Python e cacheado**, não simulado no navegador — por
 
 1. `graph_layout` monta cada projeto como uma ilha: repulsão em grade, mola nas arestas e gravidade no centro, posições iniciais determinísticas (espiral áurea) e nenhum sorteio.
 2. As ilhas são empacotadas como um arquipélago: espiral inicial, atração entre projetos que têm arestas entre si e folga mínima de 70 px entre cascos.
-3. O resultado vai para `~/.local/share/secondbrain/graph_layout.json`, atrelado a um hash do conteúdo do grafo (`graph_signature`: ids, projetos, tipos e arestas). Reindexar sem mudar nada mantém o mapa; mudar notas recalcula, e a interface só recarrega a página quando o hash muda (`--recompute` força).
+3. O resultado vai para `~/.local/share/cemv/graph_layout.json`, atrelado a um hash do conteúdo do grafo (`graph_signature`: ids, projetos, tipos e arestas). Reindexar sem mudar nada mantém o mapa; mudar notas recalcula, e a interface só recarrega a página quando o hash muda (`--recompute` força).
 4. A página desenha um canvas estático com casco por projeto, rótulos em pílula, graus por nota, painel de relacionadas (clique seleciona, duplo clique abre a nota), busca, filtros por projeto/camada/tipo/similaridade, modo "entre projetos", modo **Local** (vizinhança de 1 ou 2 saltos da nota selecionada), zoom no cursor e "ajustar à tela". A câmera e os filtros ficam salvos em `localStorage` por assinatura do grafo.
 
 A física de 16 ms/tick que existia antes (≈ 11 s para assentar e nós ainda se mexendo) foi removida: o navegador só desenha, então pan e zoom rodam a 60 fps mesmo com ~900 notas.
@@ -129,7 +129,7 @@ Cartões **derivados** das caixas `- [ ]` (um por projeto + texto normalizado, v
 
 Colunas: `triagem, a-fazer, fazendo, bloqueado, revisao, feito, descartado`. Campos do cartão (`board show --json`, `schema` 1): `id, titulo, status, prioridade, tipo, projeto, origem{nota,linha,data}, criado, atualizado, idade_dias, parado, bloqueado_por, relacionadas, etiquetas, modo, responsavel, prazo, orfao, status_origem, ordem`.
 
-**Propagação:** o quadro deixou de ser um ponto isolado. Mover para Feito grava `[x]` na caixa de origem, Descartado grava `[-]` (o índice trata como fechado), e sair de Feito reabre `[ ]`. A linha é conferida pelo texto (se a nota mudou, acha pelo texto; se sumiu, não toca em nada e avisa), com backup da nota fora do vault. `ESTADO.md` e prioridade que citam o item (70% das palavras) ganham `revisar:` no frontmatter, que o hook de sessão mostra à IA até o próximo `/devtrack` reescrever; o índice é refeito na hora. `plan`, `prazo` e `revisao` mexem só em prazo e semana e não propagam.
+**Propagação:** o quadro deixou de ser um ponto isolado. Mover para Feito grava `[x]` na caixa de origem, Descartado grava `[-]` (o índice trata como fechado), e sair de Feito reabre `[ ]`. A linha é conferida pelo texto (se a nota mudou, acha pelo texto; se sumiu, não toca em nada e avisa), com backup da nota fora do vault. `ESTADO.md` e prioridade que citam o item (70% das palavras) ganham `revisar:` no frontmatter, que o hook de sessão mostra à IA até o próximo `/cemv-devtrack` reescrever; o índice é refeito na hora. `plan`, `prazo` e `revisao` mexem só em prazo e semana e não propagam.
 
 Segurança: backup do `quadro.md` anterior fora do vault; escrita atômica; vault sensível ou versionado exige `--confirmo`; `quadro: false` no manifesto desliga; descarte em lote exige `--sim`; descartar é mover para `Descartado` (a nota de origem nunca é alterada); privacidade de leitura igual à do hook. Ordem manual dentro da coluna vem da ordem do `quadro.md`. Comandos: `board show|summary|proposals|move|add|discard`.
 
@@ -166,7 +166,7 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 - **Insights** (`xmem.py insights --json`, `schema_version` 1): atividade, parados, projetos sem devtrack, contradições e saúde do quadro (órfãos, parados em andamento).
 - `graph --json`: `{schema_version, nodes, edges[, layout][, tarefas]}`; aresta = `src, dst, type, score, origin, cross`; tipos: `links_to, related_to, supersedes, extends, contradicts, implements, references`.
 
-## 9. Mapa Memora → SecondBrain (verificado no código do Memora, commit 442ca1b)
+## 9. Mapa Memora → CEMV (verificado no código do Memora, commit 442ca1b)
 
 | Memora (fonte) | Aqui | Decisão |
 |---|---|---|
@@ -176,16 +176,16 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 | supersessão/linhagem e `follow=active` | `status` + aresta `supersedes`, `--all` | adotado |
 | `_update_crossrefs_for_memory` (5 vizinhos, `related_to`) | `rebuild_edges` | adotado |
 | `memory_digest` (hits + linhagem + ≤3 saltos + todos) | `xmem.py digest` | adotado |
-| `generate_insights` (parado 14 d; fechado 30 d) | `insights`, `/audit` | adotado |
+| `generate_insights` (parado 14 d; fechado 30 d) | `insights`, `/cemv-audit` | adotado |
 | chunking de documentos (fragmentos buscáveis) | trechos por seção | adotado |
 | hook SessionStart (5 hits, ≤1500 caracteres; também após `compact`) e SessionEnd (marcador local) | `hook-context`, `session-end` | adotado, opt-in |
-| `SECRET_PATTERNS` | `absorb-check`, `/audit` | adotado |
+| `SECRET_PATTERNS` | `absorb-check`, `/cemv-audit` | adotado |
 | sem tipo automático (130 rotulagens erradas) | tipo só por papel/frontmatter | adotado |
 | `memory_create_todo` / `memory_create_issue` (status, prioridade, categoria) | `board` (7 colunas, P0 a P3, etiquetas, bloqueio) | adotado, derivado das caixas; kanban não existe no Memora |
 | `memory_clusters` | `graph_clusters` | adotado por projeto, com rótulo |
 | `memory_export_graph` (HTML estático) | `graph --json` (dados) | JSON em vez de HTML: serve a IA e integrações |
 | perfis de ferramentas (12.700 tokens de esquema) | skills por demanda, sem servidor MCP | desnecessário aqui |
-| hook PostToolUse de auto-captura | — | **não adotado**: `/devtrack` já lê o `git log`; captura sem contexto vira ruído (o próprio Memora ressalva isso) |
+| hook PostToolUse de auto-captura | — | **não adotado**: `/cemv-devtrack` já lê o `git log`; captura sem contexto vira ruído (o próprio Memora ressalva isso) |
 | `calculate_importance`/`boost` (meia-vida 30 d) | — | **não adotado**: sem contador de acesso nos arquivos; o Memora não usa essa pontuação na busca |
 | D1/S3, multi-banco HTTP, API v1, contêineres, gate de escrita, replicador | — | **não adotado**: existem porque o banco é a fonte da verdade; aqui são arquivos |
 | chamadas de LLM dentro da ferramenta | — | o Claude da sessão classifica |
@@ -204,7 +204,7 @@ O índice sincroniza por data e tamanho do arquivo; `index --full` reconstrói d
 ## 11. Limites conhecidos
 
 1. Busca lexical (seção 5).
-2. "Itens em aberto" é derivado de caixas `- [ ]` de devtrack, então inclui tarefas antigas nunca marcadas (ruído real; o `/audit` já tratava isso).
+2. "Itens em aberto" é derivado de caixas `- [ ]` de devtrack, então inclui tarefas antigas nunca marcadas (ruído real; o `/cemv-audit` já tratava isso).
 3. A atividade das memórias do Claude usa a data de modificação do arquivo (não há data de criação).
 4. A interface foi verificada por inicialização e testes de lógica, **não visualmente**; a validação visual é sua.
 5. O motor roda em Python 3 com FTS5 do SQLite (presentes no seu sistema).

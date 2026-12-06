@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quadro kanban do SecondBrain (decisão 009): cartões DERIVADOS das caixas `- [ ]` dos vaults + decisões
+"""Quadro kanban do CEMV (decisão 009): cartões DERIVADOS das caixas `- [ ]` dos vaults + decisões
 humanas guardadas em `quadro.md` (formato do plugin Obsidian Kanban), um por projeto, criado só quando alguém mexe.
 
 Princípios: nada é reescrito nas notas de origem (devtrack é histórico); descartar = mover a linha para
@@ -560,7 +560,7 @@ def _ajustar_caixa(project, path, linha, titulo, col, dry_run):
 
 
 def _marcar_revisar(path, msg, dry_run):
-    """Põe `revisar: "..."` no frontmatter do ESTADO (junta com o que já houver). O próximo /devtrack reescreve o arquivo e some."""
+    """Põe `revisar: "..."` no frontmatter do ESTADO (junta com o que já houver). O próximo /cemv-devtrack reescreve o arquivo e some."""
     with open(path, encoding="utf-8") as fh:
         texto = fh.read()
     msg = msg.replace('"', "'")[:240]

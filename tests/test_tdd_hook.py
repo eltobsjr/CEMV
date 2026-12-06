@@ -53,7 +53,7 @@ class TddHookTest(unittest.TestCase):
         escrever(os.path.join(self.vault, "_secondbrain.md"), MANIFESTO.format(tdd=tdd))
 
     def hook(self, arquivo, tool="Edit"):
-        env = dict(os.environ, HOME=self.home, CLAUDE_PROJECT_DIR=self.proj, SECONDBRAIN_SEM_USO="1")
+        env = dict(os.environ, HOME=self.home, CLAUDE_PROJECT_DIR=self.proj, CEMV_SEM_USO="1")
         entrada = json.dumps({"hook_event_name": "PostToolUse", "tool_name": tool, "cwd": self.proj, "tool_input": {"file_path": arquivo}})
         t0 = time.monotonic()
         r = subprocess.run(["bash", os.path.join(RAIZ, "hooks", "post-edit.sh")], input=entrada, env=env, capture_output=True, text=True, timeout=20)

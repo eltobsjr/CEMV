@@ -48,9 +48,9 @@ class BoardCriteriosTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="board-crit-")
-        cls._env = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB")}
+        cls._env = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB")}
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "specs"):
             sys.modules.pop(m, None)

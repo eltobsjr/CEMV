@@ -6,7 +6,7 @@ Entre a Especificação e a Verificação fica a implementação. O teste vem an
 |---|---|---|
 | **Mini** | 1 critério com 1 verificação (comando ou, sem jeito de automatizar, passo manual curto) | a verificação passou uma vez depois da mudança |
 | **Padrão** | escreva o teste de cada critério e **mostre-o falhando** (`spec verificar --spec NNN --ca CAxx`: a falha fica no histórico da prova, com data e commit) | o mesmo comando passa; o histórico mostra falha antes e passe depois |
-| **Grande** | `/rfc` com a decisão, depois um **contrato** (a interface pública: assinaturas, formato de dados, erros) e **fatias** pequenas, cada uma com os seus critérios | cada fatia fecha como uma spec padrão; o contrato tem o seu próprio teste |
+| **Grande** | `/cemv-rfc` com a decisão, depois um **contrato** (a interface pública: assinaturas, formato de dados, erros) e **fatias** pequenas, cada uma com os seus critérios | cada fatia fecha como uma spec padrão; o contrato tem o seu próprio teste |
 
 ## Regras
 

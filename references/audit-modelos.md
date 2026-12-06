@@ -1,12 +1,12 @@
-# Modelos do /audit
+# Modelos do /cemv-audit
 
-Texto longo tirado de `skills/secondbrain-audit/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
+Texto longo tirado de `skills/cemv-audit/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
 
 
 ## Modelo 1 — Passo 3 — Gerar o relatório
 
 ```markdown
-# Auditoria SecondBrain — {NomeProjeto} ({data-de-hoje})
+# Auditoria CEMV — {NomeProjeto} ({data-de-hoje})
 
 ## Resumo
 
@@ -29,7 +29,7 @@ Texto longo tirado de `skills/secondbrain-audit/SKILL.md` para economizar contex
 | Integridade de caminhos | {✅ OK / ⚠️ N problemas} | {N} |
 | Memória cruzada (parados, contradições, duplicatas) | {✅ OK / ⚠️ N avisos} | {N} |
 
-{Se tudo OK}: Nenhum problema encontrado. SecondBrain saudável.
+{Se tudo OK}: Nenhum problema encontrado. CEMV saudável.
 
 ---
 

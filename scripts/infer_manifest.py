@@ -32,8 +32,8 @@ KNOWN_DESC = {
     "api": "Contrato e notas da API",
     "components": "Notas de componentes",
     "docs": "Documentação de apoio",
-    "análise": "Relatórios gerados pelo /analyze",
-    "analise": "Relatórios gerados pelo /analyze",
+    "análise": "Relatórios gerados pelo /cemv-analyze",
+    "analise": "Relatórios gerados pelo /cemv-analyze",
     "auditorias": "Auditorias e revisões",
     "metodos": "Como gerar as notas e os artefatos",
     "arquitetura": "Arquitetura, modelo de dados e diagramas",
@@ -142,7 +142,7 @@ def main():
                     break
     if "prioridade" in papeis and papeis["prioridade"].endswith("/") and \
             os.path.basename(papeis["prioridade"].rstrip("/")).lower() in ALIASES["prioridade"]:
-        # o /board (prioridades) grava sempre em <pasta>/atual.md
+        # o /cemv-board (prioridades) grava sempre em <pasta>/atual.md
         papeis["prioridade"] = papeis["prioridade"] + "atual.md"
     if os.path.isfile(os.path.join(vault, "ESTADO.md")):
         papeis["estado"] = "ESTADO.md"
@@ -154,7 +154,7 @@ def main():
             continue
         extras.append((d + "/", descs.get(d) or KNOWN_DESC.get(d.lower()) or "(descrever)"))
 
-    # padrão novo: ESTADO.md faz parte de todo vault (criado no próximo /devtrack se ainda não existir)
+    # padrão novo: ESTADO.md faz parte de todo vault (criado no próximo /cemv-devtrack se ainda não existir)
     papeis.setdefault("estado", "ESTADO.md")
     papeis.setdefault("indice", "INDEX.md")
     modulos = []

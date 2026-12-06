@@ -3,30 +3,30 @@
 Nada aqui é instalado pelo plugin: copie à mão se quiser. Os dois comandos só leem e só propõem; nenhum grava nota, memória ou quadro.
 
 ```bash
-X="$HOME/.local/share/secondbrain/bin/xmem.py"
+X="$HOME/.local/share/cemv/bin/xmem.py"
 python3 -I "$X" auto semanal app-loja        # avisos (fato velho, spec parada, revisão vencida) + "feito" que o git confirma
 python3 -I "$X" auto avisos app-loja --json  # só os avisos, para integrar
-python3 -I "$HOME/.local/share/secondbrain/bin/check_vault.py" ~/dev/app-loja/AppLojaSecondBrain   # auditoria mecânica
+python3 -I "$HOME/.local/share/cemv/bin/check_vault.py" ~/dev/app-loja/AppLojaSecondBrain   # auditoria mecânica
 ```
 
 ## systemd (usuário, sem sudo)
 
-`~/.config/systemd/user/secondbrain-semanal.service`:
+`~/.config/systemd/user/cemv-semanal.service`:
 
 ```ini
 [Unit]
-Description=Revisão semanal do SecondBrain (só leitura)
+Description=Revisão semanal do CEMV (só leitura)
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'python3 -I %h/.local/share/secondbrain/bin/xmem.py auto semanal app-loja > %h/.local/share/secondbrain/semanal-app-loja.txt'
+ExecStart=/bin/sh -c 'python3 -I %h/.local/share/cemv/bin/xmem.py auto semanal app-loja > %h/.local/share/cemv/semanal-app-loja.txt'
 ```
 
-`~/.config/systemd/user/secondbrain-semanal.timer`:
+`~/.config/systemd/user/cemv-semanal.timer`:
 
 ```ini
 [Unit]
-Description=Revisão semanal do SecondBrain
+Description=Revisão semanal do CEMV
 
 [Timer]
 OnCalendar=Mon 09:00
@@ -36,12 +36,12 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-Ative com `systemctl --user enable --now secondbrain-semanal.timer`; o relatório fica no arquivo de texto e o `/context` da segunda-feira pode lê-lo.
+Ative com `systemctl --user enable --now cemv-semanal.timer`; o relatório fica no arquivo de texto e o `/cemv-context` da segunda-feira pode lê-lo.
 
 ## cron
 
 ```cron
-0 9 * * 1  python3 -I $HOME/.local/share/secondbrain/bin/xmem.py auto semanal app-loja > $HOME/.local/share/secondbrain/semanal-app-loja.txt 2>&1
+0 9 * * 1  python3 -I $HOME/.local/share/cemv/bin/xmem.py auto semanal app-loja > $HOME/.local/share/cemv/semanal-app-loja.txt 2>&1
 ```
 
 ## O que nunca é automatizado

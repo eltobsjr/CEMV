@@ -4,6 +4,21 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-12-06
+
+O produto passa a se chamar **CEMV** também no nome técnico. **O vault não muda:** pastas `{Projeto}SecondBrain/`, manifesto `_secondbrain.md` e os vaults existentes continuam como estão. Até a 1.0, os nomes antigos continuam valendo.
+
+### Alterado
+- Plugin `cemv` (era `secondbrain`): instalação `/plugin marketplace add eltobsjr/cemv` e `/plugin install cemv@cemv`; repositório `github.com/eltobsjr/cemv` (o GitHub redireciona o antigo). Skills `/cemv-*` (eram `/secondbrain-*`).
+- Ferramentas em `~/.local/share/cemv/bin`; dados em `~/.local/share/cemv`; variáveis `CEMV_*`; interface `gui/cemv_gui.py`, atalho e ícones `io.github.eltobsjr.CEMV`, logo `assets/logo/cemv-*`; unidades do backup `cemv-backup.*`.
+
+### Compatibilidade (até a 1.0)
+- Skills-alias `secondbrain-*`: corpo de uma linha que leva à `cemv-*`, com `disable-model-invocation: true` (não ocupam contexto; só valem digitadas).
+- O instalador grava também em `~/.local/share/secondbrain/bin` (skills antigas e o backup antigo continuam funcionando). Os dados são lidos da pasta antiga, arquivo por arquivo, enquanto não existem na nova; `xmem.py auto migrar-dados` mostra o plano e, com `--sim`, copia (nunca apaga a antiga nem sobrescreve a nova).
+- `SECONDBRAIN_*` vale como reserva das `CEMV_*`. `gui/secondbrain_gui.py` é um invólucro da `cemv_gui.py`.
+- O formato do backup no HD (marca `.secondbrain-backup` e pasta `secondbrain-backup/<máquina>`) não mudou: HDs já marcados continuam valendo.
+- Atalho e ícones antigos saem com `install-tools.sh --limpar-antigo`; unidades antigas do backup com `install-backup.sh --limpar-antigo`. O hook da guarda de publicação passa a achar a guarda pela raiz do repositório (pasta renomeada não o quebra); hooks instalados antes: `python3 scripts/guard_publico.py --instalar-hook --force`.
+
 ## [0.9.0] - 2026-12-06
 
 O SecondBrain vira **CEMV** (Contexto, Especificação, Memória, Verificação) no que é visível; o nome técnico `secondbrain` (plugin, comandos `/secondbrain-*`, pastas e caminhos) não mudou. Só acréscimos: nenhuma skill, tela, comando ou formato de vault deixou de funcionar.

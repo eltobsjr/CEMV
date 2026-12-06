@@ -1,4 +1,4 @@
-# Modelo da spec padrão (/feature)
+# Modelo da spec padrão (/cemv-feature)
 
 Carregado só para spec **padrão** ou **grande**; a mini-spec está no próprio `SKILL.md`.
 
@@ -50,5 +50,5 @@ resumo: {uma frase: o que a feature entrega e para quem}
 
 {Detalhe de implementação: componentes afetados, restrições técnicas. É o que mais envelhece, então fica
  aqui e **fora dos critérios**: os CAs dizem o que tem de ser verdade, não em qual arquivo ou função.
- Uma escolha que deva sobreviver à feature vira `/decision`. Omitir se ainda não houver nada definido.}
+ Uma escolha que deva sobreviver à feature vira `/cemv-decision`. Omitir se ainda não houver nada definido.}
 ```

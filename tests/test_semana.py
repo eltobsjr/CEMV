@@ -128,7 +128,7 @@ class QuadroSemanaTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="sem-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "pend", "semana", "reconcile"):
             sys.modules.pop(m, None)

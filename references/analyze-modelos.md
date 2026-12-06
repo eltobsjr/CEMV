@@ -1,6 +1,6 @@
-# Modelos do /analyze
+# Modelos do /cemv-analyze
 
-Texto longo tirado de `skills/secondbrain-analyze/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
+Texto longo tirado de `skills/cemv-analyze/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
 
 
 ## Modelo 1 — Passo 3 — Gerar o relatório de análise
@@ -226,7 +226,7 @@ retenção, escalabilidade do negócio e vantagem competitiva.}
 
 ---
 
-*Análise gerada por Claude Code via SecondBrain — revisão humana recomendada antes de priorização.*
+*Análise gerada por Claude Code via CEMV — revisão humana recomendada antes de priorização.*
 ```
 
 
@@ -234,7 +234,7 @@ retenção, escalabilidade do negócio e vantagem competitiva.}
 
 ```markdown
 # PROJECT_CONTEXT.md
-<!-- Gerado por /analyze em {data}. Não edite manualmente — rode /analyze para atualizar. -->
+<!-- Gerado por /cemv-analyze em {data}. Não edite manualmente — rode /cemv-analyze para atualizar. -->
 
 ## O que é este projeto
 

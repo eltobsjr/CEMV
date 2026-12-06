@@ -227,7 +227,7 @@ class VersionadoTest(Base):
 
 class CliTest(Base):
     def test_cli_json_status_e_verificar(self):
-        env = dict(os.environ, HOME=self.home, SECONDBRAIN_SEM_USO="1")
+        env = dict(os.environ, HOME=self.home, CEMV_SEM_USO="1")
         xm = os.path.join(SCRIPTS, "xmem.py")
         r = subprocess.run([sys.executable, "-I", xm, "spec", "status", "--vault", self.vault, "--json"], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)

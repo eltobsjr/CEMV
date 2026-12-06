@@ -63,7 +63,7 @@ const g=el('div','grid');root.append(g);
   const bar=el('div','bar');const s=el('span');s.style.width=(n/max*100)+'%';s.style.background=COLORS[p]||'var(--warn)';bar.append(s);const w=el('div');w.style.flex='1';w.append(bar);row.append(w,el('span','v',String(n)));c.append(row)}
  g.append(c)}
 // quietos
-{const c=card('Projetos sem devtrack há mais de 30 dias','Candidatos a um /devtrack ou a ficarem de fora do dia a dia.');
+{const c=card('Projetos sem devtrack há mais de 30 dias','Candidatos a um /cemv-devtrack ou a ficarem de fora do dia a dia.');
  if(!D.projetos_sem_devtrack.length)c.append(el('div','ok','Todos os projetos têm devtrack recente.'));
  for(const r of D.projetos_sem_devtrack){const row=el('div','row');row.append(el('span','n',r.projeto),el('span','tag','último devtrack em '+r.ultimo));c.append(row)}
  g.append(c)}

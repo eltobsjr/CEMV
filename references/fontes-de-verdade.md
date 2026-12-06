@@ -4,12 +4,12 @@ O estado de um projeto aparecia em sete lugares. Esta tabela diz qual é a **fon
 
 | Fato | Fonte (única) | Derivado ou visão |
 |---|---|---|
-| O que está aberto, em andamento, bloqueado, com prazo | o quadro: caixas `- [ ]` das notas + decisões em `quadro.md` (`xmem.py board show`) | `prioridade/atual.md` (visão sem caixas), `/resume`, `/standup`, `/context` |
+| O que está aberto, em andamento, bloqueado, com prazo | o quadro: caixas `- [ ]` das notas + decisões em `quadro.md` (`xmem.py board show`) | `prioridade/atual.md` (visão sem caixas), `/cemv-resume`, `/cemv-standup`, `/cemv-context` |
 | O que foi feito numa sessão | o devtrack do dia (nunca reescrito) | `ESTADO.md` ("Agora") |
-| Onde o projeto está e o próximo passo | `ESTADO.md` (reescrito a cada `/devtrack`) | o hook de sessão |
+| Onde o projeto está e o próximo passo | `ESTADO.md` (reescrito a cada `/cemv-devtrack`) | o hook de sessão |
 | Por que uma escolha foi feita | a decisão em `decisions/` | índice, grafo |
 | Regras e convenções do repositório | `CLAUDE.md` | memória do Claude (só o que o `CLAUDE.md` não diz) |
-| Mapa de arquitetura e stack | `PROJECT_CONTEXT.md` (gerado por `/analyze`) | |
+| Mapa de arquitetura e stack | `PROJECT_CONTEXT.md` (gerado por `/cemv-analyze`) | |
 | Preferências e correções do usuário | memória do Claude (`memory/`) | |
 | Prazo e semana de um cartão | campos `prazo::` e `semana::` no `quadro.md` | calendário e agenda |
 

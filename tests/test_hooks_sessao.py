@@ -76,8 +76,8 @@ class SessaoTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="sessao-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
-        os.environ["SECONDBRAIN_SESSOES"] = os.path.join(cls.home, "sessoes")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_SESSOES"] = os.path.join(cls.home, "sessoes")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault"):
             sys.modules.pop(m, None)
@@ -98,7 +98,7 @@ class SessaoTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.c.close()
-        os.environ.pop("SECONDBRAIN_SESSOES", None)
+        os.environ.pop("CEMV_SESSOES", None)
         shutil.rmtree(cls.home, ignore_errors=True)
 
     def hook(self, **kw):
@@ -131,10 +131,10 @@ class SessaoTest(unittest.TestCase):
         d = json.load(open(m, encoding="utf-8"))
         self.assertEqual(d["data"], self.hoje)
         self.assertGreaterEqual(d["mudados"], 1, "o arquivo novo no repositório conta")
-        self.assertIn("terminou sem /devtrack", self.hook())
+        self.assertIn("terminou sem /cemv-devtrack", self.hook())
         write(self.vault + f"/devtrack/{self.hoje} - Hoje.md", f"---\ntipo: devtrack\ndata: {self.hoje}\n---\n\n# Hoje\n\nRegistrado.\n")
         self.xmem.index(quiet=True)
-        self.assertNotIn("terminou sem /devtrack", self.hook(), "o aviso some sozinho; nada foi apagado")
+        self.assertNotIn("terminou sem /cemv-devtrack", self.hook(), "o aviso some sozinho; nada foi apagado")
         self.assertTrue(os.path.isfile(m), "o marcador continua lá")
 
     def test_session_end_nao_faz_nada_sem_hooks_true(self):

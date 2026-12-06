@@ -28,7 +28,7 @@ class XmemTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="xmem-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault"):
             sys.modules.pop(m, None)
@@ -161,7 +161,7 @@ class XmemTest(unittest.TestCase):
         inst = os.path.join(self.home, "installed_plugins.json")
 
         def registro(*versoes):
-            write(inst, json.dumps({"plugins": {"secondbrain@secondbrain": [{"version": v} for v in versoes], "outro@x": [{"version": "9.9.9"}]}}))
+            write(inst, json.dumps({"plugins": {"cemv@cemv": [{"version": v} for v in versoes], "outro@x": [{"version": "9.9.9"}]}}))
 
         registro("0.7.0")
         aviso = self.xmem.plugin_version_notice(script, inst)

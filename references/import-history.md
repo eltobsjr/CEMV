@@ -1,9 +1,9 @@
-# SecondBrain — Importar histórico de commits (`--import-history`)
+# CEMV — Importar histórico de commits (`--import-history`)
 
-Executado pelo `/secondbrain-setup --import-history`. Grava nos papéis `devtrack` e `commits` do manifesto (padrão `devtrack/` e `commits/`); use `{vault}`, `{devtrack}` e `{commits}` como em `references/vault-resolve.md`.
+Executado pelo `/cemv-setup --import-history`. Grava nos papéis `devtrack` e `commits` do manifesto (padrão `devtrack/` e `commits/`); use `{vault}`, `{devtrack}` e `{commits}` como em `references/vault-resolve.md`.
 
 **Execute este passo somente se `$ARGUMENTS` contiver `--import-history`.**  
-Pode ser combinado com o setup normal: `/secondbrain-setup --import-history`.  
+Pode ser combinado com o setup normal: `/cemv-setup --import-history`.  
 Também funciona sozinho num projeto já configurado.
 
 ### Verificação do limite

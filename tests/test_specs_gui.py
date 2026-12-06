@@ -34,8 +34,8 @@ class SpecsGuiTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="specs-gui-")
-        cls._env = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB", "SECONDBRAIN_SEM_USO")}
-        os.environ.update(HOME=cls.home, SECONDBRAIN_XMEM_DB=os.path.join(cls.home, "xmem.db"), SECONDBRAIN_SEM_USO="1")
+        cls._env = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB", "CEMV_SEM_USO")}
+        os.environ.update(HOME=cls.home, CEMV_XMEM_DB=os.path.join(cls.home, "xmem.db"), CEMV_SEM_USO="1")
         for p in (SCRIPTS, GUI):
             sys.path.insert(0, p)
         for m in ("xmem", "_vault", "board", "specs", "painel", "specs_page", "inicio_page"):

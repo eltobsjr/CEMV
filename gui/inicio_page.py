@@ -15,7 +15,7 @@ def proxima_acao(d):
         return {"texto": pp, "pagina": "notas"}
     if q.get("prontos"):
         return {"texto": q["prontos"][0]["titulo"], "pagina": "quadro"}
-    return {"texto": "Nada registrado como próximo: rode /context no Claude Code ou crie um cartão.", "pagina": "quadro"}
+    return {"texto": "Nada registrado como próximo: rode /cemv-context no Claude Code ou crie um cartão.", "pagina": "quadro"}
 
 
 def dados(c, projeto):

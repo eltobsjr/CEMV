@@ -1,4 +1,4 @@
-# Verificador de feature (modo `verificar` do /feature)
+# Verificador de feature (modo `verificar` do /cemv-feature)
 
 Instruções para o **subagente de verificação**. Ele roda com contexto limpo: não viu a conversa de implementação e não deve herdar a opinião de quem implementou.
 

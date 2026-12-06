@@ -541,7 +541,7 @@ def verificar(vault, spec_path, ca=None, confirmar=False, gravar=True, timeout=T
         if resultado != "passou" and (crit["status"] == "concluido" or anterior.get("resultado") == "passou"):
             rec["aprendizado_proposto"] = (f"{crit['ca']} da spec {spec['numero'] if spec['numero'] is not None else rel} passava"
                                            + (f" (em {anterior['data'][:10]}, {anterior.get('commit') or 'sem commit'})" if anterior.get("data") else "")
-                                           + " e quebrou. Se a causa ensinar algo, proponha um /learn ao usuário; não grave sem o sim.")
+                                           + " e quebrou. Se a causa ensinar algo, proponha um /cemv-learn ao usuário; não grave sem o sim.")
         out.append(rec)
         _guardar_prova(vault, rel, rec)
         if resultado == "passou":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os SVGs do logo do CEMV (reprodutível; o S vem do nome antigo, SecondBrain). Uso: python3 build_logo.py
+"""Gera os SVGs do logo do CEMV (reprodutível; o S vem do nome antigo, CEMV). Uso: python3 build_logo.py
 
 Conceito: um cérebro de perfil cuja rede neural é o S do nome, um S traçado por três nós ligados.
 As dobras só partem da borda (fissura lateral, sulco do topo, dobra occipital): nada de rabiscos

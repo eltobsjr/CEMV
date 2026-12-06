@@ -65,7 +65,7 @@ def rascunho_devtrack(c, projeto, hoje=None):
 
 
 def rascunho_estado(c, projeto, hoje=None):
-    """Rascunho do ESTADO.md a partir do painel (`status: rascunho`: o hook avisa e o /devtrack reescreve)."""
+    """Rascunho do ESTADO.md a partir do painel (`status: rascunho`: o hook avisa e o /cemv-devtrack reescreve)."""
     hoje = hoje or date.today()
     d = painel.painel(c, projeto)
     e, q = d["estado"], d["quadro"]
@@ -91,7 +91,7 @@ def avisos(c, projeto, hoje=None):
     if est and idade is not None and idade > DIAS_ESTADO:
         n = len(_git(proj, "log", "--format=%h", f"--since={est['atualizado'][:10]} 23:59").splitlines())
         if n:
-            out.append(f"ESTADO.md tem {idade} dias e o projeto teve {n} commit(s) depois: fato velho, rode /devtrack.")
+            out.append(f"ESTADO.md tem {idade} dias e o projeto teve {n} commit(s) depois: fato velho, rode /cemv-devtrack.")
     for chave in ("revisar-em", "valido-ate"):
         for r in c.execute("select n.rel, m.v from notes n join meta m on m.k='fm:' || n.id where n.project=? and n.inactive=0", (projeto,)):
             try:
@@ -217,7 +217,7 @@ def add_parser(sp):
         x = ss.add_parser(nome)
         x.add_argument("project", nargs="?")
         x.add_argument("--json", action="store_true")
-    x = ss.add_parser("migrar-dados", help="copia os dados locais da pasta antiga (secondbrain) para a nova (cemv); só com --sim")
+    x = ss.add_parser("migrar-dados", help="copia os dados locais de ~/.local/share/secondbrain para ~/.local/share/cemv; só com --sim")
     x.add_argument("--sim", action="store_true")
     x = ss.add_parser("migrar", help="vault sem manifesto: cópia completa antes, depois o manifesto inferido (só com --sim)")
     x.add_argument("vault"); x.add_argument("--sim", action="store_true")

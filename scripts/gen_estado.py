@@ -2,7 +2,7 @@
 """Cria um RASCUNHO de ESTADO.md a partir do devtrack mais recente (só se ainda não existir).
 
 Determinístico (sem modelo): extrai título, resumo curto e pendências do último devtrack e
-marca o arquivo como rascunho; o próximo /devtrack o reescreve com o estado real.
+marca o arquivo como rascunho; o próximo /cemv-devtrack o reescreve com o estado real.
 Uso: gen_estado.py <vault> [--write]
 """
 import os
@@ -53,9 +53,9 @@ def build(vault):
     prox = section(body, r"pr[óo]ximos? passos?|pr[óo]xima a[çc][ãa]o|pend[êe]ncias")
     prox_items = [clean(re.sub(r"^\s*(\d+[.)]|[-*])\s*(\[ \])?\s*", "", ln), 160)
                   for ln in prox.splitlines() if re.match(r"^\s*(\d+[.)]|[-*])\s+", ln)]
-    proximo = (prox_items or [clean(p, 160) for p in pend] or ["(definir no próximo /devtrack)"])[0]
+    proximo = (prox_items or [clean(p, 160) for p in pend] or ["(definir no próximo /cemv-devtrack)"])[0]
     out = ["---", "tipo: estado", f"atualizado: {hoje}", f'ultimo-devtrack: "{stem}"',
-           "origem: rascunho gerado na migração a partir do último devtrack (o /devtrack reescreve)", "---", "",
+           "origem: rascunho gerado na migração a partir do último devtrack (o /cemv-devtrack reescreve)", "---", "",
            f"# Estado — {nome}", "", "## Agora",
            f"Último trabalho registrado: **{clean(titulo, 120)}** ({dt.isoformat()}).",
            (clean(feito, 320) if feito else "")]

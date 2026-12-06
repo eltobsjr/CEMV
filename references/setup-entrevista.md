@@ -24,7 +24,7 @@ Para todos: **qual comando prova que está pronto?** Proponha a `verificacao_sug
 ## Modelos (`modelos/` do plugin)
 
 ```bash
-M="${SB:-$HOME/.local/share/secondbrain/bin}/modelos.py"
+M="${SB:-$HOME/.local/share/cemv/bin}/modelos.py"
 python3 -I "$M" listar                                     # app/{mobile,web-banco,cli}/{estrutura,spec-inicial,teste,verificacao}, doc/{readme,...}
 echo '{"projeto": "...", "funcionalidade": "...", "criterio_1": "..."}' | python3 -I "$M" preencher app/cli/spec-inicial --respostas - --destino "{vault}/{features}/001 - Nome.md" --vault "{vault}"
 ```

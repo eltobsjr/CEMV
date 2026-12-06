@@ -56,8 +56,8 @@ class CemvContextoTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="cemv-ctx-")
-        cls._env = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB", "SECONDBRAIN_SEM_USO")}
-        os.environ.update(HOME=cls.home, SECONDBRAIN_XMEM_DB=os.path.join(cls.home, "xmem.db"), SECONDBRAIN_SEM_USO="1")
+        cls._env = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB", "CEMV_SEM_USO")}
+        os.environ.update(HOME=cls.home, CEMV_XMEM_DB=os.path.join(cls.home, "xmem.db"), CEMV_SEM_USO="1")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "specs"):
             sys.modules.pop(m, None)
@@ -159,7 +159,7 @@ class CemvContextoTest(unittest.TestCase):
         write(self.proj + "/checa.py", "import sys\nprint('quebrou')\nsys.exit(1)\n")
         r = self.specs.verificar(self.v, self.spec, ca="CA01")[0]
         self.assertEqual(r["resultado"], "falhou")
-        self.assertIn("/learn", r["aprendizado_proposto"])
+        self.assertIn("/cemv-learn", r["aprendizado_proposto"])
         self.assertFalse(os.path.exists(os.path.join(self.home, ".claude")), "nada é gravado na memória sem o sim")
         write(self.proj + "/checa.py", "print('ok')\n")
         write(self.spec, SPEC)

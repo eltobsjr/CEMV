@@ -28,7 +28,7 @@ class IndiceBordaTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="borda-home-")
         os.environ["HOME"] = self.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(self.home, ".local/share/secondbrain/xmem.db")
+        os.environ["CEMV_XMEM_DB"] = os.path.join(self.home, ".local/share/cemv/xmem.db")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board"):
             sys.modules.pop(m, None)
@@ -118,7 +118,7 @@ class IndiceBordaTest(unittest.TestCase):
         trava.close()
         h.close()
         self.assertLess(espera, 1.0, f"o hook levou {espera:.2f}s com o banco ocupado")
-        self.assertIn("SecondBrain", buf.getvalue())
+        self.assertIn("CEMV", buf.getvalue())
 
     def test_hook_sem_banco_ou_com_esquema_velho_nao_quebra(self):
         self.assertIsNone(self.xmem.connect(readonly=True), "sem banco: nada a mostrar")
@@ -137,16 +137,16 @@ class UsoTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="uso-home-")
         os.environ["HOME"] = self.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(self.home, "x.db")
-        os.environ["SECONDBRAIN_USO"] = os.path.join(self.home, "uso.jsonl")
-        os.environ.pop("SECONDBRAIN_SEM_USO", None)
+        os.environ["CEMV_XMEM_DB"] = os.path.join(self.home, "x.db")
+        os.environ["CEMV_USO"] = os.path.join(self.home, "uso.jsonl")
+        os.environ.pop("CEMV_SEM_USO", None)
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault"):
             sys.modules.pop(m, None)
         self.xmem = importlib.import_module("xmem")
 
     def tearDown(self):
-        os.environ.pop("SECONDBRAIN_USO", None)
+        os.environ.pop("CEMV_USO", None)
         shutil.rmtree(self.home, ignore_errors=True)
 
     def test_registra_ids_e_nunca_a_consulta(self):
@@ -171,11 +171,11 @@ class UsoTest(unittest.TestCase):
         c.close()
 
     def test_pode_ser_desligado(self):
-        os.environ["SECONDBRAIN_SEM_USO"] = "1"
+        os.environ["CEMV_SEM_USO"] = "1"
         try:
             self.xmem.registrar_uso("search", "p", [1])
         finally:
-            os.environ.pop("SECONDBRAIN_SEM_USO")
+            os.environ.pop("CEMV_SEM_USO")
         self.assertFalse(os.path.exists(self.xmem.USO_PATH))
 
 
@@ -186,13 +186,13 @@ class IdadeTest(unittest.TestCase):
         xm = importlib.import_module("xmem")
         from datetime import date, timedelta
         velho = {"kind": "devtrack", "data": (date.today() - timedelta(days=400)).isoformat()}
-        os.environ.pop("SECONDBRAIN_IDADE_METADE_DIAS", None)
+        os.environ.pop("CEMV_IDADE_METADE_DIAS", None)
         self.assertEqual(xm.fator_idade(velho), 1.0)
-        os.environ["SECONDBRAIN_IDADE_METADE_DIAS"] = "30"
+        os.environ["CEMV_IDADE_METADE_DIAS"] = "30"
         try:
             self.assertAlmostEqual(xm.fator_idade(velho), 0.6, places=3)
             self.assertEqual(xm.fator_idade({"kind": "decisao", "data": velho["data"]}), 1.0, "decisão não envelhece")
             novo = {"kind": "devtrack", "data": date.today().isoformat()}
             self.assertAlmostEqual(xm.fator_idade(novo), 1.0, places=3)
         finally:
-            os.environ.pop("SECONDBRAIN_IDADE_METADE_DIAS", None)
+            os.environ.pop("CEMV_IDADE_METADE_DIAS", None)

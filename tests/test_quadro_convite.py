@@ -43,8 +43,8 @@ class QuadroConviteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="convite-")
-        cls._env = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB", "SECONDBRAIN_SEM_USO")}
-        os.environ.update(HOME=cls.home, SECONDBRAIN_XMEM_DB=os.path.join(cls.home, "xmem.db"), SECONDBRAIN_SEM_USO="1")
+        cls._env = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB", "CEMV_SEM_USO")}
+        os.environ.update(HOME=cls.home, CEMV_XMEM_DB=os.path.join(cls.home, "xmem.db"), CEMV_SEM_USO="1")
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault", "board", "specs", "painel", "automacao"):
             sys.modules.pop(m, None)
@@ -182,7 +182,7 @@ class QuadroConviteTest(unittest.TestCase):
     def test_manifesto_modelo_inferencia_e_setup(self):
         self.assertIn("quadro: manual", ler(os.path.join(RAIZ, "references", "manifest-template.md")))
         self.assertIn('"quadro: derivado', ler(os.path.join(SCRIPTS, "infer_manifest.py")))
-        self.assertIn("quadro: manual", ler(os.path.join(RAIZ, "skills", "secondbrain-setup", "SKILL.md")))
+        self.assertIn("quadro: manual", ler(os.path.join(RAIZ, "skills", "cemv-setup", "SKILL.md")))
 
 
 if __name__ == "__main__":

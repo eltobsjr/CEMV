@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarda de publicação: nada dos seus projetos vai para o GitHub.
 
-O repositório do SecondBrain é público e deve conter só a ferramenta. Nomes de projetos, de pessoas e de empresas com quem
+O repositório do CEMV é público e deve conter só a ferramenta. Nomes de projetos, de pessoas e de empresas com quem
 você trabalha ficam só no seu computador. Esta guarda impede o contrário:
 
 - A lista de termos proibidos é montada AQUI, no seu computador, a cada execução: os projetos que o índice local conhece

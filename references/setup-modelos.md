@@ -1,6 +1,6 @@
-# Modelos do /setup
+# Modelos do /cemv-setup
 
-Texto longo tirado de `skills/secondbrain-setup/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
+Texto longo tirado de `skills/cemv-setup/SKILL.md` para economizar contexto: a skill aponta para cada modelo e você o abre só quando for gerar o arquivo correspondente.
 
 
 ## Modelo 1 — Camada 1 — CLAUDE.md
@@ -99,7 +99,7 @@ metadata:
 **Modo:** {solo / equipe pequena (2–5) / equipe grande (6+)}
 {Se equipe + tracker}: **Issue tracker:** {tracker}
 
-**Why:** Contexto inicial registrado no setup do SecondBrain.
+**Why:** Contexto inicial registrado no setup do CEMV.
 **How to apply:** Usar para entender escopo e propósito antes de qualquer tarefa.
 ```
 

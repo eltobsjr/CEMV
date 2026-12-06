@@ -27,17 +27,17 @@ class GuardaTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="guard-home-")
-        cls.salvo = {k: os.environ.get(k) for k in ("HOME", "SECONDBRAIN_XMEM_DB")}
+        cls.salvo = {k: os.environ.get(k) for k in ("HOME", "CEMV_XMEM_DB")}
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "x.db")
-        con = sqlite3.connect(os.environ["SECONDBRAIN_XMEM_DB"])
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "x.db")
+        con = sqlite3.connect(os.environ["CEMV_XMEM_DB"])
         con.execute("create table notes(project text)")
         for p in ("projeto-ficticio-alfa", "meu_app_beta", "zela", "secondbrain", "global", "abc"):
             con.execute("insert into notes values(?)", (p,))
         con.commit()
         con.close()
-        os.makedirs(os.path.join(cls.home, ".local/share/secondbrain"))
-        with open(os.path.join(cls.home, ".local/share/secondbrain/denylist.txt"), "w", encoding="utf-8") as fh:
+        os.makedirs(os.path.join(cls.home, ".local/share/cemv"))
+        with open(os.path.join(cls.home, ".local/share/cemv/denylist.txt"), "w", encoding="utf-8") as fh:
             fh.write("# pessoas e empresas\nPessoa Ficticia\nempresa-x  # comentário\n")
         sys.path.insert(0, SCRIPTS)
         sys.modules.pop("guard_publico", None)
@@ -75,12 +75,12 @@ class GuardaTest(unittest.TestCase):
         self.assertTrue(self.acha("o app Zela lista os pedidos"), "mas a palavra sozinha conta")
 
     def test_permitidos_tiram_falso_positivo(self):
-        with open(os.path.join(self.home, ".local/share/secondbrain/denylist-permitidos.txt"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(self.home, ".local/share/cemv/denylist-permitidos.txt"), "w", encoding="utf-8") as fh:
             fh.write("zela\n")
         try:
             self.assertNotIn("zela", self.g.termos_locais())
         finally:
-            os.remove(os.path.join(self.home, ".local/share/secondbrain/denylist-permitidos.txt"))
+            os.remove(os.path.join(self.home, ".local/share/cemv/denylist-permitidos.txt"))
 
     def test_padroes_genericos_valem_sem_lista_local(self):
         gen = self.g.padroes_genericos()

@@ -67,9 +67,9 @@ class BuscaTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="melhor-home-")
         os.environ["HOME"] = cls.home
-        os.environ["SECONDBRAIN_XMEM_DB"] = os.path.join(cls.home, "x.db")
-        os.environ["SECONDBRAIN_USO"] = os.path.join(cls.home, "uso.jsonl")
-        os.environ.pop("SECONDBRAIN_SEM_USO", None)
+        os.environ["CEMV_XMEM_DB"] = os.path.join(cls.home, "x.db")
+        os.environ["CEMV_USO"] = os.path.join(cls.home, "uso.jsonl")
+        os.environ.pop("CEMV_SEM_USO", None)
         sys.path.insert(0, SCRIPTS)
         for m in ("xmem", "_vault"):
             sys.modules.pop(m, None)
@@ -88,7 +88,7 @@ class BuscaTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.c.close()
-        os.environ.pop("SECONDBRAIN_USO", None)
+        os.environ.pop("CEMV_USO", None)
         shutil.rmtree(cls.home, ignore_errors=True)
 
     def fts(self, consulta):
@@ -129,7 +129,7 @@ class BuscaTest(unittest.TestCase):
         self.assertEqual(multi[0]["query"], "cache em memória expiração", "diz qual formulação achou")
 
     def test_cmd_search_com_tambem_e_log_com_n(self):
-        os.environ.pop("SECONDBRAIN_SEM_USO", None)
+        os.environ.pop("CEMV_SEM_USO", None)
         try:
             os.remove(self.xmem.USO_PATH)
         except OSError:
@@ -147,7 +147,7 @@ class BuscaTest(unittest.TestCase):
         self.assertNotIn("memoizacao", json.dumps(reg), "nunca a consulta")
 
     def test_busca_vazia_e_registrada_como_zero(self):
-        os.environ.pop("SECONDBRAIN_SEM_USO", None)
+        os.environ.pop("CEMV_SEM_USO", None)
         try:
             os.remove(self.xmem.USO_PATH)
         except OSError:

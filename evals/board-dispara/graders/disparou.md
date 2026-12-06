@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?secondbrain-board"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?cemv-board"'
 ---

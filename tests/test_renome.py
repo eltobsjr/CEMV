@@ -20,12 +20,17 @@ EXCECOES_ARQUIVO = (
     "evals/GATILHOS.md",                # frases que usuários diziam ("faz backup do secondbrain") continuam sendo gatilho
     "gui/secondbrain_gui.py",           # invólucro do nome antigo (alias)
     "tests/test_renome.py",             # este teste lista as exceções
+    "tests/test_guard.py",              # a guarda precisa continuar aceitando o nome antigo como nome próprio
 )
 EXCECOES_PREFIXO = ("skills/secondbrain-",)        # skills-alias finas, até a 1.0
 EXCECOES_TRECHO = [
     r"[A-Za-z{}*.\]\[-]+SecondBrain\b",          # pasta do vault: {Projeto}SecondBrain, *SecondBrain, GlobalSecondBrain, ProjASecondBrain
-    r"_secondbrain\.md",                         # manifesto do vault (o nome do arquivo não muda)
-    r"\bSECONDBRAIN_[A-Z_]+",                    # variáveis antigas, aceitas como reserva das CEMV_*
+    r"_secondbrain\\?\.md",                      # manifesto do vault (o nome do arquivo não muda), também em regex
+    r"\[\[_secondbrain\]\]",                      # link para o manifesto do vault
+    r"backups-secondbrain",                      # pasta de backups do usuário (antiga) que a busca e o backup pulam
+    r"state\}/secondbrain",                      # estado antigo do backup, lido como reserva
+    r"\(\"cemv\", \"secondbrain\"\)",              # pares novo/antigo (pasta de dados, chave do plugin instalado)
+    r"\bSECONDBRAIN_(?:[A-Z_]+|<nome>|\"|\*)",      # variáveis antigas, aceitas como reserva das CEMV_*
     r"\.local/share/secondbrain",                # pasta de dados antiga: lida como reserva e migrada por cópia
     r"\"share\", \"secondbrain\"",               # idem, montada em partes
     r"\.?secondbrain-backup",                    # formato do backup no HD (marca e pasta) e unidades systemd antigas
@@ -33,7 +38,9 @@ EXCECOES_TRECHO = [
     r"secondbrain_gui(\.py)?",                   # invólucro do nome antigo da interface
     r"secondbrain@secondbrain",                  # instalação antiga, citada na migração
     r"eltobsjr/secondbrain",                     # repositório antigo, citado na migração (o GitHub redireciona)
+    r"\"secondbrain-\"",                         # prefixo das skills-alias, no código
     r"/?secondbrain-\*",                         # o conjunto dos aliases, citado na documentação
+    r"[\"']SecondBrain[\"']",                   # sufixo das pastas de vault, no código ("…SecondBrain")
     r"\bantes SecondBrain\b",                    # "CEMV (antes SecondBrain)"
     r"\bvault SecondBrain\b",                    # o vault mantém o nome
     r"\"secondbrain\", \"cemv\"",                # nomes próprios da guarda de publicação
@@ -198,6 +205,29 @@ class InstalacaoTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertFalse(os.path.exists(os.path.join(apps, "io.github.eltobsjr.SecondBrain.desktop")))
         self.assertTrue(os.path.isfile(os.path.join(antigo, "xmem.py")), "a cópia antiga das ferramentas fica (skills antigas)")
+
+
+class BackupUnidadesTest(unittest.TestCase):
+    def test_limpar_antigo_tira_so_as_unidades_antigas(self):
+        home = tempfile.mkdtemp(prefix="renome-un-")
+        try:
+            un = os.path.join(home, "units")
+            env = dict(os.environ, HOME=home, CEMV_UNIT_DIR=un)
+            ib = os.path.join(SCRIPTS, "install-backup.sh")
+            for nome in ("secondbrain-backup.service", "secondbrain-backup.path"):
+                escrever(os.path.join(un, nome), "[Unit]\n")
+            r = subprocess.run(["bash", ib, "install"], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("unidades antigas", r.stdout, "avisa que as antigas continuam")
+            self.assertTrue(os.path.isfile(os.path.join(un, "cemv-backup.path")))
+            self.assertIn("%h/.local/share/cemv/backup.sh", ler(os.path.join(un, "cemv-backup.service")))
+            r = subprocess.run(["bash", ib, "--limpar-antigo"], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(un, "secondbrain-backup.path")))
+            self.assertTrue(os.path.isfile(os.path.join(un, "cemv-backup.path")), "as unidades novas ficam")
+            self.assertTrue(os.path.isfile(os.path.join(un, "cemv-backup.service")))
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
 
 
 class IntegracaoTest(unittest.TestCase):
