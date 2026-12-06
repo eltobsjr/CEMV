@@ -166,3 +166,11 @@ class CemvVerificacaoTest(unittest.TestCase):
         sec = txt[txt.index("## 4."):txt.index("## 5.")]
         for trecho in ("texto exato", "aprovacoes.json", "versionado: true", "passo manual nunca roda"):
             self.assertIn(trecho, sec, trecho)
+
+
+class TddProporcionalTest(unittest.TestCase):
+    def test_feature_aponta_a_referencia_de_tdd(self):
+        self.assertIn("../../references/tdd-proporcional.md", ler("skills", "secondbrain-feature", "SKILL.md"))
+        ref = ler("references", "tdd-proporcional.md")
+        for trecho in ("Mini", "Padrão", "Grande", "falhando", "contrato", "fatias", "tdd-hook", "## Arquivos por critério"):
+            self.assertIn(trecho, ref, trecho)

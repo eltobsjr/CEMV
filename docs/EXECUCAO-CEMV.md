@@ -51,3 +51,15 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_board_criterios.py` (4) escrito antes; primeira execução: 1 falha e 2 erros (nenhum cartão de critério), depois OK. `test_docs.py` ganhou 3 testes de texto. Suíte: 264 → 271, OK. Orçamento: corpos 99.334 → 99.970 caracteres (teto 101.000), descrições sem mudança.
 
 **Não verificado**: se o modelo, numa sessão nova, segue o Passo 9 novo (pede o "sim" antes de aprovar). Os evals pagos (`claude plugin eval`) não foram rodados nesta fase por custo.
+
+## Fase 3 — TDD proporcional
+
+**O que mudou**
+- `references/tdd-proporcional.md`: mini = 1 verificação; padrão = mostrar o teste falhando antes do código (a falha fica no histórico da prova); grande = RFC, contrato e fatias. O `/feature` (Passo 1b) aponta para ela em uma linha.
+- Ligação critério → arquivos: seção `## Arquivos por critério` da spec, caminhos citados no comando e, na falta, a convenção da linguagem (Python, JS/TS, Go, Dart, Java/Kotlin, Ruby, Rust), com uma busca curta e limitada nas pastas de teste.
+- `xmem.py spec afetados <arquivo>` e o modo `specs.py hook-edicao`: dado um arquivo editado, os critérios e testes afetados. Só lê; nunca roda teste.
+- Hook opcional `hooks/post-edit.sh` (PostToolUse, `Edit|Write|MultiEdit`, timeout 5 s no `hooks.json` e 3 s no script). Chave própria `tdd-hook` no manifesto, separada de `hooks`, desligada por padrão; valor inválido vale como desligado e entra em `invalidos` (o `check_vault` acusa). A chave entrou em `references/manifest-template.md`, `scripts/infer_manifest.py` e `xmem.manifest_scalars`; o esquema continua 2. Os hooks de SessionStart e SessionEnd ficaram como estavam.
+
+**Testes**: `tests/test_tdd_hook.py` (8) escrito antes; primeira execução: 2 falhas e 4 erros, depois OK. Cobre: critério ligado e teste por convenção, teste editado aponta a si mesmo, hook ligado avisa sem rodar o comando (um arquivo-marcador prova que nada rodou) e em menos de 5 s, código sem teste ganha aviso curto, desligado por padrão / com valor inválido / sem a chave, nota do vault e arquivo de fora ficam quietos, e a chave no modelo, na inferência e no `hooks.json` (com os hooks antigos intactos). `test_docs.py` +1. Suíte: 271 → 280, OK. Orçamento: corpos 100.149 (teto 101.000).
+
+**Não verificado**: o hook dentro de uma sessão real do Claude Code (o formato de saída segue a documentação de hooks: `hookSpecificOutput.additionalContext` em PostToolUse). Precisa de sessão nova com o plugin carregado e `tdd-hook: true` num vault de teste.

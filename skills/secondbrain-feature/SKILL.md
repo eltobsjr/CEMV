@@ -48,7 +48,7 @@ A spec é proporcional à tarefa. Uma spec maior que o trabalho só dá o que re
 | **Padrão** | funcionalidade nova ou mudança que toca vários arquivos | O modelo completo do Passo 5 |
 | **Grande** | muda arquitetura, afeta mais de uma pessoa ou há alternativas reais | Proponha um `/rfc` antes da spec; a spec vem depois da decisão |
 
-Em dúvida entre dois tamanhos, escolha o menor e diga isso ao usuário.
+Em dúvida entre dois tamanhos, escolha o menor e diga isso ao usuário. O teste vem antes do código na mesma medida (mini: 1 verificação; padrão: mostrar o teste falhando antes; grande: RFC, contrato e fatias): `../../references/tdd-proporcional.md`.
 
 ---
 

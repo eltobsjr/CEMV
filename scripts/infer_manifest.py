@@ -192,7 +192,7 @@ def main():
            ("" if versioned is not None else "   # não é repositório git: confirme"),
            "sensibilidade: normal   # normal | alta (alta = dados de startup/institucional; nunca vai para o git)",
            "backup: true            # false = fora do backup para HD externo",
-           "hooks: false", "diataxis: false",
+           "hooks: false", "tdd-hook: false", "diataxis: false",
            "modulos: [" + ", ".join(modulos) + "]", "papeis:"]
     out += [f"  {r}: {p}" for r, p in papeis.items()]
     if extras:

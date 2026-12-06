@@ -171,7 +171,11 @@ def manifest_scalars(vault):
     if crossmem and crossmem not in CROSSMEM_VALIDOS:
         invalidos.append(f"crossmem: {crossmem!r}")
         crossmem = "nenhum"
-    return {"sens": sens, "crossmem": crossmem, "backup": g("backup", "true"),
+    tdd = g("tdd-hook", "false")             # hook de TDD: chave própria, separada de `hooks`; valor inválido vale como desligado
+    if tdd not in ("true", "false"):
+        invalidos.append(f"tdd-hook: {tdd!r}")
+        tdd = "false"
+    return {"sens": sens, "crossmem": crossmem, "backup": g("backup", "true"), "tdd_hook": tdd,
             "versionado": g("versionado", "false"), "quadro": g("quadro", "true"),
             "global": g("tipo-vault", "") == "global", "invalidos": invalidos,
             "quadro_alerta": g("quadro-alerta", ""), "quadro_capacidade": g("quadro-capacidade", "")}

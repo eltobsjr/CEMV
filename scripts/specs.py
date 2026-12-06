@@ -619,6 +619,124 @@ def situacao(vault, spec_path=None):
     return out
 
 
+# ------------------------------------------------------------------ arquivo editado -> critérios e testes (tdd-hook)
+CODIGO = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".dart", ".rs", ".java", ".kt", ".rb", ".swift", ".php",
+          ".cs", ".c", ".cc", ".cpp", ".h", ".ex", ".exs", ".scala", ".vue", ".svelte")
+PASTAS_TESTE = ("tests", "test", "spec", "__tests__", "testes")
+MAX_TESTES = 5
+
+
+def eh_teste(rel):
+    nome = os.path.basename(rel)
+    base = os.path.splitext(nome)[0]
+    return (nome.startswith("test_") or base.endswith(("_test", "_spec", "Test", "Tests")) or ".test." in nome or ".spec." in nome
+            or any(p in rel.split(os.sep)[:-1] for p in PASTAS_TESTE))
+
+
+def testes_por_convencao(proj, rel):
+    """Testes que a convenção da linguagem liga a um arquivo de código (só os que existem). Um teste aponta para si mesmo."""
+    if eh_teste(rel):
+        return [rel]
+    d, nome = os.path.split(rel)
+    base, ext = os.path.splitext(nome)
+    partes = d.split(os.sep) if d else []
+    resto = os.path.join(*partes[1:]) if len(partes) > 1 else ""
+    c = []
+    if ext == ".py":
+        c = [f"tests/test_{base}.py", f"test/test_{base}.py", os.path.join(d, f"test_{base}.py"), f"tests/{base}_test.py",
+             os.path.join("tests", resto, f"test_{base}.py")]
+    elif ext in (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte"):
+        c = [os.path.join(d, f"{base}.test{ext}"), os.path.join(d, f"{base}.spec{ext}"), os.path.join(d, "__tests__", f"{base}.test{ext}"),
+             f"tests/{base}.test{ext}", f"test/{base}.test{ext}"]
+    elif ext == ".go":
+        c = [os.path.join(d, f"{base}_test.go")]
+    elif ext == ".dart":
+        c = [os.path.join("test", resto, f"{base}_test.dart"), f"test/{base}_test.dart"]
+    elif ext in (".java", ".kt"):
+        c = [rel.replace(f"src{os.sep}main", f"src{os.sep}test").replace(nome, f"{base}Test{ext}")]
+    elif ext == ".rb":
+        c = [os.path.join("spec", resto, f"{base}_spec.rb"), f"test/{base}_test.rb"]
+    elif ext == ".rs":
+        c = [f"tests/{base}.rs"]
+    achados = [os.path.normpath(x) for x in c if x and os.path.isfile(os.path.join(proj, x))]
+    if not achados and len(base) >= 3:          # procura curta nas pastas de teste comuns, pelo nome
+        vistos = 0
+        for pasta in PASTAS_TESTE:
+            for raiz, dirs, arqs in os.walk(os.path.join(proj, pasta)):
+                dirs[:] = [x for x in dirs if not x.startswith(".") and x not in ("node_modules", "__pycache__")]
+                for f in arqs:
+                    vistos += 1
+                    if base.lower() in f.lower() and ("test" in f.lower() or "spec" in f.lower()):
+                        achados.append(os.path.relpath(os.path.join(raiz, f), proj))
+                if vistos > 3000:
+                    break
+    return sorted(dict.fromkeys(achados))[:MAX_TESTES]
+
+
+def afetados(vault, arquivo):
+    """O que um arquivo editado afeta: critérios de spec ligados a ele e testes por convenção. None se o arquivo é do vault
+    ou de fora do projeto. Só lê: nunca roda nada."""
+    proj = pasta_projeto(vault)
+    alvo = os.path.realpath(arquivo)
+    if not alvo.startswith(os.path.realpath(proj) + os.sep) or alvo.startswith(os.path.realpath(vault) + os.sep):
+        return None
+    rel = os.path.relpath(alvo, os.path.realpath(proj))
+    crit = []
+    for p in listar_specs(vault):
+        try:
+            spec = ler_spec(p)
+        except OSError:
+            continue
+        for c in spec["criterios"]:
+            if c["status"] != "descartado" and rel in arquivos_ligados(proj, spec, c["ca"]):
+                crit.append({"spec": os.path.relpath(p, vault), "numero": spec["numero"], "ca": c["ca"], "comando": c["comando"]})
+    return {"arquivo": rel, "criterios": crit, "testes": testes_por_convencao(proj, rel), "codigo": rel.endswith(CODIGO)}
+
+
+def aviso_edicao(d):
+    """Texto curto para o contexto (no máximo ~500 caracteres) ou '' se não há o que dizer."""
+    if not d:
+        return ""
+    partes = []
+    if d["criterios"]:
+        partes.append("afeta " + "; ".join(f"{c['ca']} da spec {c['numero'] if c['numero'] is not None else c['spec']}"
+                                           + (f" (`{c['comando'][:80]}`)" if c["comando"] else " (passo manual)") for c in d["criterios"][:3]))
+    if d["testes"]:
+        partes.append("testes por convenção: " + ", ".join(d["testes"]))
+    if not partes:
+        if not d["codigo"] or eh_teste(d["arquivo"]):
+            return ""
+        return f"tdd-hook: {d['arquivo']} está sem teste ligado (nenhum critério de spec nem teste por convenção). Nenhum teste foi rodado."
+    txt = f"tdd-hook: {d['arquivo']} " + "; ".join(partes) + ". Nenhum teste foi rodado (o hook só aponta)."
+    if d["criterios"] and d["criterios"][0]["numero"] is not None:
+        txt += f" Para provar: `xmem.py spec verificar --spec {d['criterios'][0]['numero']:03d} --ca {d['criterios'][0]['ca']}`."
+    return txt[:560]
+
+
+def hook_edicao(entrada, cwd=None):
+    """Hook de PostToolUse: recebe o JSON do Claude Code e devolve o JSON de saída (ou '' para ficar quieto)."""
+    try:
+        ev = json.loads(entrada or "{}")
+    except ValueError:
+        return ""
+    ti = ev.get("tool_input") or {}
+    arq = ti.get("file_path") or ti.get("notebook_path") or ""
+    if not arq:
+        return ""
+    base = ev.get("cwd") or cwd or os.getcwd()
+    arq = arq if os.path.isabs(arq) else os.path.join(base, arq)
+    xm = sys.modules.get("xmem")
+    if xm is None or not hasattr(xm, "achar_vault"):
+        import xmem as xm  # noqa: F811
+    vault = xm.achar_vault(os.path.dirname(arq)) or xm.achar_vault(base)
+    if not vault or _manifesto(vault).get("tdd_hook") != "true":
+        return ""
+    txt = aviso_edicao(afetados(vault, arq))
+    if not txt:
+        return ""
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": xm.sanear_injecao(txt)}}, ensure_ascii=False)
+
+
 # ------------------------------------------------------------------ linha de comando (via xmem.py spec ...)
 def _vault_de(a, c):
     if getattr(a, "vault", None):
@@ -646,6 +764,10 @@ def cmd(a, c):
     if getattr(a, "spec", None) and not spec:
         raise SystemExit("spec: " + MSG["sem_spec"].format(spec=a.spec))
     sub = a.spec_cmd
+    if sub == "afetados":
+        d = afetados(vault, os.path.abspath(a.arquivo))
+        print(json.dumps(d, ensure_ascii=False, indent=1) if a.json else (aviso_edicao(d) or "nada ligado a este arquivo"))
+        return
     if sub == "status":
         d = situacao(vault, spec)
         if a.json:
@@ -714,6 +836,9 @@ def cmd(a, c):
 def add_parser(sp):
     s = sp.add_parser("spec", help="critérios das specs: situação, verificação aprovada e prova (o V do CEMV)")
     ss = s.add_subparsers(dest="spec_cmd", required=True)
+    x = ss.add_parser("afetados", help="critérios e testes que um arquivo afeta (o mesmo do tdd-hook); só lê")
+    x.add_argument("arquivo"); x.add_argument("project", nargs="?"); x.add_argument("--vault"); x.add_argument("--json", action="store_true")
+    x.set_defaults(spec=None)
     for nome, ajuda in (("status", "critérios e situação: pendente, provado, reconferir, sem prova"),
                         ("verificar", "roda os comandos de verificação aprovados e grava a prova"),
                         ("aprovar", "aprova o texto exato dos comandos de uma spec (mostra antes; grava com --sim)")):
@@ -729,3 +854,15 @@ def add_parser(sp):
             x.add_argument("--timeout", type=int, default=TIMEOUT_PADRAO)
         if nome != "aprovar":
             x.add_argument("--json", action="store_true")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["hook-edicao"]:        # hooks/post-edit.sh: rápido, sem índice, nunca falha alto
+        try:
+            saida = hook_edicao(sys.stdin.read())
+        except Exception:  # noqa: BLE001
+            saida = ""
+        if saida:
+            print(saida)
+    else:
+        print("uso: xmem.py spec status|verificar|aprovar|afetados ... (ou specs.py hook-edicao, usado pelo hook)")
