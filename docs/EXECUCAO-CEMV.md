@@ -170,3 +170,11 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 - `scripts/guard_publico.py --tree`: árvore limpa (e a guarda de pre-commit rodou em todos os commits; barrou uma vez um e-mail fictício num teste, trocado pelo formato aceito).
 - Orçamento: descrições 10.433 → 4.476 caracteres (−57%); corpos 99.334 → 95.985 (−3,4%), com todas as funções novas.
 - Nada foi enviado (sem push, sem PR, sem tag), nada foi instalado (`install-tools.sh` não rodou) e nenhum vault real foi tocado. O que depende de janela real, de sessão nova do Claude Code ou de custo de modelo está marcado como não verificado em cada fase e listado em `docs/PENDENCIAS-CEMV.md`.
+
+## Correções depois da revisão (três defeitos)
+
+1. **`detectar.py` só olhava a raiz** (errava em projetos com apps em subpastas). Agora procura subprojetos até 2 níveis abaixo, pela presença de um manifesto. Ignora dependências, saída de build, `.git`, `.dart_tool`, `venv` e vaults `*SecondBrain`, e visita no máximo 600 pastas. Reconhece `Makefile` com alvo `test:` (`make test`), `go.mod`, `pyproject.toml` e Maven/Gradle em subpasta funda (marcados como `pesado`). Devolve `subprojetos` com um comando por pasta (`cd <pasta> && <comando>`) e marca monorepo quando há 2 ou mais. Quando a raiz não tem teste, sugere o primeiro comando leve de um subprojeto. O que já funcionava na raiz continua igual. Testes: `DetectarSubprojetosTest` (7), com fixtures fictícias: Flutter e Node em pastas irmãs, dois apps Flutter irmãos, Makefile, Go e Python em subpastas, Maven a 2 níveis, pastas ignoradas e uma árvore de 1.200 pastas em menos de 3 s. Na primeira execução: 2 falhas e 5 erros.
+2. **✅ com o comando de verificação alterado:** a situação derivada passa a ser `reconferir`, com o motivo `comando mudou` (na saída de `spec status`, no cartão do quadro e na página Specs). A spec não é reescrita. Teste `ComandoMudouTest`, que falhou antes da correção.
+3. **O hook de início listava o `quadro.md` como nota relevante:** agora ele fica fora da lista. O teste novo em `test_quadro_convite.py` falhou antes da correção.
+
+Suíte: 338 → 347, OK. Guarda: árvore limpa. Não rodei o detector nos projetos reais: os testes usam só estruturas fictícias que reproduzem os casos relatados.
