@@ -175,7 +175,13 @@ def manifest_scalars(vault):
     if tdd not in ("true", "false"):
         invalidos.append(f"tdd-hook: {tdd!r}")
         tdd = "false"
-    return {"sens": sens, "crossmem": crossmem, "backup": g("backup", "true"), "tdd_hook": tdd,
+    qraw = g("quadro", "true")                # quadro por convite: manual | derivado | off. Ausente ou `true` = derivado. O `false`
+    #                                           antigo mantém o sentido de antes (mostra o derivado e não grava; decisão 009)
+    qmodo = {"true": "derivado", "derivado": "derivado", "false": "derivado", "off": "off", "manual": "manual"}.get(qraw)
+    if qmodo is None:
+        invalidos.append(f"quadro: {qraw!r}")
+        qmodo = "manual"                      # na dúvida, nada entra no quadro sem o sim do dono
+    return {"sens": sens, "crossmem": crossmem, "backup": g("backup", "true"), "tdd_hook": tdd, "quadro_modo": qmodo,
             "versionado": g("versionado", "false"), "quadro": g("quadro", "true"),
             "global": g("tipo-vault", "") == "global", "invalidos": invalidos,
             "quadro_alerta": g("quadro-alerta", ""), "quadro_capacidade": g("quadro-capacidade", "")}
@@ -1629,6 +1635,15 @@ def cmd_hook_context(a, c):
             m = re.search(r"## Próximo passo\s*\n+(.+)", body)
             q = (m.group(1) if m else cur)[:200]
     out += linhas_cemv(cur, v, cwd)
+    try:
+        import board
+        if board.modo_quadro(c, cur) == "manual":        # quadro por convite: sugere, pergunta uma vez, nada entra sem o sim
+            cand = board.propor(c, cur, limite=3)
+            if cand:
+                out.append("Candidatas ao quadro: " + "; ".join(x["titulo"][:70] for x in cand) + ". " + board.PERGUNTA
+                           + " (pergunte uma vez; `board add` só depois do sim)")
+    except Exception:  # noqa: BLE001  o início de sessão nunca quebra
+        pass
     hits = hybrid(c, q, k=4, project=cur)
     registrar_uso("hook", cur, [h["row"]["id"] for h in hits])
     if hits:

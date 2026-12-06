@@ -155,6 +155,7 @@ Cada projeto tem a estrutura de vault que precisar. As skills **não assumem nom
 
 - **Módulos ligáveis:** ative só o que o projeto usa; mude depois com `/secondbrain-setup --estrutura` ou editando o manifesto.
 - **Vaults existentes não são refeitos.** `scripts/infer_manifest.py` infere o manifesto a partir do que já existe (dry-run), e `scripts/add_frontmatter.py` acrescenta `tipo` e `data` às notas sem frontmatter. Nada é movido, renomeado ou apagado.
+- **Quadro por convite:** `quadro: manual` (padrão do setup novo) só mostra o que o dono aceitou pôr no quadro; ao entrar, o `/context` mostra onde parou, para onde vai e as candidatas (`board propose`) e pergunta uma vez. `derivado` (ou sem a chave) é o comportamento antigo; `off` desliga. Regras em `references/quadro-convite.md`.
 - **Pasta nova não é "desorganização":** o `/audit` valida o vault contra o manifesto dele.
 - **`ESTADO.md`:** retrato de uma página, reescrito a cada `/devtrack`, que `/context` lê no lugar do devtrack inteiro.
 - **`INDEX.md`:** mapa do vault (tipo, data e título de cada nota), gerado por `scripts/build_index.py` sem modelo.

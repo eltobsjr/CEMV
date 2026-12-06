@@ -240,3 +240,15 @@ class CemvNomeTest(unittest.TestCase):
         self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["name"], "secondbrain", "mudar `name` quebra a instalação existente")
         self.assertIn('"cemv"', ler("scripts", "guard_publico.py"))
         self.assertIn("cemv", json.loads(ler(".claude-plugin", "plugin.json"))["keywords"])
+
+
+class QuadroConviteDocsTest(unittest.TestCase):
+    def test_regras_do_convite_nas_skills_e_nos_evals(self):
+        ref = ler("references", "quadro-convite.md")
+        for trecho in ("uma** pergunta", "board propose", "sim explícito", "uma única pergunta"):
+            self.assertIn(trecho, ref, trecho)
+        for s in ("context", "board"):
+            self.assertIn("../../references/quadro-convite.md", ler("skills", f"secondbrain-{s}", "SKILL.md"))
+        for caso in ("board-nao-adiciona-sem-sim", "board-propoe-ao-entrar"):
+            g = os.listdir(os.path.join(RAIZ, "evals", caso, "graders"))
+            self.assertIn("nao-adicionou.md", g, caso)

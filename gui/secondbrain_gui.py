@@ -1360,6 +1360,12 @@ class Win(Adw.ApplicationWindow):
         self.insights_view.load_html(html_, "sb://insights/")
 
     def refresh_board(self):
+        if self.project and board.modo_quadro(self.c, self.project) == "off":    # `quadro: off`: a página some para este projeto
+            self.board_loaded = False
+            msg = (f'<div class="page" style="margin-top:22vh;text-align:center"><h1 style="font-size:20px">Sem quadro em {html.escape(self.project)}</h1>'
+                   '<p style="color:var(--sub0);font-size:14px">O manifesto deste projeto desliga o quadro (<code>quadro: off</code>).</p></div>')
+            self.board_page.load_html(f'<!doctype html><meta charset="utf-8"><style>{theme.reader_css(self.dark)}</style><body>{msg}</body>', "sb://board/")
+            return
         data = json.dumps(self.board_payload(), ensure_ascii=False).replace("<", "\\u003c")
         if self.board_loaded:
             self.js(self.board_page, f"window.sbBoardData&&window.sbBoardData({data});")

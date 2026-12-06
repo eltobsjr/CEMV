@@ -16,7 +16,7 @@ Colunas, na ordem: `triagem`, `a-fazer`, `fazendo`, `bloqueado`, `revisao`, `fei
 
 ## Como o quadro funciona
 
-- **Derivado:** todo `- [ ]` de devtrack, estado, prioridade, feature e checklist vira um cartão. Aberto há mais de 60 dias nasce em **Triagem**; aberto recente, em **A fazer**; marcado `- [x]` na ocorrência mais recente, em **Feito**.
+- **Derivado** (`quadro: derivado` ou sem a chave; em `manual` só vale o `quadro.md`): todo `- [ ]` de devtrack, estado, prioridade, feature e checklist vira um cartão. Aberto há mais de 60 dias nasce em **Triagem**; aberto recente, em **A fazer**; marcado `- [x]` na ocorrência mais recente, em **Feito**.
 - **Decisões:** mover, priorizar, bloquear ou criar cartão grava em `{vault}/quadro.md` (criado só nessa hora). O que ninguém tocou continua derivado.
 - **Id estável:** `c` + 6 caracteres (`^c3f9a1`). Cartão criado à mão começa com `m`.
 - **Origem e quadro andam juntos:** mover o cartão atualiza a caixa da nota. Se você marca `[x]` à mão na nota, o cartão vira Feito; se mover para fora de Feito, a caixa é reaberta.
@@ -67,17 +67,17 @@ Mostre ao usuário a quantidade e alguns exemplos **antes** de usar `--sim`. Nun
 4. **Cartão órfão** (origem sumiu): não apague; mostre e pergunte.
 5. Estando em outro projeto, use `--project-atual <projeto>` para respeitar a privacidade (vault `titulos` só entrega o título).
 
+## Quadro por convite (`quadro: manual`)
+
+Nada entra sem o sim: `board propose <p>` sugere (nunca grava); pergunte uma vez ao entrar e, num pedido com várias coisas novas, uma vez no fim; `board add` só depois do sim. Ver `../../references/quadro-convite.md`.
+
 ## Semana, prazo, janelas, ocultos e conciliação
 
 Calendário por semana, agenda por prazo (`board semana`, `board agenda`, `board plan`, `board prazo`, `board revisao`) e itens ocultos (ruído, repetido, sem-sinal; `board show --ocultos`, `xmem.py reconcile`): abra `../../references/board-detalhes.md` só quando o pedido for sobre isso.
 
 ## Integração com as outras skills
 
-- Prioridades escritas (ex-`/priority`): ver a seção "Prioridades escritas" acima.
-- `/context` e o hook de início de sessão: mostram Fazendo e Bloqueado.
-- `/devtrack`: concilie a sessão anterior ao abrir (`reconcile`) e escreva `- [ ]` só para o que ainda vai ser feito; os itens novos aparecem no quadro sozinhos. Ao fechar a sessão, mova para Feito o que foi concluído (ou marque `- [x]` no devtrack seguinte).
-- `/audit`: lista cartões órfãos, cartões parados em Fazendo ou Bloqueado, quantos itens estão ocultos e os hashes citados que não existem no git.
-- Grafo: cartões em Fazendo, Bloqueado e Revisão aparecem como losangos ligados à nota de origem (`xmem.py graph --json --tarefas` entrega a mesma lista).
+`/context` e o hook mostram Fazendo e Bloqueado (e, em quadro manual, as candidatas). `/devtrack` concilia a sessão anterior (`reconcile`) e só escreve `- [ ]` para o que ainda vai ser feito. `/audit` lista órfãos, parados e ocultos. No grafo, Fazendo, Bloqueado e Revisão viram losangos (`xmem.py graph --json --tarefas`).
 
 ## Prioridades escritas (ex-/priority)
 

@@ -161,3 +161,14 @@ class GuiIntegracaoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuadroOffGuiTest(unittest.TestCase):
+    def test_pagina_do_quadro_some_em_quadro_off(self):
+        sys.path.insert(0, GUI)
+        try:
+            import secondbrain_gui as g
+        except Exception as e:  # noqa: BLE001
+            self.skipTest(f"GTK/WebKit indisponível: {e}")
+        import inspect
+        self.assertIn('modo_quadro(self.c, self.project) == "off"', inspect.getsource(g.Win.refresh_board))

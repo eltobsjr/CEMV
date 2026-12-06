@@ -122,7 +122,7 @@ Crie a pasta `{NomeProjeto}SecondBrain/` na raiz do repositório.
 **`{NomeProjeto} — Visão Geral.md`**
 > **Modelo 2** (`../../references/setup-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
 
-**`_secondbrain.md`** — manifesto do vault. Gere a partir de `../../references/manifest-template.md`, com `schema: 2`, `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
+**`_secondbrain.md`** — manifesto do vault. Gere a partir de `../../references/manifest-template.md`, com `schema: 2`, `quadro: manual` (vault novo: nada entra no quadro sem o sim), `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
 
 **`INDEX.md`** — rode `python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/build_index.py" {vault}` depois de criar as notas (mapa gerado; nunca editar à mão).
 

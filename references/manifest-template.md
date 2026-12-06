@@ -10,6 +10,7 @@ sensibilidade: normal      # normal | alta (alta = startup/institucional: nunca 
 crossmem: completo         # completo | titulos | nenhum: o que OUTROS projetos veem na busca cruzada (padrão: titulos se sensibilidade alta)
 backup: true               # false = este vault fica fora do backup para HD externo (scripts/backup.sh)
 hooks: false               # true = ativa os hooks opcionais do plugin neste projeto
+quadro: manual             # manual = só entra no quadro o que o dono aceitar (board add); derivado = caixas e critérios viram cartões (padrão sem a chave); off = sem quadro
 tdd-hook: false            # true = ao editar um arquivo, avisa quais critérios e testes ele afeta (só avisa, nunca roda teste)
 repos:                     # repositórios git do projeto, relativos à pasta ao lado do vault
   - codigo ativo           # ativo = entra na conciliação (xmem.py reconcile)

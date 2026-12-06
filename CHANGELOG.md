@@ -17,6 +17,7 @@ O SecondBrain vira **CEMV** (Contexto, Especificação, Memória, Verificação)
 - Spec viva do sistema (`SISTEMA.md`, papel `sistema`), derivada dos critérios concluídos; grava só com o sim.
 - Setup: `scripts/detectar.py` (testes, CI, linters, docs, monorepo, tipo e comando de verificação), modos rápido e completo, entrevista por tipo e `modelos/` (app mobile, web com banco, CLI e oito documentos com fonte de verdade e data de conferência) preenchidos por `scripts/modelos.py`, que nunca sobrescreve.
 - Interface: páginas **Início** (onde estou e o que faço agora) e **Specs** (critérios, prova, fila reconferir, Verificar com diálogo que mostra o texto exato e saída ao vivo).
+- **Quadro por convite:** chave `quadro: manual | derivado | off` (sem a chave, derivado; o `false` antigo continua como antes). Em `manual`, caixas e critérios não viram cartões; `board propose` sugere até 5 candidatas (Próximo passo e Bloqueios do ESTADO e caixas dos últimos 14 dias que não estão no quadro nem foram descartadas) e nunca grava; o hook e o `/context` terminam com uma única pergunta. O setup novo grava `manual`.
 - `scripts/orcamento.py` e teste de orçamento de contexto por skill; exemplo de CI e de agendamento em `docs/exemplos/`.
 
 ### Alterado

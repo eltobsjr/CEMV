@@ -65,6 +65,23 @@ def _age(data):
         return 0
 
 
+# ------------------------------------------------------------------ modo do quadro (manual | derivado | off)
+def modo_quadro(c, project):
+    """`quadro:` do manifesto. derivado (padrão, compatível): caixas e critérios viram cartões; manual: só o que está no
+    quadro.md (criado com `board add`, depois do sim do dono); off: quadro vazio e sem gravação."""
+    v = vault_of(c, project)
+    if not v or not os.path.isfile(os.path.join(v, "_secondbrain.md")):
+        return "derivado"
+    try:
+        return xm.manifest_scalars(v).get("quadro_modo", "derivado")
+    except OSError:
+        return "derivado"
+
+
+def _modos(c, projects):
+    return {p: modo_quadro(c, p) for p in set(projects)}
+
+
 # ------------------------------------------------------------------ derivação (índice -> cartões)
 def derive(c, project=None):
     """Um cartão por (projeto, texto normalizado); vale a ocorrência mais recente (regra do open_items).
@@ -74,6 +91,8 @@ def derive(c, project=None):
     q = ("select t.text,t.norm,t.checked,t.line,n.data,n.project,n.rel,n.kind,n.sens,n.policy "
          "from todos t join notes n on n.id=t.note_id")
     rows = c.execute(q + (" where n.project=?" if project else ""), (project,) if project else ()).fetchall()
+    modos = _modos(c, [r["project"] for r in rows])
+    rows = [r for r in rows if modos[r["project"]] == "derivado"]       # em manual e off, caixa de nota não vira cartão
     grp = defaultdict(list)
     por_projeto = defaultdict(list)
     for r in rows:
@@ -131,7 +150,11 @@ def derive_criterios(c, project=None):
     nem cria o quadro.md (references/fontes-de-verdade.md). Id estável: projeto + caminho da spec + CA."""
     q = "select project, vault, rel, data, sens, policy from notes where kind='feature'" + (" and project=?" if project else "")
     cards = {}
-    for r in c.execute(q, (project,) if project else ()).fetchall():
+    rows = c.execute(q, (project,) if project else ()).fetchall()
+    modos = _modos(c, [r["project"] for r in rows])
+    for r in rows:
+        if modos[r["project"]] != "derivado":        # em manual, o critério fica na tela de Specs, não no quadro
+            continue
         path = os.path.join(r["vault"], r["rel"])
         try:
             sit = specs.situacao(r["vault"], path)
@@ -172,7 +195,9 @@ def continuidade(c, project=None):
     q = ("select t.text,t.checked,t.line,n.data,n.project,n.rel,n.kind from todos t join notes n on n.id=t.note_id "
          "where n.kind='devtrack'" + (" and n.project=?" if project else ""))
     por = defaultdict(list)
-    for r in c.execute(q, (project,) if project else ()):
+    linhas = c.execute(q, (project,) if project else ()).fetchall()
+    modos = _modos(c, [r["project"] for r in linhas])
+    for r in (x for x in linhas if modos[x["project"]] == "derivado"):
         por[r["project"]].append(r)
     ultimo = {r["project"]: r["d"] for r in c.execute("select project, max(data) d from notes where kind='devtrack' group by project")}
     out, tot = {}, {"itens": 0, "reaparecem": 0, "nunca": 0}
@@ -314,9 +339,10 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
     Por padrão não traz os cartões ocultos (ruído, repetido, sem-sinal). `ocultos=True` traz tudo, com o motivo em `oculto`."""
     derived = derive(c, project)
     projects = [project] if project else [r["project"] for r in c.execute("select distinct project from notes order by project")]
+    modos = _modos(c, projects)
     for proj in projects:
         vault = vault_of(c, proj)
-        if not vault:
+        if not vault or modos[proj] == "off":
             continue
         for pos, ov in enumerate(load_overrides(vault)):
             cid = id_atual(ov["id"], derived) if ov["id"] else card_id(proj, re.sub(r"\W+", " ", xm.strip_acc(ov["titulo"].lower())).strip()[:120])
@@ -330,7 +356,7 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                     "parado": False, "bloqueado_por": [x for x in [ov["campos"].get("bloqueado-por", "")] if x],
                     "relacionadas": [x.strip() for x in ov["campos"].get("relacionadas", "").split(",") if x.strip()],
                     "etiquetas": ov["etiquetas"], "modo": "derivado" if orig else "manual", "responsavel": ov["campos"].get("responsavel", ""),
-                    "prazo": ov["campos"].get("prazo", ""), "verificado": ov["campos"].get("verificado", ""), "marcada": False, "orfao": bool(orig), "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos,
+                    "prazo": ov["campos"].get("prazo", ""), "verificado": ov["campos"].get("verificado", ""), "marcada": False, "orfao": bool(orig) and modos[proj] == "derivado", "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos,
                     "oculto": "", "evidencia": "",
                     "kind": "manual", "surgiu": (lambda d: sm.semana_iso(d) if d else "")(sm.parse_data(ov["campos"].get("criado", ""))),
                     "semana": ov["campos"].get("semana", ""), "feito_em": ov["campos"].get("feito-em", ""),
@@ -348,7 +374,7 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                       "relacionadas": [x.strip() for x in ov["campos"].get("relacionadas", "").split(",") if x.strip()],
                       "responsavel": ov["campos"].get("responsavel", ""), "prazo": ov["campos"].get("prazo", ""),
                       "verificado": ov["campos"].get("verificado", ""), "status_origem": "quadro", "ordem": pos})
-    cards = list(derived.values())
+    cards = [k for k in derived.values() if modos.get(k["projeto"], "derivado") != "off"]
     anotar(cards, hoje, config_projetos(c, {k["projeto"] for k in cards}))
     if not ocultos:
         cards = [k for k in cards if not k.get("oculto")]
@@ -477,7 +503,7 @@ def _backup_quadro(project, path):
 
 def _policy_gate(c, project, vault, confirmo):
     ms = xm.manifest_scalars(vault) if os.path.isfile(os.path.join(vault, "_secondbrain.md")) else {}
-    if ms.get("quadro", "true") == "false":
+    if ms.get("quadro", "true") == "false" or ms.get("quadro_modo") == "off":
         raise SystemExit(f"quadro: o manifesto de {project} desliga o quadro (quadro: false). Nada foi gravado.")
     if (ms.get("sens") == "alta" or ms.get("versionado") == "true") and not confirmo:
         raise SystemExit(f"quadro: {project} é sensível ou versionado; gravar `quadro.md` exige confirmação explícita (--confirmo). Nada foi gravado.")
@@ -728,6 +754,71 @@ def change_from_card(k, col, prioridade=None, etiquetas=None, campos=None):
     return {"id": k["id"], "titulo": k["titulo"], "col": col, "prioridade": prioridade, "etiquetas": etiquetas, "campos": camp}
 
 
+# ------------------------------------------------------------------ quadro por convite: candidatas (só sugere)
+PROPOR_DIAS = 14
+PROPOR_MAX = 5
+PERGUNTA = "Colocar no quadro: todas, escolher ou nenhuma?"
+
+
+def _itens_secao(corpo, prefixo):
+    """Itens de uma seção `## <prefixo>...` do ESTADO: listas `- x` / `1. x` e linhas soltas; ignora "nenhum"."""
+    out, dentro = [], False
+    for ln in corpo.splitlines():
+        if ln.startswith("## "):
+            dentro = xm.strip_acc(ln[3:].lower()).startswith(prefixo)
+            continue
+        if not dentro or not ln.strip():
+            continue
+        t = re.sub(r"^\s*(?:[-*]\s*(?:\[[ xX-]\]\s*)?|\d+[.)]\s*)", "", ln).strip()
+        if t and not re.match(r"(?i)^(nenhum|nada|—|-)", t):
+            out.append(t[:200])
+    return out
+
+
+def propor(c, project, dias=PROPOR_DIAS, limite=PROPOR_MAX, hoje=None):
+    """Até `limite` candidatas ao quadro: o Próximo passo e os Bloqueios do ESTADO.md e as caixas abertas dos últimos `dias`
+    dias, menos o que já está no quadro.md (em qualquer coluna, inclusive Descartado) ou já é cartão. Só lê; nunca grava."""
+    vault = vault_of(c, project)
+    if not vault or modo_quadro(c, project) == "off":
+        return []
+    hoje = hoje or date.today()
+    ovs = load_overrides(vault)
+    ja_ids = {o["id"] for o in ovs if o.get("id")}
+    ja_txt = {_norm_txt(o["titulo"]) for o in ovs}
+    if modo_quadro(c, project) == "derivado":
+        for k in build(c, project, ocultos=True):
+            ja_ids.add(k["id"])
+            ja_txt.add(_norm_txt(k["titulo"]))
+    cand = []
+    est = xm.dentro_do_vault(vault, "ESTADO.md")
+    if est and os.path.isfile(est):
+        with open(est, encoding="utf-8") as fh:
+            fm, corpo = xm.parse_note(fh.read())
+        if not xm.estado_rascunho(fm):
+            cand += [(t, "ESTADO.md (Próximo passo)") for t in _itens_secao(corpo, "proximo passo")]
+            cand += [(t, "ESTADO.md (Bloqueios)") for t in _itens_secao(corpo, "bloqueio")]
+    corte = (hoje - __import__("datetime").timedelta(days=dias)).isoformat()
+    ult = {}
+    for r in c.execute("select t.text,t.norm,t.checked,n.data,n.rel,n.kind from todos t join notes n on n.id=t.note_id where n.project=? "
+                       "and n.kind in ('devtrack','checklist')", (project,)):
+        if r["norm"] not in ult or (r["data"] or "") >= (ult[r["norm"]]["data"] or ""):
+            ult[r["norm"]] = r
+    for r in sorted(ult.values(), key=lambda r: r["data"] or "", reverse=True):
+        if not r["checked"] and (r["data"] or "")[:10] >= corte and not pend.ruido(r["text"], r["kind"]):
+            cand.append((pend.limpa_marcador(r["text"]), r["rel"]))
+    out, vistos = [], set()
+    for titulo, origem in cand:
+        n = _norm_txt(titulo)
+        cid = card_id(project, n)
+        if not n or n in vistos or n in ja_txt or id_atual(cid, ja_ids) in ja_ids or cid in ja_ids:
+            continue
+        vistos.add(n)
+        out.append({"id": cid, "titulo": titulo, "origem": origem})
+        if len(out) >= limite:
+            break
+    return out
+
+
 # ------------------------------------------------------------------ linha de comando
 def prontos(cards):
     """Cartões que podem começar já: em A fazer, visíveis e sem bloqueio aberto (id de outro cartão ainda aberto, ou bloqueio em texto
@@ -815,6 +906,19 @@ def cmd(a, c):
         for k in sel:
             print(fmt_card(k))
         print(f"\n{len(sel)} cartão(ões) pronto(s) para começar (em A fazer e sem bloqueio aberto).")
+        return
+    if sub == "propose":
+        cand = propor(c, a.project, dias=a.dias)
+        if a.json:
+            print(json.dumps({"projeto": a.project, "modo": modo_quadro(c, a.project), "candidatas": cand, "pergunta": PERGUNTA if cand else ""},
+                             ensure_ascii=False))
+            return
+        if not cand:
+            print("Nenhuma candidata nova para o quadro.")
+            return
+        for i, x in enumerate(cand, 1):
+            print(f"{i}. {x['titulo'][:110]}  ({x['origem']})")
+        print(PERGUNTA + " (só depois do sim: `board add`)")
         return
     if sub == "verificar":
         k = _card_for_change(build(c, a.project, ocultos=True), a.id)
@@ -997,6 +1101,8 @@ def add_parser(sp):
     x.add_argument("--dry-run", action="store_true"); x.add_argument("--confirmo", action="store_true", help="vault sensível ou versionado")
     x = bs.add_parser("ready", help="cartões que podem começar já: em A fazer e sem bloqueio aberto, do mais urgente ao menos")
     x.add_argument("--project"); x.add_argument("--limit", type=int, default=0); x.add_argument("--json", action="store_true"); x.add_argument("--project-atual")
+    x = bs.add_parser("propose", help="até 5 candidatas ao quadro (ESTADO e caixas recentes que ainda não estão nele); só sugere, nunca grava")
+    x.add_argument("project"); x.add_argument("--dias", type=int, default=PROPOR_DIAS); x.add_argument("--json", action="store_true")
     x = bs.add_parser("verificar", help="registra como o cartão foi verificado (comando ou teste); sem texto, limpa")
     x.add_argument("project"); x.add_argument("id"); x.add_argument("como", nargs="?")
     x.add_argument("--dry-run", action="store_true"); x.add_argument("--confirmo", action="store_true", help="vault sensível ou versionado")

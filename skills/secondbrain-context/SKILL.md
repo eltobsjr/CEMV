@@ -26,6 +26,8 @@ Leia:
 
 **Não leia devtracks antigos.** O mais recente é suficiente para o briefing.
 
+**Quadro manual** (`quadro: manual`): mostre as candidatas de `board propose <p>` e termine o briefing com **uma** pergunta (todas, escolher ou nenhuma); `board add` só depois do sim. Regras: `../../references/quadro-convite.md`.
+
 ---
 
 ## Passo 2 — Gerar o briefing
