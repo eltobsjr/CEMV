@@ -33,6 +33,22 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("defasado:   xmem.py", r.stdout)
 
+    def test_todo_script_esta_na_lista_e_e_instalado(self):
+        """Script novo em scripts/ que não entra em FILES fica fora de ~/.local/share/secondbrain/bin e as skills não o acham."""
+        import re
+        texto = open(INSTALL, encoding="utf-8").read()
+        lista = set(re.search(r'^FILES="([^"]+)"', texto, re.M).group(1).split())
+        pasta = os.path.dirname(INSTALL)
+        scripts = {f for f in os.listdir(pasta) if f.endswith((".py", ".sh")) and f != "install-tools.sh"}
+        self.assertEqual(scripts - lista, set(), "scripts fora da lista FILES do instalador")
+        self.assertEqual(self.run_().returncode, 0)
+        for f in sorted(scripts):
+            self.assertTrue(os.path.isfile(os.path.join(self.sb, f)), f)
+        os.remove(os.path.join(self.sb, "orcamento.py"))
+        r = self.run_("--check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("falta:      orcamento.py", r.stdout)
+
     def test_instalar_grava_a_versao(self):
         self.run_()
         self.assertTrue(open(os.path.join(self.sb, "VERSION")).read().strip())

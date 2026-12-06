@@ -163,7 +163,7 @@ O grafo ainda tem **linha do tempo**, filtro de **etiquetas**, **busca no corpo 
 - **Vault global** `~/GlobalSecondBrain/`: um cartão por projeto (só ponteiros), `padroes/`, `licoes/` e `docs/`.
 - **Qualidade da busca (medida por você):** `tests/eval_xmem.py` mede `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/secondbrain/eval_local.json` (o repositório não traz casos, por ser público). A busca é lexical: entende siglas e termos técnicos bem, acha flexões em português (autenticar, autenticação) e o título, o projeto e o tipo da nota contam como contexto; sinônimos ficam por conta de quem busca (`recall --tambem "outra forma de dizer"`, repetível, com as listas fundidas por RRF). Os casos podem ser dos tipos `acha`, `atual` (a nota nova vence a superada) e `nenhuma` (nada no acervo responde), e o resultado sai com intervalo de confiança.
 
-Arquitetura completa, limiares e limites: [`docs/ARQUITETURA-MEMORIA-CRUZADA.md`](docs/ARQUITETURA-MEMORIA-CRUZADA.md). Revisão dos `CLAUDE.md`: [`docs/REVISAO-CLAUDE-MD.md`](docs/REVISAO-CLAUDE-MD.md).
+Arquitetura completa, limiares e limites: [`docs/ARQUITETURA-MEMORIA-CRUZADA.md`](docs/ARQUITETURA-MEMORIA-CRUZADA.md).
 
 ### Backup e hooks
 
@@ -232,7 +232,7 @@ secondbrain/
 ├── gui/                               ← interface nativa (GTK4 + libadwaita + WebKitGTK)
 ├── assets/logo/                       ← logo (SVG e PNG) e build_logo.py, que gera tudo
 ├── references/                        ← protocolo comum, modelo do manifesto, formato do ESTADO, devtrack
-├── docs/                              ← arquitetura da memória cruzada e revisão dos CLAUDE.md
+├── docs/                              ← arquitetura da memória cruzada
 ├── tests/                             ← testes (xmem, interface) e avaliação de qualidade da busca
 ├── package.json
 └── README.md
