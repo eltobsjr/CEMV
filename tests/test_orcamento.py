@@ -11,8 +11,10 @@ import orcamento  # noqa: E402
 class OrcamentoTest(unittest.TestCase):
     def test_mede_todas_as_skills(self):
         r = orcamento.medir()
-        n = len([d for d in os.listdir(os.path.join(HERE, "..", "skills")) if os.path.isfile(os.path.join(HERE, "..", "skills", d, "SKILL.md"))])
-        self.assertEqual(len(r["skills"]), n)
+        todas = [d for d in os.listdir(os.path.join(HERE, "..", "skills")) if os.path.isfile(os.path.join(HERE, "..", "skills", d, "SKILL.md"))]
+        self.assertEqual(len(r["skills"]), len([d for d in todas if d.startswith("cemv-")]))
+        self.assertEqual(r["aliases"], len([d for d in todas if d.startswith(orcamento.ALIAS)]))
+        self.assertEqual(len(r["skills"]) + r["aliases"], len(todas), "toda pasta de skill é skill ou alias")
         self.assertTrue(all(s["descricao"] > 0 and s["corpo"] > 0 for s in r["skills"]))
 
     def test_total_dentro_do_teto(self):

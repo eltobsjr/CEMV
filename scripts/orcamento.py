@@ -13,6 +13,7 @@ import os
 import re
 import sys
 
+ALIAS = "secondbrain-"     # prefixo das skills-alias do nome antigo (até a 1.0)
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 # Linha de base medida em 2026-12-06 (versão 0.8.4, 19 skills), antes da evolução CEMV. Não mude estes números:
@@ -42,16 +43,22 @@ def medir(raiz=RAIZ):
     """{skills: [{nome, descricao, corpo, linhas, tokens_descricao, tokens_corpo}], descricoes, corpos, tokens_*}."""
     base = os.path.join(raiz, "skills")
     out = []
+    aliases = 0
     for d in sorted(os.listdir(base)):
         p = os.path.join(base, d, "SKILL.md")
         if not os.path.isfile(p):
             continue
+        if d.startswith(ALIAS):
+            aliases += 1          # alias fino do nome antigo: `disable-model-invocation`, não entra no contexto (0.10)
+            continue
         texto = open(p, encoding="utf-8").read()
         desc, corpo = _partes(texto)
-        out.append({"nome": d, "descricao": len(desc), "corpo": len(corpo), "linhas": len(texto.splitlines()),
+        no_contexto = not re.search(r"^disable-model-invocation:\s*true", texto.split("\n---", 1)[0], re.M)
+        out.append({"nome": d, "descricao": len(desc), "corpo": len(corpo), "linhas": len(texto.splitlines()), "no_contexto": no_contexto,
                     "tokens_descricao": tokens(len(desc)), "tokens_corpo": tokens(len(corpo))})
-    td, tc = sum(s["descricao"] for s in out), sum(s["corpo"] for s in out)
-    return {"skills": out, "descricoes": td, "corpos": tc, "tokens_descricoes": tokens(td), "tokens_corpos": tokens(tc),
+    # a description só pesa em toda sessão quando o modelo pode invocar a skill (sem `disable-model-invocation: true`)
+    td, tc = sum(s["descricao"] for s in out if s["no_contexto"]), sum(s["corpo"] for s in out)
+    return {"skills": out, "aliases": aliases, "descricoes": td, "corpos": tc, "tokens_descricoes": tokens(td), "tokens_corpos": tokens(tc),
             "base": BASE, "teto": TETO}
 
 
