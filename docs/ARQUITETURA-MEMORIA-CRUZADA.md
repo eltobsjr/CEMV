@@ -56,7 +56,7 @@ Ferramentas em `~/.local/share/secondbrain/bin` (variável `$SB`), copiadas por 
 ## 5. Busca
 
 1. **Perna semântica:** cosseno TF-IDF contra todos os trechos (via SQL sobre o índice invertido).
-2. **Perna por palavra:** FTS5/BM25, sem acento.
+2. **Perna por palavra:** FTS5/BM25, sem acento. Cada trecho é indexado com o texto, o cabeçalho e um contexto (título da nota, projeto e tipo), com pesos próprios no `bm25()`. A consulta usa prefixo nas palavras longas, depois de reduzir o plural (`autenticar` casa `autenticação`, `decisões` casa `decisão`); identificadores como `max_retries` entram exatos. Várias formulações da mesma busca (`--tambem`) rodam separadas e se fundem por RRF no nível da nota.
 3. **Fusão RRF** (k=60; pesos 0,6 semântico / 0,4 palavra; pequeno bônus pelo cosseno) — mesmo desenho do Memora (`hybrid_search_scored`).
 4. **Ajustes meus, medidos:** cobertura ponderada pela raridade dos termos; siglas e identificadores (`RLS`, `parseDate`, `--verbose`) pesam 1,6×; bônus de tipo (padrão, decisão, memória) proporcional à relevância; só o que está ativo.
 
@@ -178,7 +178,7 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 | `memory_digest` (hits + linhagem + ≤3 saltos + todos) | `xmem.py digest` | adotado |
 | `generate_insights` (parado 14 d; fechado 30 d) | `insights`, `/audit` | adotado |
 | chunking de documentos (fragmentos buscáveis) | trechos por seção | adotado |
-| hook SessionStart (5 hits, ≤1500 caracteres) | `hook-context` | adotado, opt-in |
+| hook SessionStart (5 hits, ≤1500 caracteres; também após `compact`) e SessionEnd (marcador local) | `hook-context`, `session-end` | adotado, opt-in |
 | `SECRET_PATTERNS` | `absorb-check`, `/audit` | adotado |
 | sem tipo automático (130 rotulagens erradas) | tipo só por papel/frontmatter | adotado |
 | `memory_create_todo` / `memory_create_issue` (status, prioridade, categoria) | `board` (7 colunas, P0 a P3, etiquetas, bloqueio) | adotado, derivado das caixas; kanban não existe no Memora |

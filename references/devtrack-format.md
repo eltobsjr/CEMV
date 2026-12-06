@@ -16,6 +16,8 @@ Não: `2026-05-20 - Sessão de trabalho.md`
 
 ## Estrutura base (sempre presente)
 
+O frontmatter leva `resumo:` (uma frase: o que mudou e o que ficou aberto): é o que a busca e o hook leem primeiro, e quem decide se abre a nota inteira.
+
 ```markdown
 # YYYY-MM-DD — Título descritivo
 

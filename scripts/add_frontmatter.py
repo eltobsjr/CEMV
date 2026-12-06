@@ -11,31 +11,15 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _vault import read_manifest as _read_manifest  # noqa: E402
+
 ROLE_TIPO = {"devtrack": "devtrack", "decisoes": "decisao", "features": "feature",
              "rfcs": "rfc", "postmortems": "postmortem", "releases": "release",
              "commits": "commit", "prioridade": "prioridade", "estado": "estado",
              "analise": "analise", "indice": "indice"}
 SKIP_DIRS = {".obsidian", ".git", ".trash", "node_modules", "imports"}
 MAX_BYTES = 1_000_000
-
-
-def read_manifest(vault):
-    text = open(os.path.join(vault, "_secondbrain.md"), encoding="utf-8").read()
-    fm = re.match(r"---\r?\n(.*?)\r?\n---", text, re.S)
-    if not fm:
-        sys.exit("manifesto sem frontmatter")
-    papeis, in_p = {}, False
-    for ln in fm.group(1).splitlines():
-        if re.match(r"^papeis:", ln):
-            in_p = True
-            continue
-        if in_p:
-            m = re.match(r"^\s+([a-z]+):\s*([^#\s][^#]*?)\s*(#.*)?$", ln)
-            if m:
-                papeis[m.group(1)] = m.group(2).strip()
-            elif ln and not ln.startswith(" "):
-                in_p = False
-    return papeis
 
 
 def classify(rel, papeis):
@@ -102,7 +86,7 @@ def main():
     if not args or not os.path.isfile(os.path.join(args[0], "_secondbrain.md")):
         sys.exit("uso: add_frontmatter.py <vault com _secondbrain.md> [--write]")
     vault = args[0].rstrip("/")
-    changes = plan(vault, read_manifest(vault))
+    changes = plan(vault, _read_manifest(vault)[0])
     by = {}
     for _, rel, add, _ in changes:
         by[add[0]] = by.get(add[0], 0) + 1

@@ -28,6 +28,9 @@ import sqlite3
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _vault import SEGREDOS_ALTA  # noqa: E402
+
 HOME = os.path.expanduser("~")
 DATA = os.path.join(HOME, ".local", "share", "secondbrain")
 DB = os.environ.get("SECONDBRAIN_XMEM_DB") or os.path.join(DATA, "xmem.db")
@@ -38,8 +41,7 @@ EMAIL_OK = ("@users.noreply.github.com",)
 MARCA = "guard_publico"
 ARVORE_VAZIA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"   # objeto da árvore vazia do git
 BINARIOS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".db", ".gz", ".woff", ".woff2", ".ttf")
-SEGREDOS = [(r"AKIA[0-9A-Z]{16}", "chave AWS"), (r"gh[pousr]_[A-Za-z0-9]{30,}", "token do GitHub"),
-            (r"sk-[A-Za-z0-9_\-]{32,}", "chave de API"), (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "chave privada")]
+SEGREDOS = SEGREDOS_ALTA          # lista única em _vault.py (a mesma do absorb-check, sem os padrões ruidosos)
 
 
 def _linhas(caminho):

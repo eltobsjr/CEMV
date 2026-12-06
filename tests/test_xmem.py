@@ -193,7 +193,7 @@ class XmemTest(unittest.TestCase):
 
     def test_segredo_detectado(self):
         achados = [d for p, d in self.xmem.SECRET_PATTERNS if self.xmem.re.search(p, "token ghp_" + "a" * 36)]
-        self.assertIn("GitHub PAT", achados)
+        self.assertIn("token do GitHub", achados)
 
     def test_indexacao_incremental_e_remocao(self):
         p = self.a + "/devtrack/novo.md"

@@ -12,8 +12,12 @@ Uso: eval_xmem.py [--verbose] [--auto [N]] [--local ARQUIVO.json] [--save]
   --auto [N]   gera até N (padrão 150) consultas a partir do índice real (item conhecido: o `description` de uma memória
                ou a primeira frase do Contexto de uma decisão; esperado = a própria nota). Nada é gravado no git e o
                texto das notas de vault sensível nunca é impresso. Mede regressão de ranking, não a qualidade "humana".
-  --local ARQ  casos escritos à mão fora do repositório: JSON [[consulta, trecho_esperado, projeto_atual|null, descrição], ...]
+  --local ARQ  casos escritos à mão fora do repositório: JSON [[consulta, trecho_esperado, projeto_atual|null, descrição, tipo?, extra?], ...]
                (padrão: ~/.local/share/secondbrain/eval_local.json, se existir). Lugar certo para casos de vault sensível.
+               `tipo` (opcional): "acha" (padrão: a nota esperada tem de aparecer no top 3); "atual" (a nota esperada aparece no top 3 e a
+               superada, em `extra`, NÃO aparece: testa se a substituição funciona); "nenhuma" (nada no acervo responde: passa se o
+               primeiro resultado cobrir menos de ABSTENCAO dos termos da pergunta; mede se o motor sabe que não sabe).
+               Com menos de 50 casos escritos à mão o intervalo de confiança fica largo demais para comparar ajustes pequenos.
   --save       grava as métricas como linha de base em ~/.local/share/secondbrain/eval_baseline.json; as próximas
                execuções mostram a diferença.
 """
@@ -32,6 +36,40 @@ GOLDEN = []   # vazio de propósito: casos de avaliação citam assuntos reais e
 
 # Conjunto SEPARADO, escrito depois do ajuste do motor: não foi usado para calibrar nada.
 HELDOUT = []   # vazio de propósito: casos de avaliação citam assuntos reais e ficam só em eval_local.json (fora do git)
+
+
+ABSTENCAO = 0.6       # cobertura (0 a 1) do primeiro resultado abaixo da qual o motor "não sabe": caso tipo "nenhuma" passa
+MIN_CASOS = 50        # abaixo disso o intervalo de confiança é largo demais para comparar ajustes pequenos
+
+
+def wilson(k, n, z=1.96):
+    """Intervalo de confiança de Wilson (95%) para k acertos em n casos. (0, 1) se n == 0."""
+    if n <= 0:
+        return 0.0, 1.0
+    p = k / n
+    d = 1 + z * z / n
+    centro = (p + z * z / (2 * n)) / d
+    meia = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return max(0.0, centro - meia), min(1.0, centro + meia)
+
+
+def avaliar(caso, res):
+    """Um caso contra a lista de resultados. Devolve (passou_no_top3, posicao|None, tipo). `caso` = (consulta, esperado, projeto, descrição[, tipo[, extra]])."""
+    _q, want, _cur, _desc, *rest = caso
+    tipo = rest[0] if rest and rest[0] else "acha"
+    extra = rest[1] if len(rest) > 1 else ""
+
+    def casa(h, trecho):
+        t = trecho.lower()
+        return bool(t) and (t in h["row"]["rel"].lower() or t in h["row"]["project"].lower())
+
+    if tipo == "nenhuma":
+        return (not res or res[0].get("cover", 1.0) < ABSTENCAO), None, tipo
+    pos = next((i for i, h in enumerate(res, 1) if casa(h, want)), None)
+    ok = bool(pos and pos <= 3)
+    if tipo == "atual" and extra:
+        ok = ok and not any(casa(h, extra) for h in res[:3])
+    return ok, pos, tipo
 
 
 DATA = os.path.join(os.path.expanduser("~"), ".local", "share", "secondbrain")
@@ -143,23 +181,37 @@ def main():
 
 def run(c, label, cases, verbose):
     print(f"== {label}")
-    hits3 = hits5 = 0
+    hits3 = hits5 = ok_total = 0
     rr = 0.0
-    for q, want, cur, desc in cases:
+    por_tipo = {}
+    for caso in cases:
+        q, want, cur, desc = caso[:4]
         res = xmem.hybrid(c, q, k=8, exclude_project=cur)
-        pos = next((i for i, h in enumerate(res, 1) if want.lower() in h["row"]["rel"].lower() or want.lower() in h["row"]["project"].lower()), None)
-        if pos and pos <= 3:
-            hits3 += 1
-        if pos and pos <= 5:
-            hits5 += 1
-        rr += 1.0 / pos if pos else 0.0
-        mark = f"#{pos}" if pos else "NÃO ACHOU"
-        print(f"{mark:>10}  {desc}")
-        if verbose or not pos or pos > 3:
+        ok, pos, tipo = avaliar(caso, res)
+        ok_total += ok
+        t = por_tipo.setdefault(tipo, [0, 0])
+        t[0] += 1
+        t[1] += ok
+        if tipo != "nenhuma":
+            hits3 += 1 if pos and pos <= 3 else 0
+            hits5 += 1 if pos and pos <= 5 else 0
+            rr += 1.0 / pos if pos else 0.0
+        mark = ("ok" if ok else "FALHOU") if tipo != "acha" else (f"#{pos}" if pos else "NÃO ACHOU")
+        print(f"{mark:>10}  [{tipo}] {desc}")
+        if verbose or not ok:
+            if tipo == "nenhuma" and res:
+                print(f"            cobertura do 1º resultado {res[0].get('cover', 0):.2f} (limiar {ABSTENCAO})")
             for i, h in enumerate(res[:4], 1):
                 print(f"            {i}. {h['row']['project']}:{h['row']['rel'][:70]}")
     n = len(cases)
-    print(f"hit@3 {hits3}/{n}   hit@5 {hits5}/{n}   MRR {rr / n:.3f}\n")
+    n_busca = sum(v[0] for k, v in por_tipo.items() if k != "nenhuma")
+    if n_busca:
+        print(f"hit@3 {hits3}/{n_busca}   hit@5 {hits5}/{n_busca}   MRR {rr / n_busca:.3f}")
+    lo, hi = wilson(ok_total, n)
+    print(f"passou {ok_total}/{n}  (IC95% {100 * lo:.0f}% a {100 * hi:.0f}%)   por tipo: " + ", ".join(f"{k} {v[1]}/{v[0]}" for k, v in sorted(por_tipo.items())))
+    if n < MIN_CASOS:
+        print(f"   ⚠ {n} casos: abaixo de {MIN_CASOS}, o intervalo é largo; só regressão grande aparece. Escreva mais casos à mão, com 'atual' e 'nenhuma'.")
+    print()
 
 
 if __name__ == "__main__":

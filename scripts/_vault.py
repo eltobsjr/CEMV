@@ -3,6 +3,26 @@ import os
 import re
 
 SKIP_DIRS = {".obsidian", ".git", ".trash", "node_modules", "imports"}
+# status que tiram a nota da busca e do quadro (prefixo, sem acento e sem caixa não: o frontmatter é do dono)
+INACTIVE_STATUS = ("obsolet", "substitu", "rejeitad", "arquivad", "descartad", "superseded", "deprecated", "cancelad", "encerrad")
+
+# Padrões de segredo, uma lista só para a guarda de publicação e para o `absorb-check`.
+# ALTA precisão: formato próprio, quase sem falso positivo (a guarda barra commit com eles).
+SEGREDOS_ALTA = [
+    (r"AKIA[0-9A-Z]{16}", "chave AWS"),
+    (r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----", "chave privada"),
+    (r"gh[pousr]_[A-Za-z0-9]{30,}", "token do GitHub"),
+    (r"github_pat_[A-Za-z0-9_]{22,}", "token fino do GitHub"),
+    (r"xox[baprs]-[A-Za-z0-9\-]{10,}", "token do Slack"),
+    (r"Bearer [A-Za-z0-9_\-.]{20,}", "token Bearer"),
+    (r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_\-]{32,}", "chave de API"),
+]
+# RUIDOSOS: pegam texto comum ("senha: ...", 16 dígitos); servem de aviso ao gravar nota, não para barrar commit.
+SEGREDOS_RUIDOSOS = [
+    (r"(?i)(password|senha)\s*[:=]\s*[^\s]{6,}", "senha em texto"),
+    (r"(?i)secret\s*[:=]\s*[^\s]{6,}", "segredo em texto"),
+    (r"\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b", "cartão de crédito"),
+]
 
 
 def read_manifest(vault):
@@ -95,16 +115,134 @@ def read_repos(vault):
     return detectar_repos(proj, os.path.abspath(vault))
 
 
-def split_frontmatter(text):
-    m = re.match(r"---\r?\n(.*?)\r?\n---\r?\n?", text, re.S)
+_FM = re.compile(r"---\r?\n(.*?)\r?\n---\r?\n?", re.S)
+
+
+def _sem_comentario(v):
+    """`valor  # comentário` -> `valor`; um `#` dentro de aspas fica."""
+    v = v.strip()
+    if v and v[0] in "\"'":
+        fim = v.find(v[0], 1)
+        if fim > 0:
+            return v[:fim + 1]
+    return re.sub(r"\s+#.*$", "", v).strip()
+
+
+def _escalar(v):
+    v = _sem_comentario(v)
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        return v[1:-1]
+    return {"true": True, "false": False}.get(v, v)
+
+
+def _lista_inline(v):
+    """`[a, "b c", d]` -> ['a', 'b c', 'd']."""
+    return [(a or b or c).strip() for a, b, c in re.findall(r'\s*"([^"]*)"|\s*\'([^\']*)\'|([^,\[\]]+)', v) if (a or b or c).strip()]
+
+
+def frontmatter_simples(raw):
+    """Frontmatter sem PyYAML (só stdlib): `chave: valor`, listas `[a, b]` e `- item`, mapa de um nível (`metadata:` + filhos),
+    aspas e comentários. O que não entende (âncoras, blocos `|`, aninhamento fundo) fica como texto, nunca derruba."""
+    fm, atual = {}, None
+    for ln in raw.splitlines():
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        if not ln.startswith((" ", "\t", "-")):
+            if ":" not in ln:
+                atual = None
+                continue
+            k, v = ln.split(":", 1)
+            k, v = k.strip(), _sem_comentario(v)
+            if not v:
+                fm[k] = ""
+                atual = k
+            elif v.startswith("[") and v.endswith("]"):
+                fm[k], atual = _lista_inline(v), None
+            else:
+                fm[k], atual = _escalar(v), None
+            continue
+        if atual is None:
+            continue
+        item = ln.strip()
+        if item.startswith("- "):
+            if not isinstance(fm[atual], list):
+                fm[atual] = []
+            fm[atual].append(_escalar(item[2:]))
+        elif ":" in item and fm[atual] in ("", {}) or isinstance(fm[atual], dict):
+            if not isinstance(fm[atual], dict):
+                fm[atual] = {}
+            k2, v2 = item.split(":", 1)
+            fm[atual][k2.strip()] = _escalar(v2)
+    return fm
+
+
+def parse_frontmatter(text, usar_yaml=True):
+    """(frontmatter, corpo): o único leitor de frontmatter das notas. Usa PyYAML se existir e cai no leitor simples se faltar
+    ou se o YAML for inválido. `None` vira "". Datas e números chegam como o PyYAML os dá; use `comparavel` para comparar."""
+    m = _FM.match(text)
     if not m:
         return {}, text
-    fm = {}
-    for ln in m.group(1).splitlines():
-        if ":" in ln and not ln.startswith((" ", "-", "#")):
-            k, v = ln.split(":", 1)
-            fm[k.strip()] = v.strip().strip('"')
+    raw, fm = m.group(1), {}
+    if usar_yaml:
+        try:
+            import yaml
+            data = yaml.safe_load(raw)
+            if isinstance(data, dict):
+                fm = {str(k): ("" if v is None else v) for k, v in data.items()}
+        except Exception:      # YAML inválido (`titulo: a: b`): o leitor simples ainda tira o que dá
+            fm = {}
+    if not fm:
+        fm = frontmatter_simples(raw)
     return fm, text[m.end():]
+
+
+def comparavel(v):
+    """Forma neutra para comparar o que dois leitores entenderam: texto, lista de texto ou mapa de texto."""
+    from datetime import date, datetime
+    if isinstance(v, (list, tuple)):
+        return [comparavel(x) for x in v]
+    if isinstance(v, dict):
+        return {str(k): comparavel(x) for k, x in v.items()}
+    if isinstance(v, (date, datetime)):
+        return v.isoformat()[:10]
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    t = "" if v is None else str(v)
+    return str(int(t)) if t.isdigit() else t          # `002` (texto) e 2 (o inteiro que o YAML 1.1 lê) são o mesmo número
+
+
+def numero_da_nota(rel):
+    """Número no começo do nome do arquivo (`003 - Título.md` -> 3), ou None."""
+    m = re.match(r"(\d+)\b", os.path.basename(rel))
+    return int(m.group(1)) if m else None
+
+
+def numeros_citados(valor):
+    """Números de 1 a 4 dígitos num valor de frontmatter, fora de [[links]]. O YAML 1.1 lê `003` sem aspas como o inteiro 3:
+    compare por número (`numero_da_nota`), nunca pelo texto com zeros."""
+    return {int(x) for x in re.findall(r"\b\d{1,4}\b", re.sub(r"\[\[[^\]]*\]\]", "", str(valor or "")))}
+
+
+def divergencias_frontmatter(text):
+    """Chaves que o PyYAML e o leitor simples entendem de forma diferente (ex.: `no` vira falso no YAML 1.1; mapa fundo).
+    [] se for igual ou se não há PyYAML para comparar. Quando há divergência, o resultado depende de ter PyYAML instalado."""
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        return []
+    a, _ = parse_frontmatter(text, usar_yaml=True)
+    m = _FM.match(text)
+    if not m:
+        return []
+    b = frontmatter_simples(m.group(1))
+    return sorted(k for k in set(a) | set(b) if comparavel(a.get(k, "")) != comparavel(b.get(k, "")))
+
+
+def split_frontmatter(text):
+    """Frontmatter só com valores de texto (listas viram "a, b"), sem PyYAML: para os geradores de índice e de ESTADO."""
+    fm, body = parse_frontmatter(text, usar_yaml=False)
+    return {k: (", ".join(str(x) for x in v) if isinstance(v, list) else "" if isinstance(v, dict) else
+                ("true" if v is True else "false" if v is False else str(v))) for k, v in fm.items()}, body
 
 
 def first_h1(body):
