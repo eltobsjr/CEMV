@@ -5,6 +5,8 @@ Três níveis de evidência, do mais forte ao mais fraco. Só o A fecha, e só c
   A  o cartão cita um hash que existe no git, ou um commit posterior descreve o mesmo assunto (semelhança alta, 3+ termos)
   B  um commit posterior parece tratar do assunto (semelhança média, 2+ termos). Só proposta.
   C  um arquivo citado no cartão foi alterado depois da data dele. Só proposta.
+Dentro de B e C, a proposta com dois sinais independentes no MESMO commit (o assunto bate e o arquivo citado mudou nele, ou o
+autor do commit é o `responsavel` do cartão) vem primeiro e leva a marca ★. Continua só proposta.
 
 Medido num projeto real: o texto do commit pega pouco e o arquivo citado menos ainda. Por isso a conciliação
 propõe, e quem decide é você. Também lista os hashes citados nas notas que não existem em nenhum repositório do projeto.
@@ -137,9 +139,18 @@ def propor(c, project, repos, desde=None):
                 ev.append({"nivel": "C", "tipo": "arquivo citado foi alterado", "arquivo": os.path.basename(f), "hash": cm["hash"], "data": cm["data"], "assunto": cm["assunto"][:90], "repo": cm["repo"]})
         if ev:
             nivel = min(e["nivel"] for e in ev)
-            props.append({"id": k["id"], "titulo": k["titulo"], "nivel": nivel, "evidencias": sorted(ev, key=lambda e: (e["nivel"], -e.get("semelhanca", 0)))[:3],
+            # dois sinais independentes no MESMO commit (o assunto bate E o arquivo citado mudou nele) pesam mais que cada um sozinho.
+            # Continua proposta: promover a A (fechar sozinho) exige medir isso nos seus projetos (decisão 014, amostra de 50 itens).
+            comuns = sorted({e["hash"] for e in ev if e["nivel"] in ("A", "B") and e.get("hash")} & {e["hash"] for e in ev if e["nivel"] == "C"})
+            autor = [cm["hash"] for cm in commits if k.get("responsavel") and cm["data"] >= data and k["responsavel"].strip().lower() in cm["autor"].lower()]
+            if autor:
+                ev.append({"nivel": "C", "tipo": "o autor do commit é o responsável do cartão", "hash": autor[0], "data": next(cm["data"] for cm in commits if cm["hash"] == autor[0]),
+                           "assunto": "", "repo": next(cm["repo"] for cm in commits if cm["hash"] == autor[0])})
+            conv = bool(comuns) or bool(autor and any(e["hash"] in autor for e in ev if e["nivel"] in ("A", "B")))
+            props.append({"id": k["id"], "titulo": k["titulo"], "nivel": nivel, "convergem": conv,
+                          "evidencias": sorted(ev, key=lambda e: (e["nivel"], -e.get("semelhanca", 0)))[:3],
                           "oculto": k.get("oculto", ""), "data": data})
-    props.sort(key=lambda p: (p["nivel"], p["data"]))
+    props.sort(key=lambda p: (p["nivel"], not p["convergem"], p["data"]))
     return props, []
 
 
@@ -199,7 +210,8 @@ def cmd(a, c):
             for p in por[n][: (60 if a.todas else 12)]:
                 e = p["evidencias"][0]
                 det = e.get("assunto") or e["tipo"]
-                print(f"- {p['id']} {p['data']} {p['titulo'][:70]}\n    ← {e['tipo']}: {e.get('hash', '')} {e.get('data', '')} {det}".rstrip())
+                marca = " ★ dois sinais no mesmo commit" if p.get("convergem") and n != "A" else ""
+                print(f"- {p['id']} {p['data']} {p['titulo'][:70]}{marca}\n    ← {e['tipo']}: {e.get('hash', '')} {e.get('data', '')} {det}".rstrip())
     if inexist:
         print(f"\n## Hashes citados nas notas que não existem em nenhum repositório do disco: {len(inexist)}")
         print("(hash de repositório que saiu do disco, como um clone apagado ou um repo antigo, aparece aqui sem que a nota esteja errada)")

@@ -59,7 +59,22 @@ def strip_acc(s):
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
 
 
+# Marcador explícito de tarefa: `- [ ] Migrar o banco para PG 16 #tarefa`. Quem escreve o devtrack diz "isto é uma tarefa"
+# em vez de deixar o motor adivinhar pelo texto. Item marcado nunca é ruído e nunca vira sem-sinal só por silêncio
+# (feito e repetido continuam valendo: aí há prova). O marcador não entra no título do cartão nem na comparação de textos.
+_MARCADOR = re.compile(r"(?<!\S)#tarefa\b", re.I)
+
+
+def marcada(text):
+    return bool(_MARCADOR.search(text or ""))
+
+
+def limpa_marcador(text):
+    return re.sub(r"\s{2,}", " ", _MARCADOR.sub("", text or "")).strip()
+
+
 def tokens(text):
+    text = _MARCADOR.sub(" ", text)
     t = strip_acc(text.lower()).replace("`", "")
     ws = (w.strip(".-") for w in re.findall(r"[a-z0-9_\-\.]{4,}", t))      # "login." == "login"; o ponto de "app.ts" fica
     return frozenset(w for w in ws if len(w) >= 4 and w not in STOP and not w.isdigit())
@@ -70,7 +85,7 @@ def ruido(text, kind="devtrack"):
 
     Só vale para devtrack, que é retrato de sessão. Em CHECKLIST, feature ou prioridade, uma pergunta ("o serviço volta
     sozinho?") é uma verificação real e uma caixa aberta é trabalho aberto."""
-    if kind != "devtrack":
+    if kind != "devtrack" or marcada(text):
         return ""
     t = strip_acc(text.lower()).strip(" *_`>-")
     if t.endswith("?") and not _infinitivo(t):
@@ -163,6 +178,8 @@ class Projeto:
             return "repetido", f"reescrito em {best_unc[1]['data'][:10]}", best_unc[0]
         d0 = _dia(data)
         if d0 and self.ultimo and (self.ultimo - d0).days >= SUPERADO_DIAS:
+            if marcada(text):
+                return "", "marcada como tarefa (#tarefa): o silêncio do projeto não a dá como sem sinal", max(best_chk[0], best_unc[0])
             if risco(text):
                 return "", "cita risco aberto (pendente, bloqueado, exposto, segredo): não vira sem-sinal sozinho", max(best_chk[0], best_unc[0])
             if self.citado(a):

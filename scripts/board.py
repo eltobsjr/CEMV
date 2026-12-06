@@ -105,11 +105,11 @@ def derive(c, project=None):
                 elif estado in ("repetido", "sem-sinal"):
                     oculto = estado
         cards[cid] = {
-            "id": cid, "titulo": last["text"], "status": col, "prioridade": "", "tipo": "criterio-feature" if last["kind"] == "feature" else "todo",
+            "id": cid, "titulo": pend.limpa_marcador(last["text"]), "status": col, "prioridade": "", "tipo": "criterio-feature" if last["kind"] == "feature" else "todo",
             "projeto": proj, "origem": {"nota": last["rel"], "linha": last["line"], "data": last["data"]},
             "criado": first["data"], "atualizado": last["data"], "idade_dias": age, "parado": (not last["checked"]) and age > xm.STALE_OPEN_DAYS and last["kind"] == "devtrack",
-            "bloqueado_por": [], "relacionadas": [], "etiquetas": [], "modo": "derivado", "responsavel": "", "prazo": "",
-            "orfao": False, "status_origem": origem_status, "sens": last["sens"], "policy": last["policy"],
+            "bloqueado_por": [], "relacionadas": [], "etiquetas": [], "modo": "derivado", "responsavel": "", "prazo": "", "verificado": "",
+            "marcada": pend.marcada(last["text"]), "orfao": False, "status_origem": origem_status, "sens": last["sens"], "policy": last["policy"],
             "oculto": oculto, "evidencia": evid,
         }
         # semana em que o item surgiu: só vale para devtrack (documento vivo carrega a data da migração, não a do surgimento)
@@ -289,7 +289,7 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                     "parado": False, "bloqueado_por": [x for x in [ov["campos"].get("bloqueado-por", "")] if x],
                     "relacionadas": [x.strip() for x in ov["campos"].get("relacionadas", "").split(",") if x.strip()],
                     "etiquetas": ov["etiquetas"], "modo": "derivado" if orig else "manual", "responsavel": ov["campos"].get("responsavel", ""),
-                    "prazo": ov["campos"].get("prazo", ""), "orfao": bool(orig), "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos,
+                    "prazo": ov["campos"].get("prazo", ""), "verificado": ov["campos"].get("verificado", ""), "marcada": False, "orfao": bool(orig), "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos,
                     "oculto": "", "evidencia": "",
                     "kind": "manual", "surgiu": (lambda d: sm.semana_iso(d) if d else "")(sm.parse_data(ov["campos"].get("criado", ""))),
                     "semana": ov["campos"].get("semana", ""), "feito_em": ov["campos"].get("feito-em", ""),
@@ -304,7 +304,7 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                       "bloqueado_por": [x for x in [ov["campos"].get("bloqueado-por", "")] if x],
                       "relacionadas": [x.strip() for x in ov["campos"].get("relacionadas", "").split(",") if x.strip()],
                       "responsavel": ov["campos"].get("responsavel", ""), "prazo": ov["campos"].get("prazo", ""),
-                      "status_origem": "quadro", "ordem": pos})
+                      "verificado": ov["campos"].get("verificado", ""), "status_origem": "quadro", "ordem": pos})
     cards = list(derived.values())
     anotar(cards, hoje, config_projetos(c, {k["projeto"] for k in cards}))
     if not ocultos:
@@ -349,7 +349,7 @@ def _render_card(k):
     tags = ([k["prioridade"]] if k.get("prioridade") else []) + list(k.get("etiquetas") or [])
     line = f"- [{'x' if k['col'] == 'feito' else ' '}] {k['titulo']}" + "".join(f" #{t}" for t in tags) + f" ^{k['id']}"
     lines = [line]
-    for key in ("origem", "bloqueado-por", "relacionadas", "responsavel", "prazo", "semana", "feito-em", "criado", "atualizado"):
+    for key in ("origem", "bloqueado-por", "relacionadas", "responsavel", "prazo", "verificado", "semana", "feito-em", "criado", "atualizado"):
         v = k["campos"].get(key, "")
         if v:
             lines.append(f"  {key}:: {v}")
@@ -641,7 +641,7 @@ def _apply(c, project, vault, changes, dry_run, order, propagar_notas, efeitos):
 
 
 _OPS_QUADRO = {"project": ("name",), "open": ("project", "rel"), "move": ("project", "id", "col"), "plan": ("project", "id"),
-               "prazo": ("project", "id"), "add": ("project", "titulo", "col"), "discard-old": ("project",)}
+               "prazo": ("project", "id"), "graph": ("project", "rel"), "add": ("project", "titulo", "col"), "discard-old": ("project",)}
 
 
 def validar_msg(m):
@@ -686,12 +686,30 @@ def change_from_card(k, col, prioridade=None, etiquetas=None, campos=None):
 
 
 # ------------------------------------------------------------------ linha de comando
+def prontos(cards):
+    """Cartões que podem começar já: em A fazer, visíveis e sem bloqueio aberto (id de outro cartão ainda aberto, ou bloqueio em texto
+    livre, que só sai quando alguém o limpa). Do mais urgente ao menos: prioridade, prazo, idade."""
+    ids = {k["id"] for k in cards}
+    abertos = {k["id"] for k in cards if k["status"] not in ("feito", "descartado")}
+    out = []
+    for k in cards:
+        if k["status"] != "a-fazer" or k.get("oculto"):
+            continue
+        bloqueios = [b for x in (k.get("bloqueado_por") or []) for b in re.split(r"[,\s]+", str(x)) if b]
+        if any(b in abertos or b not in ids for b in bloqueios):
+            continue
+        out.append(k)
+    prio = {p: i for i, p in enumerate(PRIORITIES)}
+    return sorted(out, key=lambda k: (prio.get(k["prioridade"], len(PRIORITIES)), k.get("prazo") or "9999", -k["idade_dias"]))
+
+
 def fmt_card(k):
     pr = f"[{k['prioridade']}] " if k["prioridade"] else ""
     extra = f" · parado há {k['idade_dias']}d" if k["parado"] else ""
     orf = " (órfão)" if k["orfao"] else ""
     fl = f" · {k['flag_texto']}" if k.get("flag") in ("chegando", "hoje", "atrasado") else ""
-    return f"- {k['id']} {pr}{k['titulo'][:110]} · {k['projeto']}{extra}{fl}{orf}"
+    ver = f" · verificado: {k['verificado'][:50]}" if k.get("verificado") else ""
+    return f"- {k['id']} {pr}{k['titulo'][:110]} · {k['projeto']}{extra}{fl}{ver}{orf}"
 
 
 def cmd(a, c):
@@ -699,7 +717,7 @@ def cmd(a, c):
     if cur is None and not xm.SEM_POLITICA:
         cur = "\0sem-projeto"        # fora de qualquer projeto vale a política mais restrita (falha fechada); --sem-politica libera
     sub = a.board_cmd
-    if sub in ("show", "summary", "proposals"):
+    if sub in ("show", "summary", "proposals", "ready"):
         todos_cards = build(c, a.project, cur, ocultos=True)
         cards = [k for k in todos_cards if not k.get("oculto")]
     if sub == "summary":
@@ -742,6 +760,23 @@ def cmd(a, c):
                 print(f"\n## {LABEL[key]} ({len(grp)})")
                 for k in grp:
                     print(fmt_card(k))
+        return
+    if sub == "ready":
+        sel = prontos(cards)
+        if a.limit:
+            sel = sel[:a.limit]
+        if a.json:
+            print(json.dumps({"schema": SCHEMA, "cartoes": [{k: v for k, v in x.items() if k not in ("sens", "policy")} for x in sel]}, ensure_ascii=False, indent=1))
+            return
+        for k in sel:
+            print(fmt_card(k))
+        print(f"\n{len(sel)} cartão(ões) pronto(s) para começar (em A fazer e sem bloqueio aberto).")
+        return
+    if sub == "verificar":
+        k = _card_for_change(build(c, a.project, ocultos=True), a.id)
+        campos = {"verificado": (a.como or "").strip()}
+        path, _ = apply_changes(c, a.project, [change_from_card(k, k["status"], None, None, campos)], confirmo=a.confirmo, dry_run=a.dry_run, propagar_notas=False)
+        print(("[simulação] " if a.dry_run else "") + f"{a.id}: verificado = {campos['verificado'] or '(limpo)'} -> {path}")
         return
     if sub == "proposals":
         old = [k for k in cards if k["status"] == "triagem" and k["idade_dias"] >= a.older_than]
@@ -871,8 +906,15 @@ def cmd(a, c):
             ch = [change_from_card(k, a.coluna, a.prioridade, a.etiqueta if a.etiqueta is not None else None, campos)]
         elif sub == "add":
             nid = "m" + hashlib.sha1(f"{proj}\0{a.titulo}\0{datetime.now().isoformat()}".encode()).hexdigest()[:6]
-            ch = [{"id": nid, "titulo": a.titulo, "col": a.coluna, "prioridade": a.prioridade, "etiquetas": a.etiqueta or [],
-                   "campos": {"origem": a.origem} if a.origem else {}}]
+            campos = {"origem": a.origem} if a.origem else {}
+            if getattr(a, "responsavel", None):
+                campos["responsavel"] = a.responsavel
+            if getattr(a, "prazo", None):
+                try:
+                    campos["prazo"] = sm.resolver_data(a.prazo, date.today()).isoformat()
+                except ValueError as e:
+                    raise SystemExit(f"quadro: {e}")
+            ch = [{"id": nid, "titulo": a.titulo, "col": a.coluna, "prioridade": a.prioridade, "etiquetas": a.etiqueta or [], "campos": campos}]
         else:
             if a.ids:
                 ch = [change_from_card(_card_for_change(cards, i), "descartado") for i in a.ids]
@@ -886,6 +928,8 @@ def cmd(a, c):
         efs = []
         path, text = apply_changes(c, proj, ch, confirmo=a.confirmo, dry_run=a.dry_run, propagar_notas=not a.sem_propagar, efeitos=efs)
         print(("[simulação] " if a.dry_run else "") + f"{len(ch)} cartão(ões) -> {path}")
+        if sub == "add":
+            print(f"id: {ch[0]['id']}")
         for e in efs:
             print("  " + e)
         if a.dry_run:
@@ -907,6 +951,11 @@ def add_parser(sp):
     x = bs.add_parser("prazo", help="define ou limpa o prazo de um cartão")
     x.add_argument("project"); x.add_argument("id"); x.add_argument("data", nargs="?"); x.add_argument("--limpar", action="store_true")
     x.add_argument("--dry-run", action="store_true"); x.add_argument("--confirmo", action="store_true", help="vault sensível ou versionado")
+    x = bs.add_parser("ready", help="cartões que podem começar já: em A fazer e sem bloqueio aberto, do mais urgente ao menos")
+    x.add_argument("--project"); x.add_argument("--limit", type=int, default=0); x.add_argument("--json", action="store_true"); x.add_argument("--project-atual")
+    x = bs.add_parser("verificar", help="registra como o cartão foi verificado (comando ou teste); sem texto, limpa")
+    x.add_argument("project"); x.add_argument("id"); x.add_argument("como", nargs="?")
+    x.add_argument("--dry-run", action="store_true"); x.add_argument("--confirmo", action="store_true", help="vault sensível ou versionado")
     x = bs.add_parser("semana", help="calendário: abertos e feitos da semana (padrão: a última com registro)")
     x.add_argument("--project"); x.add_argument("--semana"); x.add_argument("--json", action="store_true"); x.add_argument("--project-atual")
     x = bs.add_parser("agenda", help="janelas por prazo: atrasadas, hoje, esta semana, próxima, adiante, sem prazo")
@@ -925,6 +974,7 @@ def add_parser(sp):
         elif name == "add":
             x.add_argument("titulo"); x.add_argument("--coluna", default="a-fazer"); x.add_argument("--prioridade", choices=PRIORITIES)
             x.add_argument("--etiqueta", action="append"); x.add_argument("--origem")
+            x.add_argument("--prazo", help="AAAA-MM-DD, hoje, amanha, +3d, fim-da-semana"); x.add_argument("--responsavel")
         else:
             x.add_argument("ids", nargs="*"); x.add_argument("--older-than", type=int, default=TRIAGE_DAYS)
             x.add_argument("--sim", action="store_true", help="confirma a gravação em lote")
