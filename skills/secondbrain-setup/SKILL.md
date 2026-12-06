@@ -55,18 +55,13 @@ Não refaça o setup do zero.
 
 ## Passo 1 — Explorar o repositório
 
-Leia os seguintes arquivos (se existirem) e registre o que encontrou:
+```bash
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/detectar.py" . --json
+```
 
-- `package.json` → nome, scripts (`dev`, `start`, `build`), dependências principais
-- `requirements.txt` / `pyproject.toml` → stack Python
-- `build.gradle` / `pom.xml` → stack Java/Kotlin
-- `pubspec.yaml` → stack Flutter/Dart
-- `Cargo.toml` → stack Rust
-- `go.mod` → stack Go
-- `README.md` → nome do projeto, descrição, propósito
-- Estrutura da raiz → monorepo? fullstack separado? só frontend?
+Devolve linguagens, testes, CI, linters, documentação existente, monorepo (e pacotes), o **tipo sugerido** (`mobile`, `web-banco`, `cli`) e a **verificação sugerida** (o comando de teste). Leia só o `README.md` para nome e propósito. Execute `pwd` para o caminho absoluto (memória).
 
-Execute `pwd` para obter o caminho absoluto — necessário para criar os arquivos de memória.
+**Modo:** `rápido` (padrão; só as perguntas fixas e de estrutura, o resto vem da detecção) ou `completo` (entrevista por tipo de projeto, `../../references/setup-entrevista.md`). Pergunte qual, em uma linha.
 
 ---
 
@@ -94,21 +89,7 @@ Pré-preencha as respostas com o que detectou no Passo 1 — o usuário só conf
 
 ### Perguntas adaptativas (só se aplicável)
 
-- Se detectou framework de UI no `package.json`:  
-  "Usa algum sistema de design? (Tailwind, shadcn/ui, Material UI, Bootstrap...)"
-
-- Se detectou backend, API ou banco:  
-  "Qual banco de dados? Usa algum ORM ou query builder?"
-
-- Se detectou `pubspec.yaml` (Flutter):  
-  "O app roda em iOS, Android ou ambos?"
-
-- Se respondeu equipe (qualquer tamanho):  
-  "Usa algum issue tracker? (GitHub Issues / Linear / Jira / Trello / Notion / nenhum)"
-
-- Para qualquer projeto:  
-  "Tem especificações formais de funcionalidades? (user stories, HUs, RFCs, PRDs...)  
-   Ou trabalha com tasks mais soltas?"
+Design system (UI), banco e ORM (backend), plataformas (mobile), issue tracker (equipe), specs formais (HUs, RFCs, PRDs). No modo completo, a entrevista do tipo de projeto em `../../references/setup-entrevista.md` substitui esta lista.
 
 ### Perguntas de estrutura (sempre)
 
@@ -235,9 +216,16 @@ Crie os arquivos abaixo nesse caminho.
 
 ---
 
-## Passo 4 — Resumo final
+## Passo 4 — Conferir e resumir
 
-Após criar todos os arquivos, imprima:
+Specs e documentos vêm dos modelos, preenchidos por script (`modelos.py preencher`, ver `../../references/setup-entrevista.md`). Confira o que gerou:
+
+```bash
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/modelos.py" conferir {vault} CLAUDE.md
+python3 -I "${SB:-$HOME/.local/share/secondbrain/bin}/check_vault.py" {vault}
+```
+
+Liste ao usuário o que ficou `[NEEDS CLARIFICATION]`. **Rodar o setup de novo nunca sobrescreve:** o script recusa destino existente; mostre a diferença e pergunte. Imprima:
 
 ```
 ✓ CLAUDE.md criado na raiz

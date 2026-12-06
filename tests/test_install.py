@@ -49,6 +49,16 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("falta:      orcamento.py", r.stdout)
 
+    def test_modelos_instalados_e_conferidos(self):
+        self.assertEqual(self.run_().returncode, 0)
+        r = subprocess.run(["python3", "-I", os.path.join(self.sb, "modelos.py"), "listar"], env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("doc/runbook", r.stdout)
+        os.remove(os.path.join(self.sb, "modelos", "doc", "runbook.md"))
+        r = self.run_("--check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("defasado:   modelos/", r.stdout)
+
     def test_instalar_grava_a_versao(self):
         self.run_()
         self.assertTrue(open(os.path.join(self.sb, "VERSION")).read().strip())

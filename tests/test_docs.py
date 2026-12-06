@@ -183,3 +183,13 @@ class CemvMemoriaTest(unittest.TestCase):
             self.assertIn(trecho, txt, trecho)
         self.assertIn("um erro acontece", ler("skills", "secondbrain-learn", "SKILL.md"))
         self.assertIn("| sistema | `SISTEMA.md` |", ler("references", "vault-resolve.md"))
+
+
+class SetupCompletoTest(unittest.TestCase):
+    def test_setup_usa_deteccao_modos_modelos_e_conferencia(self):
+        txt = ler("skills", "secondbrain-setup", "SKILL.md")
+        for trecho in ("detectar.py", "rápido", "completo", "../../references/setup-entrevista.md", "modelos.py", "conferir", "nunca sobrescreve"):
+            self.assertIn(trecho, txt, trecho)
+        ref = ler("references", "setup-entrevista.md")
+        for trecho in ("mobile", "web-banco", "cli", "verificacao_sugerida", "templates/{papel}.md", "fonte-de-verdade"):
+            self.assertIn(trecho, ref, trecho)

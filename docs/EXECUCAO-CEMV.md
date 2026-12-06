@@ -75,3 +75,16 @@ Diário da evolução do SecondBrain para o ciclo CEMV (Contexto, Especificaçã
 **Testes**: `tests/test_cemv_contexto.py` (6) escrito antes; primeira execução: 2 falhas e 4 erros, depois OK. Cobre: precedente de vault `titulos` só com título e link, `nenhum` ausente, projeto atual excluído, CLI de texto sem vazar trecho; hook com specs, afetados e precedentes e respeitando o teto; sistema só com o provado e sem comando; gravar só com `--sim`; regressão propõe aprendizado sem criar memória. `test_docs.py` +1. Suíte: 280 → 287, OK. Orçamento: descrições 10.400 (abaixo da base), corpos 100.840 (teto 101.000).
 
 **Não verificado**: o hook numa sessão real (tempo com muitos arquivos alterados: a leitura das specs é feita uma vez e o `git status` é limitado a 30 linhas e 1,5 s, mas não medi num repositório grande).
+
+## Fase 5 — Setup completo e modelos ancorados
+
+**O que mudou**
+- `scripts/detectar.py` (só lê): linguagens, testes (pytest, unittest, npm/vitest/jest, flutter/dart, go, cargo, maven/gradle, rspec), CI (GitHub Actions, GitLab, CircleCI e outros), linters, documentação existente (inclusive vault já existente), monorepo e pacotes, tipo sugerido (`mobile`, `web-banco`, `cli`, `desconhecido`) e a verificação sugerida. Vazio não inventa nada.
+- Biblioteca `modelos/`: três tipos de app (mobile, web com banco, CLI), cada um com estrutura, spec inicial (tabela com a coluna Verificação, lida pelo `spec`), esqueleto de teste que falha de propósito e comandos de verificação; oito documentos (README, visão geral, decisão, RFC, onboarding, runbook, API, changelog), todos com `fonte-de-verdade:` e `conferido-em:`.
+- `scripts/modelos.py`: `listar`, `preencher` (o agente passa só as respostas em JSON; chave sem resposta vira `[NEEDS CLARIFICATION: chave]`; nunca sobrescreve; `{vault}/templates/{papel}.md` vence o modelo do plugin) e `conferir` (chave aberta, NEEDS CLARIFICATION, documento sem fonte ou data).
+- `/secondbrain-setup`: Passo 1 usa o `detectar.py`; modos rápido e completo; entrevista por tipo em `references/setup-entrevista.md` (as perguntas adaptativas foram para lá); Passo 4 confere o que gerou (`modelos.py conferir` e `check_vault.py`) e lembra que rodar de novo não sobrescreve.
+- Instalador: `detectar.py` e `modelos.py` na lista `FILES`; a pasta `modelos/` é copiada para `~/.local/share/secondbrain/bin/modelos` (a cópia antiga só é removida se o caminho for exatamente o do instalador) e o `--check` acusa modelos defasados.
+
+**Testes**: `tests/test_setup_modelos.py` (13) escrito antes; primeira execução: 13 erros, depois OK. `test_install.py` +1 (modelos instalados e `--check`), `test_docs.py` +1. Suíte: 287 → 302, OK. Orçamento: corpos 100.973 (teto 101.000); o setup tem 254 linhas (limite 300).
+
+**Não verificado**: o setup completo conduzido por um modelo numa sessão real (entrevista e preenchimento); a detecção foi testada em projetos fictícios, não em repositórios reais grandes.
