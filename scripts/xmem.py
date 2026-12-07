@@ -426,7 +426,7 @@ def collect_sources():
 
 def index(full=False, quiet=False):
     c = connect()
-    c.execute("begin")
+    c.execute("begin immediate")   # pega a escrita já: com `begin` adiado, dois index juntos davam `database is locked`
     ev = c.execute("select v from meta where k='edges-version'").fetchone()
     stale_edges = not ev or ev[0] != EDGES_VERSION
     if full:

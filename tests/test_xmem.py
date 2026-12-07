@@ -166,6 +166,25 @@ class XmemTest(unittest.TestCase):
         self.assertEqual(nomes(), {"ProjXSecondBrain"})
         os.remove(arq)
 
+    def test_index_pega_a_escrita_logo_no_inicio(self):
+        """Regressão: dois index ao mesmo tempo (hook de sessão + comando) davam `database is locked` na primeira escrita
+        (6 de 9 execuções no banco real), porque a transação começava adiada: lia primeiro e o SQLite recusa na hora quem
+        tem a leitura velha. `begin immediate` espera o outro (busy_timeout) em vez de falhar."""
+        comandos = []
+        original = self.xmem.connect
+
+        def espiona(*a, **k):
+            c = original(*a, **k)
+            c.set_trace_callback(comandos.append)
+            return c
+        self.xmem.connect = espiona
+        try:
+            self.xmem.index(quiet=True)
+        finally:
+            self.xmem.connect = original
+        inicio = [x.lower() for x in comandos if x.lower().startswith("begin")]
+        self.assertTrue(inicio and inicio[0].startswith("begin immediate"), inicio[:2])
+
     def test_aviso_de_versao_do_plugin(self):
         """Sessão aberta com plugin antigo recebe aviso; versão igual/maior ou arquivo ausente não geram ruído."""
         import json

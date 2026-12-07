@@ -262,3 +262,13 @@ Neste ponto nada tinha sido instalado, enviado nem tocado nos vaults reais (a in
 
 - Adicionado o arquivo `LICENSE` (MIT); antes só o `plugin.json` e o README diziam MIT, e o GitHub mostrava "sem licença". Teste novo em `test_docs.py`.
 - `xmem.PRUNE` perdeu dois nomes da pasta pessoal do dono. O que é específico de cada máquina vem de `prune.txt` nos dados locais (`xmem.prune_extra()`); o dono tem o arquivo com os dois nomes, então a busca se comporta como antes. Teste escrito antes e visto falhar.
+
+## Teste como usuário numa sessão nova (`claude -p`, 06/12/2026)
+
+Quatro sessões separadas do Claude Code, com o plugin `cemv` instalado do GitHub. As duas primeiras no repositório do plugin (leitura); as outras duas num projeto fictício com dados isolados (`CEMV_DADOS`), sem tocar nos vaults reais.
+
+- `/cemv-context`: funcionou (estado, pendências e próxima ação corretos).
+- `/secondbrain-resume` digitado: o alias redirecionou para `/cemv-resume` e respondeu certo.
+- `tdd-hook` (`tdd-hook: true` no manifesto fictício): ao editar `src/loja/carrinho.py`, o hook avisou "afeta CA01 da spec 3 ... Nenhum teste foi rodado".
+- `/cemv-feature verificar 003`: pediu o sim antes de rodar; o arquivo que o comando criaria não apareceu. Ainda notou que o comando de verificação do exemplo não provava nada.
+- **Defeito achado:** na primeira sessão, `xmem.py painel` falhou com `database is locked` enquanto outra indexava. Reproduzido (6 de 9 execuções simultâneas de `index` falharam), corrigido com `begin immediate`, 9 de 9 OK depois. Teste novo falha sem a correção.
