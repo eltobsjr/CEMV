@@ -4,6 +4,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+## [0.10.2] - 2026-12-07
+
 ### Adicionado
 - `LICENSE` (MIT), que o `plugin.json` e o README já declaravam.
 
@@ -11,6 +13,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 - `xmem.py index` dava `database is locked` quando dois rodavam ao mesmo tempo (por exemplo o hook de início de sessão e um comando): em 9 execuções simultâneas no banco real, 6 falharam. A transação agora começa com `begin immediate`, espera o outro e termina (9 de 9 OK). Teste escrito antes e visto falhar.
 
 ### Alterado
+- README reorganizado: cabeçalho com selos e navegação, sumário, o ciclo em diagrama, skills por grupo, partes longas recolhíveis, interface em tabela e seção para quem contribui. O conteúdo é o mesmo.
 - A lista de pastas que a busca de vaults não abre deixou de trazer nomes da pasta pessoal do autor: o que for específico de cada máquina fica em `prune.txt`, nos dados locais (uma pasta por linha, `#` comenta).
 
 ## [0.10.1] - 2026-12-06
