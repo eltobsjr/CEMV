@@ -152,6 +152,20 @@ class XmemTest(unittest.TestCase):
         self.assertIn("zephyrqueue", grupos[0]["terms"])
         self.assertTrue({"proj_c", "proj_d"} <= set(grupos[0]["projects"]))
 
+    def test_pastas_ignoradas_na_busca_de_vaults_vem_de_arquivo_local(self):
+        """Nomes de pasta pessoais não ficam no código público: a lista extra vem de `prune.txt` nos dados locais."""
+        raiz = os.path.join(self.home, "varredura")
+        write(os.path.join(raiz, "projetos", "ProjXSecondBrain", "_secondbrain.md"), MANIFEST.format(sens="normal"))
+        write(os.path.join(raiz, "pasta-pessoal", "ProjYSecondBrain", "_secondbrain.md"), MANIFEST.format(sens="normal"))
+        nomes = lambda: {os.path.basename(v) for v in self.xmem.find_vaults(raiz)}
+        self.assertEqual(nomes(), {"ProjXSecondBrain", "ProjYSecondBrain"}, "sem arquivo local, só a lista genérica")
+        self.assertNotIn("OpenBot", self.xmem.PRUNE)
+        self.assertNotIn("Agents", self.xmem.PRUNE)
+        arq = os.path.join(self.home, ".local", "share", "cemv", "prune.txt")
+        write(arq, "# pastas que a busca de vaults não abre\npasta-pessoal\n\n")
+        self.assertEqual(nomes(), {"ProjXSecondBrain"})
+        os.remove(arq)
+
     def test_aviso_de_versao_do_plugin(self):
         """Sessão aberta com plugin antigo recebe aviso; versão igual/maior ou arquivo ausente não geram ruído."""
         import json

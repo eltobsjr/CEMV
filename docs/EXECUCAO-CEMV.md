@@ -256,3 +256,9 @@ Neste ponto nada tinha sido instalado, enviado nem tocado nos vaults reais (a in
 - `PENDENCIAS-CEMV.md` (itens 1 e 8) e este diário atualizados.
 
 **Fica como está, de propósito:** `OpenBot` e `Agents` na lista de pastas que a busca de vaults pula (`xmem.py`): tirar mudaria o que a busca encontra.
+
+
+## Licença e pastas ignoradas (depois da 0.10.1)
+
+- Adicionado o arquivo `LICENSE` (MIT); antes só o `plugin.json` e o README diziam MIT, e o GitHub mostrava "sem licença". Teste novo em `test_docs.py`.
+- `xmem.PRUNE` perdeu dois nomes da pasta pessoal do dono. O que é específico de cada máquina vem de `prune.txt` nos dados locais (`xmem.prune_extra()`); o dono tem o arquivo com os dois nomes, então a busca se comporta como antes. Teste escrito antes e visto falhar.

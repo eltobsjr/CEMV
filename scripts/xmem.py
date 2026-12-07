@@ -48,7 +48,7 @@ KNOWLEDGE_KINDS = ("decisao", "feature", "rfc", "nota", "analise", "padrao", "ap
 REGISTRY_KINDS = ("devtrack", "commit", "estado", "prioridade", "claude-md", "checklist", "projeto", "quadro")
 
 PRUNE = {"node_modules", "snap", "Downloads", "games", "venv", ".venv", "__pycache__", "build", "dist",
-         "backups-secondbrain", "backups-cemv", "Agents", "OpenBot", "target", "Pods", "dart_tool"}
+         "backups-secondbrain", "backups-cemv", "target", "Pods", "dart_tool"}
 FM_CICLO = ("substitui", "substituida-por", "revisar-em", "valido-desde", "valido-ate")     # ciclo de vida da nota: o resto do frontmatter não vai para o meta
 EDGE_KEYS = {"origem": "references", "substitui": "supersedes", "contradiz": "contradicts", "estende": "extends",
              "implementa": "implements", "referencia": "references", "relacionado": "related_to"}
@@ -123,11 +123,22 @@ def fts_query(query):
     return " OR ".join(dict.fromkeys(termos))
 
 
+def prune_extra():
+    """Pastas a mais que a busca de vaults não abre: uma por linha em `prune.txt` nos dados locais (`#` comenta).
+    Fica fora do código porque são nomes da pasta pessoal de cada um."""
+    try:
+        with open(dado("prune.txt"), encoding="utf-8") as fh:
+            return {l.strip() for l in fh if l.strip() and not l.lstrip().startswith("#")}
+    except OSError:
+        return set()
+
+
 def find_vaults(root=HOME, maxdepth=6):
     out, base = [], root.rstrip("/").count("/")
+    ignorar = PRUNE | prune_extra()
     for d, dirs, _ in os.walk(root):
         depth = d.count("/") - base
-        dirs[:] = [x for x in dirs if x not in PRUNE and not x.startswith(".")]
+        dirs[:] = [x for x in dirs if x not in ignorar and not x.startswith(".")]
         if depth >= maxdepth:
             dirs[:] = []
         if d.endswith("SecondBrain") and os.path.isfile(os.path.join(d, "_secondbrain.md")):

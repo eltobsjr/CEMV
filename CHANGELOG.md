@@ -4,6 +4,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+### Adicionado
+- `LICENSE` (MIT), que o `plugin.json` e o README já declaravam.
+
+### Alterado
+- A lista de pastas que a busca de vaults não abre deixou de trazer nomes da pasta pessoal do autor: o que for específico de cada máquina fica em `prune.txt`, nos dados locais (uma pasta por linha, `#` comenta).
+
 ## [0.10.1] - 2026-12-06
 
 ### Corrigido

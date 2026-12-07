@@ -27,6 +27,11 @@ class DocsTest(unittest.TestCase):
         ultima = re.search(r"^## \[(\d+\.\d+\.\d+)\]", ler("CHANGELOG.md"), re.M).group(1)
         self.assertEqual(ultima, v, "a versão mais nova do CHANGELOG é a do plugin")
 
+    def test_licenca_mit_existe_e_bate_com_o_plugin(self):
+        lic = ler("LICENSE")
+        self.assertTrue(lic.startswith("MIT License"))
+        self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["license"], "MIT")
+
     def test_arquitetura_na_versao_atual(self):
         v = json.loads(ler("package.json"))["version"]
         self.assertIn(f"versao: {v}", ler("docs", "ARQUITETURA-MEMORIA-CRUZADA.md")[:200])
