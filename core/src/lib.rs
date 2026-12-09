@@ -8,3 +8,6 @@ pub mod busca;
 pub mod disco;
 pub mod specs;
 pub mod quadro;
+pub mod repos;
+pub mod painel;
+pub mod conciliar;
