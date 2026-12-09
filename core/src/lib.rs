@@ -15,3 +15,7 @@ pub mod mapa;
 pub mod sessao;
 pub mod checagem;
 pub mod consultas;
+pub mod args;
+pub mod cli;
+pub mod cli_quadro;
+pub mod cli_specs;

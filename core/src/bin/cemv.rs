@@ -1,7 +1,8 @@
 //! O comando `cemv`. Por enquanto só os comandos já portados; os demais ainda são do `xmem.py`.
 
-use cemv_core::{busca, checagem, conciliar, consultas, indice, mapa, painel, quadro, repos, sessao, specs};
-use indexmap::IndexMap;
+use cemv_core::args::Args;
+use cemv_core::cli::{json_bonito, liberar};
+use cemv_core::{cli_quadro, cli_specs, busca, checagem, conciliar, consultas, indice, mapa, painel, quadro, repos, sessao};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -10,70 +11,16 @@ const AJUDA: &str = "cemv (porte em andamento)
   index [--full] | search <consulta> [--project P] | recall <problema> [--todos-projetos]
   mapa [pasta]   (grafo entre projetos: só títulos e ligações)
   painel [projeto] [--json] | reconcile <projeto> [--json]
-  board show [--project P] [--status a,b] | board ready | board move <projeto> <id> <coluna>
+  board show|summary|ready|proposals|semana|agenda|revisao [--project P] [--json]
+  board move <projeto> <id> <coluna> | add <projeto> <título> | discard <projeto> [id...] | plan|prazo|verificar <projeto> <id>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
   digest <tema> [--project P] | related <nota> | insights [--period 30d] [--json] | absorb-check <texto> [--project P]
   check <vault> [--json] | check --nota <arquivo.md>
   board propose <projeto> [--dias N] [--json]
-  spec status [--vault V] [--json] | spec verificar --spec NNN [--vault V] [--ca CA01] [--sim] | spec aprovar --vault V --comando C";
-
-struct Args {
-    pos: Vec<String>,
-    op: IndexMap<String, Vec<String>>,
-}
-
-impl Args {
-    fn novo(v: impl Iterator<Item = String>) -> Self {
-        let (mut pos, mut op) = (Vec::new(), IndexMap::<String, Vec<String>>::new());
-        let mut it = v.peekable();
-        const SEM_VALOR: &[&str] = &["--full", "--json", "--sim", "--todos", "--todos-projetos", "--all", "--confirmo", "--dry-run", "--sem-politica", "--incluir-referencias"];
-        while let Some(a) = it.next() {
-            if SEM_VALOR.contains(&a.as_str()) {
-                op.entry(a).or_default();
-            } else if a.starts_with("--") {
-                op.entry(a).or_default().push(it.next().unwrap_or_default());
-            } else {
-                pos.push(a);
-            }
-        }
-        Args { pos, op }
-    }
-    fn tem(&self, n: &str) -> bool {
-        self.op.contains_key(n)
-    }
-    fn val(&self, n: &str) -> Option<&str> {
-        self.op.get(n).and_then(|v| v.last()).map(String::as_str)
-    }
-    /// Opção repetível (`--tambem`, `--etiqueta`).
-    fn varios(&self, n: &str) -> Vec<String> {
-        self.op.get(n).cloned().unwrap_or_default()
-    }
-    fn p(&self, i: usize, nome: &str) -> Result<&str, String> {
-        self.pos.get(i).map(String::as_str).ok_or_else(|| format!("falta {nome}\n{AJUDA}"))
-    }
-}
+  spec status|relatorio|sistema|verificar|aprovar [projeto] [--vault V] [--spec NNN] [--ca CA01] [--sim] | spec afetados <arquivo>";
 
 fn s<T>(r: Result<T, impl std::fmt::Display>) -> Result<T, String> {
     r.map_err(|e| e.to_string())
-}
-
-fn json_bonito(v: &Value) -> String {
-    let mut buf = Vec::new();
-    let f = serde_json::ser::PrettyFormatter::with_indent(b" ");
-    serde::Serialize::serialize(v, &mut serde_json::Serializer::with_formatter(&mut buf, f)).unwrap();
-    String::from_utf8(buf).unwrap()
-}
-
-/// Texto de projeto restrito só sai quando se está na pasta dele (ou o dono pede `--sem-politica`).
-fn liberar(c: &rusqlite::Connection, projeto: &str, cwd: &std::path::Path, a: &Args) -> Result<(), String> {
-    if a.tem("--sem-politica") || s(busca::detectar_projeto(c, cwd))?.as_deref() == Some(projeto) {
-        return Ok(());
-    }
-    let restrito: bool = s(c.query_row("select exists(select 1 from notes where project=?1 and policy!='completo')", [projeto], |r| r.get(0)))?;
-    if restrito {
-        return Err(format!("`{projeto}` é um vault restrito: rode na pasta dele (ou, se for você, acrescente --sem-politica)"));
-    }
-    Ok(())
 }
 
 /// `search` e `recall`: sincroniza o índice, busca e registra o uso, como o `xmem.py`.
@@ -173,6 +120,13 @@ fn rodar() -> Result<(), String> {
             }
             return Ok(());
         }
+        "spec" => {
+            let codigo = cli_specs::rodar(&amb, &a, &cwd)?;
+            if codigo != 0 {
+                std::process::exit(codigo);
+            }
+            return Ok(());
+        }
         "session-end" => {
             sessao::fim_de_sessao(&amb, &onde);
             return Ok(());
@@ -238,14 +192,14 @@ fn rodar() -> Result<(), String> {
             let onde = a.val("--cwd").map(PathBuf::from);
             let projeto = a.pos.get(1).cloned().or(s(busca::detectar_projeto(&c, onde.as_deref().unwrap_or(&cwd)))?)
                 .ok_or("painel: não sei qual é o projeto (rode na pasta dele ou passe o nome)")?;
-            liberar(&c, &projeto, onde.as_deref().unwrap_or(&cwd), &a)?;
+            liberar(&c, &projeto, onde.as_deref().unwrap_or(&cwd), a.tem("--sem-politica"))?;
             let d = painel::dados(&amb, &c, &projeto, onde.as_deref())?;
             println!("{}", if a.tem("--json") { json_bonito(&d) } else { painel::texto(&d) });
         }
         "reconcile" => {
             let proj = a.p(1, "o projeto")?;
             let vault = quadro::vault_de(&c, proj).ok_or_else(|| format!("reconcile: projeto desconhecido: {proj}"))?;
-            liberar(&c, proj, &cwd, &a)?;
+            liberar(&c, proj, &cwd, a.tem("--sem-politica"))?;
             let todos = repos::ler(&vault);
             let validos: Vec<&repos::Repo> = todos.iter().filter(|r| r.valido).collect();
             let usar: Vec<&repos::Repo> = validos.iter().copied().filter(|r| r.papel == "ativo" || a.tem("--incluir-referencias")).collect();
@@ -253,97 +207,7 @@ fn rodar() -> Result<(), String> {
             let inex = conciliar::hashes_inexistentes(&c, proj, &validos)?;
             println!("{}", json_bonito(&json!({"propostas": props, "hashes_inexistentes": inex.iter().map(|(h, n)| json!({"hash": h, "nota": n})).collect::<Vec<_>>()})));
         }
-        "board" => {
-            let sub = a.p(1, "o subcomando do quadro")?;
-            let atual = a.val("--project-atual").map(String::from).unwrap_or_else(|| quadro::projeto_atual(&c, &cwd));
-            let atual = (!a.tem("--sem-politica")).then_some(atual.as_str());
-            match sub {
-                "show" | "ready" => {
-                    let cards = quadro::montar(&amb, &c, a.val("--project"), atual, false)?;
-                    if sub == "ready" {
-                        let sel = quadro::prontos(&cards);
-                        for k in &sel {
-                            println!("{}", quadro::formatar(k));
-                        }
-                        println!("\n{} cartão(ões) pronto(s) para começar (em A fazer e sem bloqueio aberto).", sel.len());
-                        return Ok(());
-                    }
-                    let quer: Option<Vec<&str>> = a.val("--status").map(|v| v.split(',').map(str::trim).collect());
-                    for (chave, rotulo) in quadro::COLUNAS {
-                        let grupo: Vec<_> = cards.iter().filter(|k| quadro::s(k, "status") == *chave)
-                            .filter(|_| quer.as_ref().map_or(a.tem("--todos") || !["feito", "descartado"].contains(chave), |q| q.contains(chave))).collect();
-                        if !grupo.is_empty() {
-                            println!("\n## {rotulo} ({})", grupo.len());
-                            grupo.iter().for_each(|k| println!("{}", quadro::formatar(k)));
-                        }
-                    }
-                }
-                "move" => {
-                    let (proj, id, col) = (a.p(2, "o projeto")?, a.p(3, "o id")?, a.p(4, "a coluna")?);
-                    if !quadro::COLUNAS.iter().any(|x| x.0 == col) {
-                        return Err(format!("coluna inválida: {col}"));
-                    }
-                    let cards = quadro::montar(&amb, &c, Some(proj), None, false)?;
-                    let k = quadro::achar_cartao(&cards, id)?;
-                    let m = quadro::mudanca(k, col, quadro::campos_ao_mover(k, col));
-                    let op = quadro::Opcoes { confirmo: a.tem("--confirmo"), simular: a.tem("--dry-run"), ..Default::default() };
-                    let g = quadro::aplicar(&amb, &c, proj, &[m], &op)?;
-                    println!("{}1 cartão(ões) -> {}", if op.simular { "[simulação] " } else { "" }, g.path.display());
-                    g.efeitos.iter().for_each(|e| println!("  {e}"));
-                }
-                "propose" => {
-                    let proj = a.p(2, "o projeto")?;
-                    liberar(&c, proj, &cwd, &a)?;
-                    let dias = a.val("--dias").and_then(|v| v.parse().ok()).unwrap_or(quadro::PROPOR_DIAS);
-                    let cand = quadro::propor(&amb, &c, proj, dias, quadro::PROPOR_MAX)?;
-                    let t = |v: &Value| v.as_str().unwrap_or("").to_string();
-                    if a.tem("--json") {
-                        let pergunta = if cand.is_empty() { "" } else { quadro::PERGUNTA };
-                        println!("{}", json!({"projeto": proj, "modo": quadro::modo(&c, proj), "candidatas": cand, "pergunta": pergunta}));
-                    } else if cand.is_empty() {
-                        println!("Nenhuma candidata nova para o quadro.");
-                    } else {
-                        for (i, x) in cand.iter().enumerate() {
-                            println!("{}. {}  ({})", i + 1, t(&x["titulo"]).chars().take(110).collect::<String>(), t(&x["origem"]));
-                        }
-                        println!("{} (só depois do sim: `board add`)", quadro::PERGUNTA);
-                    }
-                }
-                _ => return Err(format!("`board {sub}` ainda não foi portado; use `xmem.py board {sub}`")),
-            }
-        }
-        "spec" => {
-            let sub = a.p(1, "o subcomando de spec")?;
-            let vault = a.val("--vault").map(PathBuf::from).or_else(|| busca::detectar_projeto(&c, &cwd).ok().flatten().and_then(|p| quadro::vault_de(&c, &p)))
-                .ok_or("não achei o vault (passe --vault ou rode na pasta do projeto)")?;
-            match sub {
-                "status" => {
-                    let sit = specs::situacao(&amb, &vault, None);
-                    if a.tem("--json") {
-                        println!("{}", json_bonito(&Value::Array(sit)));
-                    } else {
-                        for x in sit {
-                            println!("{}", x["titulo"].as_str().unwrap_or(""));
-                            for cr in x["criterios"].as_array().into_iter().flatten() {
-                                println!("  {} {} — {}", cr["ca"].as_str().unwrap_or(""), cr["situacao"].as_str().unwrap_or(""), cr["criterio"].as_str().unwrap_or(""));
-                            }
-                        }
-                    }
-                }
-                "verificar" => {
-                    let alvo = a.val("--spec").ok_or("falta --spec")?;
-                    let spec = specs::achar(&vault, alvo).ok_or_else(|| format!("spec não encontrada: {alvo}"))?;
-                    let t = a.val("--timeout").and_then(|v| v.parse().ok()).unwrap_or(specs::TIMEOUT_PADRAO);
-                    let out = specs::verificar(&amb, &vault, &spec, a.val("--ca"), a.tem("--sim"), true, t, &mut |ca, l| eprintln!("{ca}| {l}"))?;
-                    println!("{}", json_bonito(&Value::Array(out)));
-                }
-                "aprovar" => {
-                    specs::aprovar(&amb, &vault, a.val("--comando").ok_or("falta --comando")?)?;
-                    println!("aprovado");
-                }
-                _ => return Err(format!("`spec {sub}` ainda não foi portado; use `xmem.py spec {sub}`")),
-            }
-        }
+        "board" => cli_quadro::rodar(&amb, &c, &a, &cwd)?,
         _ => return Err(format!("`{cmd}` ainda não foi portado; use `xmem.py {cmd}`\n{AJUDA}")),
     }
     Ok(())

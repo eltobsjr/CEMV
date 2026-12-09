@@ -1,10 +1,14 @@
 //! Semana, prazo e janelas do quadro (decisão 012). Porte de `scripts/semana.py`.
 //! Funções puras: `hoje` entra como parâmetro.
 
+use crate::quadro::{b, s, Cartao};
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
+use serde_json::{json, Value};
 
 pub const ALERTA_DIAS: i64 = 3;
 pub const BACKLOG: &str = "backlog";
+pub const JANELAS: &[(&str, &str)] = &[("atrasadas", "Atrasadas"), ("hoje", "Hoje"), ("esta-semana", "Esta semana"),
+    ("proxima-semana", "Próxima semana"), ("adiante", "Mais adiante"), ("sem-prazo", "Sem prazo")];
 
 pub fn parse_data(s: &str) -> Option<NaiveDate> {
     let t: String = s.chars().take(10).collect();
@@ -82,4 +86,86 @@ pub fn janela(prazo: &str, hoje: NaiveDate) -> &'static str {
     } else {
         "adiante"
     }
+}
+
+/// `esta`, `proxima`, `anterior`, `backlog`, `AAAA-Www` ou `Www` (ano de hoje).
+pub fn resolver_semana(txt: &str, hoje: NaiveDate) -> Result<String, String> {
+    let mut t = txt.trim().to_lowercase();
+    let atual = semana_iso(hoje);
+    match t.as_str() {
+        "esta" | "atual" => return Ok(atual),
+        "proxima" | "próxima" => return Ok(deslocar(&atual, 1).unwrap_or(atual)),
+        "anterior" => return Ok(deslocar(&atual, -1).unwrap_or(atual)),
+        BACKLOG => return Ok(t),
+        _ => {}
+    }
+    if let Some(n) = t.strip_prefix('w').filter(|n| (1..=2).contains(&n.len()) && n.bytes().all(|c| c.is_ascii_digit())) {
+        t = format!("{}-W{:02}", hoje.year(), n.parse::<u32>().unwrap_or(0));
+    }
+    let t = t.to_uppercase();
+    inicio(&t).ok_or_else(|| format!("semana inválida: '{t}' (use AAAA-Www, esta, proxima, anterior ou backlog)"))?;
+    Ok(t)
+}
+
+/// ISO, `hoje`, `amanha`, `+Nd` ou `fim-da-semana`.
+pub fn resolver_data(txt: &str, hoje: NaiveDate) -> Result<NaiveDate, String> {
+    let t = txt.trim().to_lowercase();
+    let mais = t.strip_prefix('+').and_then(|x| x.strip_suffix('d')).filter(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()));
+    let d = match t.as_str() {
+        "hoje" => Some(hoje),
+        "amanha" | "amanhã" => hoje.succ_opt(),
+        "fim-da-semana" => inicio(&semana_iso(hoje)).map(|i| i + Duration::days(6)),
+        _ => match mais {
+            Some(n) => n.parse().ok().and_then(Duration::try_days).and_then(|n| hoje.checked_add_signed(n)),
+            None => parse_data(&t).filter(|_| t.len() == 10),
+        },
+    };
+    d.ok_or_else(|| format!("data inválida: '{txt}' (use AAAA-MM-DD, hoje, amanha, +3d ou fim-da-semana)"))
+}
+
+fn semana_do_texto(t: &str) -> Option<String> {
+    parse_data(t).map(semana_iso)
+}
+
+fn fechado(k: &Cartao) -> bool {
+    ["feito", "descartado"].contains(&s(k, "status"))
+}
+
+/// A semana mais recente em que há registro (surgiu, planejado ou concluído).
+pub fn ultima_semana(cards: &[Cartao]) -> Option<String> {
+    cards.iter().filter(|k| !b(k, "fora_calendario")).flat_map(|k| {
+        let ef = Some(s(k, "semana_ef").to_string()).filter(|x| !x.is_empty());
+        let feito = (s(k, "status") == "feito").then(|| semana_do_texto(s(k, "feito_em"))).flatten();
+        [ef, feito]
+    }).flatten().max()
+}
+
+/// (abertas, feitas) da semana.
+pub fn da_semana<'a>(cards: &'a [Cartao], sem: &str) -> (Vec<&'a Cartao>, Vec<&'a Cartao>) {
+    let abertas = cards.iter().filter(|k| !fechado(k) && s(k, "semana_ef") == sem && s(k, "oculto").is_empty()).collect();
+    let feitas = cards.iter().filter(|k| s(k, "status") == "feito" && !b(k, "fora_calendario") && semana_do_texto(s(k, "feito_em")).as_deref() == Some(sem)).collect();
+    (abertas, feitas)
+}
+
+/// Quantos cartões abertos foram planejados (semana explícita) nesta semana.
+pub fn carga(cards: &[Cartao], sem: &str) -> usize {
+    cards.iter().filter(|k| b(k, "planejado") && s(k, "semana_ef") == sem && !fechado(k)).count()
+}
+
+/// Revisão semanal: abertos de semanas passadas. Propõe, nunca move. `mecanica` pode ser aplicada sem decidir nada.
+pub fn propostas_revisao(cards: &[Cartao], hoje: NaiveDate) -> Vec<Value> {
+    let atual = semana_iso(hoje);
+    cards.iter().filter(|k| !fechado(k) && s(k, "oculto").is_empty() && !b(k, "backlog") && !s(k, "semana_ef").is_empty() && s(k, "semana_ef") < atual.as_str()).map(|k| {
+        let d = parse_data(s(k, "prazo"));
+        let status = s(k, "status");
+        let (criterio, para, mecanica, texto) = match d {
+            Some(d) if d >= hoje => ("prazo-futuro", json!(semana_iso(d)), true, format!("o prazo ({d}) cai em {}", semana_iso(d))),
+            _ if status == "fazendo" || status == "revisao" => ("em-andamento", json!(atual), true, "está em andamento: segue na semana atual".into()),
+            _ if status == "bloqueado" => ("bloqueado", Value::Null, false, "bloqueado: fica onde está, com a flag".into()),
+            Some(d) => ("prazo-vencido", json!(atual), false, format!("prazo venceu em {d}: replanejar com novo prazo, ou descartar")),
+            None => ("sem-prazo", Value::Null, false, "sem prazo: escolha entre semana atual, backlog ou descartar".into()),
+        };
+        json!({"id": s(k, "id"), "projeto": s(k, "projeto"), "titulo": s(k, "titulo"), "de": s(k, "semana_ef"),
+               "criterio": criterio, "para": para, "mecanica": mecanica, "texto": texto})
+    }).collect()
 }

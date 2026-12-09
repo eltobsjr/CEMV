@@ -883,3 +883,71 @@ pub fn aviso_edicao(d: &Value) -> String {
     }
     txt.chars().take(560).collect()
 }
+
+/// Tabela Markdown dos critérios e da última prova (comentário de PR ou resumo de CI). Nunca roda comando.
+pub fn relatorio(a: &Ambiente, vault: &Path) -> String {
+    let mut out: Vec<String> = ["## Critérios das specs", "", "| Spec | CA | Critério | Situação | Última prova |", "|---|---|---|---|---|"].map(String::from).into();
+    let t = |v: &Value| v.as_str().unwrap_or("").to_string();
+    for s in situacao(a, vault, None) {
+        let num = s["numero"].as_u64().map_or_else(|| t(&s["rel"]), |n| format!("{n:03}"));
+        for cr in s["criterios"].as_array().into_iter().flatten() {
+            let p = &cr["prova"];
+            let prova = if p.as_object().is_some_and(|o| !o.is_empty()) {
+                let commit = Some(t(&p["commit"])).filter(|c| !c.is_empty()).map(|c| format!(" ({c})")).unwrap_or_default();
+                format!("{} em {}{commit}", t(&p["resultado"]), t(&p["data"]).chars().take(10).collect::<String>())
+            } else {
+                "—".into()
+            };
+            out.push(format!("| {num} | {} | {} | {} | {prova} |", t(&cr["ca"]), t(&cr["criterio"]).replace('|', "/"), t(&cr["situacao"])));
+        }
+    }
+    out.push(String::new());
+    out.push("Nenhum comando foi rodado para gerar este relatório (`xmem.py spec relatorio`).".into());
+    out.join("\n")
+}
+
+const SISTEMA_MAX_LINHAS: usize = 60;
+
+/// O que o sistema faz hoje, uma linha por critério concluído. Comportamento, nunca o comando nem o arquivo.
+pub fn rascunho_sistema(a: &Ambiente, vault: &Path) -> String {
+    let (mut corpo, mut n) = (Vec::<String>::new(), 0);
+    for s in situacao(a, vault, None) {
+        let itens: Vec<String> = s["criterios"].as_array().into_iter().flatten().filter_map(|c| {
+            let sufixo = match c["situacao"].as_str()? {
+                "provado" | "manual" => "",
+                "reconferir" => " (reconferir)",
+                "sem-prova" => " (sem prova)",
+                _ => return None,
+            };
+            Some(format!("- {}{sufixo}", c["criterio"].as_str().unwrap_or("")))
+        }).collect();
+        if itens.is_empty() {
+            continue;
+        }
+        if n + itens.len() > SISTEMA_MAX_LINHAS {
+            corpo.push(format!("\n(… mais specs; o limite é {SISTEMA_MAX_LINHAS} linhas: veja `xmem.py spec status`)"));
+            break;
+        }
+        n += itens.len();
+        corpo.push(String::new());
+        corpo.push(format!("## {}", s["titulo"].as_str().unwrap_or("")));
+        corpo.extend(itens);
+    }
+    if corpo.is_empty() {
+        corpo = vec![String::new(), "(nenhum critério concluído ainda)".into()];
+    }
+    let cab = format!("---\ntipo: sistema\natualizado: {}\nfonte: critérios concluídos das specs (xmem.py spec sistema)\n---\n\n# Sistema — o que ele faz hoje\n\nComportamento, não implementação. Cada linha vem de um critério concluído; a fonte é a spec. Reescrito ao fechar uma feature.", chrono::Local::now().date_naive());
+    format!("{cab}\n{}\n", corpo.join("\n"))
+}
+
+/// Grava o SISTEMA.md (papel `sistema` do manifesto), com cópia do anterior fora do vault.
+pub fn gravar_sistema(a: &Ambiente, vault: &Path, texto: &str) -> Result<PathBuf, String> {
+    let e = |x: std::io::Error| x.to_string();
+    let p = vault.join(crate::indice::papeis(vault).get("sistema").filter(|x| !x.is_empty()).map_or("SISTEMA.md", String::as_str));
+    let _t = disco::trava(&dados(a).join(".trava-specs")).map_err(e)?;
+    if p.is_file() {
+        disco::copia(&p, &dados(a).join("backups/specs").join(slug(vault)), "SISTEMA.md-", "", usize::MAX).map_err(e)?;
+    }
+    disco::gravar_atomico(&p, texto, disco::modo_de(&p, 0o600)).map_err(e)?;
+    Ok(p)
+}
