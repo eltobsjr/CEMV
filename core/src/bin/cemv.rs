@@ -2,7 +2,7 @@
 
 use cemv_core::args::Args;
 use cemv_core::cli::{json_bonito, liberar};
-use cemv_core::{cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
+use cemv_core::{detectar, modelos, preparar, cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -12,7 +12,9 @@ const AJUDA: &str = "cemv (porte em andamento)
   mapa [pasta]   (grafo entre projetos: só títulos e ligações)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
-  global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados
+  global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
+  detectar [pasta] [--json] | modelos listar|preencher|conferir
+  infer-manifest|gen-estado|add-frontmatter <vault> [--write] | build-index <vault> [--stdout]
   board show|summary|ready|proposals|semana|agenda|revisao [--project P] [--json]
   board move <projeto> <id> <coluna> | add <projeto> <título> | discard <projeto> [id...] | plan|prazo|verificar <projeto> <id>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
@@ -87,6 +89,19 @@ fn rodar() -> Result<(), String> {
             println!("xmem: ⚠ dois vaults na mesma pasta-mãe; {} entrou como projeto `{n}`.", v.display());
         }
         return Ok(());
+    }
+    // setup: só olham a pasta apontada; não sincronizam o índice
+    match cmd {
+        "detectar" => return detectar::rodar(&a, &cwd),
+        "modelos" => {
+            let codigo = modelos::rodar(&a, &cwd)?;
+            if codigo != 0 {
+                std::process::exit(codigo);
+            }
+            return Ok(());
+        }
+        x if preparar::COMANDOS.contains(&x) => return preparar::rodar(&a, &cwd),
+        _ => {}
     }
     // hooks e `proximo`: não sincronizam o índice, e os hooks nunca falham alto
     let onde = a.val("--cwd").map(PathBuf::from).unwrap_or_else(|| cwd.clone());

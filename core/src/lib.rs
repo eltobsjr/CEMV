@@ -23,3 +23,6 @@ pub mod grafo;
 pub mod cli_memoria;
 pub mod cli_reconcile;
 pub mod cli_auto;
+pub mod detectar;
+pub mod modelos;
+pub mod preparar;

@@ -190,10 +190,51 @@ fn migrar_dados(a: &Ambiente, sim: bool) -> R<()> {
     Ok(())
 }
 
+/// `cp -r` que segue links, como o `shutil.copytree`; o destino não pode existir.
+fn copiar_pasta(de: &Path, para: &Path) -> std::io::Result<()> {
+    std::fs::create_dir(para)?;
+    for x in std::fs::read_dir(de)? {
+        let x = x?;
+        let destino = para.join(x.file_name());
+        if x.path().is_dir() {
+            copiar_pasta(&x.path(), &destino)?;
+        } else {
+            std::fs::copy(x.path(), destino)?;
+        }
+    }
+    Ok(())
+}
+
+/// Vault sem manifesto: copia o vault inteiro para fora dele e só então grava o manifesto inferido.
+fn migrar(a: &Ambiente, vault: &Path, sim: bool) -> R<()> {
+    let vault: PathBuf = std::path::absolute(vault).map_err(e)?.components().collect();
+    if vault.join("_secondbrain.md").is_file() {
+        return Err("auto migrar: o vault já tem _secondbrain.md; nada a migrar.".into());
+    }
+    let nome = vault.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let pasta = a.dado("backups/migracao");
+    let destino = pasta.join(format!("{nome}-{}", Local::now().format("%Y%m%d-%H%M%S")));
+    if !sim {
+        println!("Plano: 1) copia completa de {} para {}; 2) inferir o manifesto (infer_manifest.py) e gravar só o _secondbrain.md. Nada é movido, renomeado ou apagado. Confirme com --sim.", vault.display(), destino.display());
+        return Ok(());
+    }
+    if destino.starts_with(&vault) {
+        return Err("auto migrar: a pasta de cópias fica dentro do vault".into());
+    }
+    crate::disco::criar_pasta(&pasta).map_err(e)?;
+    copiar_pasta(&vault, &destino).map_err(e)?;
+    let manifesto = crate::preparar::gravar_manifesto(&vault).map_err(|x| format!("auto migrar: a inferência falhou (a cópia ficou em {}): {x}", destino.display()))?;
+    println!("cópia: {}\nmanifesto gravado: {}", destino.display(), manifesto.display());
+    Ok(())
+}
+
 pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
     let sub = a.p(1, "o subcomando de auto")?;
     if sub == "migrar-dados" {
         return migrar_dados(amb, a.tem("--sim"));
+    }
+    if sub == "migrar" {
+        return migrar(amb, &cwd.join(a.p(2, "a pasta do vault")?), a.tem("--sim"));
     }
     if !["rascunho-devtrack", "rascunho-estado", "avisos", "semanal"].contains(&sub) {
         return Err(format!("subcomando de auto desconhecido: {sub}"));

@@ -32,7 +32,8 @@ fn normalizar(p: &Path) -> PathBuf {
     out
 }
 
-fn detectar(proj: &Path, vault: &Path) -> Vec<Repo> {
+/// Repositórios git até 2 níveis abaixo da pasta do projeto, fora do vault.
+pub fn detectar(proj: &Path, vault: &Path) -> Vec<Repo> {
     fn desce(d: &Path, proj: &Path, vault: &Path, nivel: usize, out: &mut Vec<Repo>) {
         if d == vault {
             return;
