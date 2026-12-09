@@ -1,6 +1,6 @@
 //! O comando `cemv`. Por enquanto só os comandos já portados; os demais ainda são do `xmem.py`.
 
-use cemv_core::{busca, checagem, conciliar, indice, mapa, painel, quadro, repos, sessao, specs};
+use cemv_core::{busca, checagem, conciliar, consultas, indice, mapa, painel, quadro, repos, sessao, specs};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use std::io::Read;
@@ -12,6 +12,7 @@ const AJUDA: &str = "cemv (porte em andamento)
   painel [projeto] [--json] | reconcile <projeto> [--json]
   board show [--project P] [--status a,b] | board ready | board move <projeto> <id> <coluna>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
+  digest <tema> [--project P] | related <nota> | insights [--period 30d] [--json] | absorb-check <texto> [--project P]
   check <vault> [--json] | check --nota <arquivo.md>
   board propose <projeto> [--dias N] [--json]
   spec status [--vault V] [--json] | spec verificar --spec NNN [--vault V] [--ca CA01] [--sim] | spec aprovar --vault V --comando C";
@@ -132,6 +133,34 @@ fn rodar() -> Result<(), String> {
             return Ok(());
         }
         _ => {}
+    }
+    // como o `xmem.py`, estes sincronizam o índice antes de consultar
+    if ["digest", "related", "insights", "absorb-check"].contains(&cmd) {
+        let (c, _) = s(indice::indexar(&amb, false))?;
+        let atual = s(busca::detectar_projeto(&c, &cwd))?;
+        let quem = consultas::Quem { atual: atual.as_deref(), sem_politica: a.tem("--sem-politica") };
+        let saida = match cmd {
+            "digest" => {
+                let k = a.val("--k").and_then(|v| v.parse().ok()).unwrap_or(8);
+                let saltos = a.val("--hops").and_then(|v| v.parse().ok()).unwrap_or(1);
+                consultas::digest(&amb, &c, a.p(1, "o tema")?, a.val("--project"), k, saltos, quem)?
+            }
+            "related" => consultas::relacionadas(&c, a.p(1, "a nota")?)?,
+            "insights" => {
+                let parado = a.val("--stale").and_then(|v| v.parse().ok()).unwrap_or(sessao::PARADO_DIAS);
+                let d = consultas::insights(&amb, &c, a.val("--period").unwrap_or("30d"), parado, quem)?;
+                if a.tem("--json") { json_bonito(&d) } else { consultas::insights_texto(&d) }
+            }
+            _ => {
+                let texto = match a.val("--file") {
+                    Some(f) => s(std::fs::read_to_string(f))?,
+                    None => a.pos.get(1).cloned().unwrap_or_default(),
+                };
+                consultas::absorver(&c, &texto, a.val("--project"), quem)?
+            }
+        };
+        println!("{saida}");
+        return Ok(());
     }
     let c = s(indice::conectar(&amb))?;
     match cmd {

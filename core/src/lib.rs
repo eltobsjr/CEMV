@@ -14,3 +14,4 @@ pub mod conciliar;
 pub mod mapa;
 pub mod sessao;
 pub mod checagem;
+pub mod consultas;
