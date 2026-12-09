@@ -77,6 +77,12 @@ O Claude explora o repositório, faz perguntas e gera a estrutura. Em vaults que
 
 > Se `/cemv-context` não aparecer numa sessão nova, o plugin não carregou: reinicie o Claude Code.
 
+<details>
+<summary><b>O ícone do menu de aplicativos não abre o app</b></summary>
+
+Depois de trocar o atalho (por exemplo, ao sair da interface antiga em Python), o menu do GNOME pode continuar com o **atalho velho em memória** e chamar um comando que não existe mais; como o atalho não mostra erro, o clique parece não fazer nada. Para ver o que ele tenta rodar: `journalctl --user --since "-10min" | grep -i cemv`. O instalador já atualiza os caches de ícones e de atalhos; se o menu ainda estiver velho, **saia e entre na sessão**. Enquanto isso, `cemv` no terminal abre o app. Sem Rust nem binário instalado, o atalho não existe: rode o passo 2 do início rápido.
+</details>
+
 ### Rotina sugerida
 
 | Momento | Comando |

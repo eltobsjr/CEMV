@@ -26,6 +26,12 @@ Situação em 2026-12-09, branch `rust` (com push em `origin/rust`). A `main` n�
 5. Quem instala o plugin passa a precisar do Rust para compilar o binário: não há binário publicado nem CI de release do `cemv` (o `.github/` e o `packaging/` de `app/` são do upstream e não se aplicam).
 6. Identificador do app e arquivos de configuração ainda são os do upstream (`dev.koto.opensidian`, `~/.opensidian.json`); trocar exige migração.
 
+## Armadilhas já encontradas
+- **Atalho do GNOME em cache.** Trocar o `Exec` do `.desktop` não basta: o shell pode seguir com o antigo até a sessão reiniciar. O sintoma é o clique no ícone não abrir nada; o `journalctl --user` mostra o comando velho falhando. Contorno usado em 2026-12-09: redirecionador temporário em `~/.local/share/cemv/bin/gui/cemv_gui.py` (apagar depois de reiniciar a sessão).
+- **`--help` e opção desconhecida:** o leitor de argumentos ignora opção desconhecida; `--help` é tratado à parte em `core/src/cli_main.rs`, mas `guard` recebe os argumentos crus.
+- **Testes do app:** uma falha de compilação aparece como saída vazia se o `grep` filtrar só `test result`; confira o `error[` também.
+- **Seletor de vaults:** o app guarda os recentes em `~/.opensidian.json` (chave `list`); o limite era 8 e agora é 40 (`cfgstore::RECENT_MAX`).
+
 ## Diferenças de propósito em relação ao Python
 - Privacidade mais fechada: `--project` e `--project-atual` não liberam conteúdo restrito.
 - `spec aprovar` exige `--spec` e `--sim`; `board add` recusa coluna inválida.
