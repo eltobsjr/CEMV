@@ -4270,7 +4270,7 @@ function utLite() {
   // header shows ("Graph view", "Graph of note") — stock 1.13.7 titles the window with it; there is no tb.title
   const nm = tb ? (!tb.kind ? String(tb.name || "").split("/").pop().replace(/\.md$/i, "") : String(tb.name || "").split("/").pop()) : "";
   const vn = String(vaultPath || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
-  const t = (nm ? nm + " - " : "") + (vn ? vn + " - " : "") + "Opensidian";
+  const t = (nm ? nm + " - " : "") + (vn ? vn + " - " : "") + "CEMV";
   if (t !== utPlain) { utPlain = t; document.title = t; pushTitle(t); }
   wsTouch();
 }
@@ -4819,7 +4819,7 @@ function utBuild() {             // pane/focus census in the window title (headl
       "/" + vpxBg(document.getElementById("wframe")) + "/" + vpxBg(document.querySelector("#bar button")) +
       "/" + vpxBg(document.getElementById("mbox")) + "]"
     : "";
-  let t = "Opensidian [panes:" + ps.length + " focused:" + nf +
+  let t = "CEMV [panes:" + ps.length + " focused:" + nf +
             "@" + (ps.indexOf(fg() && fg().pane) + 1) + "] [fx:" + fx + "]" +
             " [tabs:" + groups().map(g => g.tabs.length || (emptyLeaf(g) ? 1 : 0)).join(",") + "]" + noteTok + themeTok + thmTok + thmpxTok + snipTok + vthemeTok + creloadTok + vbridgeTok + vtgTok + bseedTok + vpxTok + navTok + navgTok + lg + md + gg + gpx + modal +
             " [side:l" + (sideOpen ? 1 : 0) + "r" + (rightOpen ? 1 : 0) +
@@ -14338,7 +14338,7 @@ function sgearTok() {
     // the BOOT picker's window stays untitled by the census (no 'panes:', see
     // loadRecent) — so the reason is published as "opensidian [vault:-]
     // [vargerr:...]" only, never the pane census
-    $("p-err").textContent = bootNote; const pt = CENSUS_ON ? "Opensidian" + vargTok() : "Opensidian"; /* census-gate */ document.title = pt; pushTitle(pt); } }
+    $("p-err").textContent = bootNote; const pt = CENSUS_ON ? "CEMV" + vargTok() : "CEMV"; /* census-gate */ document.title = pt; pushTitle(pt); } }
   // R30 / T2: the table AND the nav DOM are warmed off the open path — the nav is
   // 19 entries that never change, so building it at boot into the hidden modal
   // takes the only unavoidable DOM work out of the open keystroke. The pane stays
@@ -16567,7 +16567,7 @@ function psgTok() {
 }
 function psgPublish() {
   if (!CENSUS_ON || !psgProbe || vaultPath || $("picker").hidden) return;   // census-gate: a census title, never without OPENSIDIAN_CENSUS=1
-  const t = "Opensidian" + vargTok() + psgTok() + sbarTok();   // noscroll: the boot picker's root/element scrollbars too (the pane census never runs here)
+  const t = "CEMV" + vargTok() + psgTok() + sbarTok();   // noscroll: the boot picker's root/element scrollbars too (the pane census never runs here)
   if (t === psgLast) return;
   psgLast = t; document.title = t; pushTitle(t);
 }

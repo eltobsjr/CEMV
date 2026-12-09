@@ -8,3 +8,7 @@ O restante do repositório continua sob a licença MIT da raiz.
 
 Para trazer atualizações, compare o commit acima com o mais novo do projeto original.
 Código do CEMV dentro de `app/` deve ficar em arquivos próprios, para facilitar essa comparação.
+
+## Modificações do CEMV
+
+- 2026-12-08: nome visível (título da janela e da tela inicial) e ícone trocados para os do CEMV (`src-tauri/tauri.conf.json`, `ui/index.html`, `src-tauri/icons/icon.png`, `ui/logo.svg`, títulos em `ui/main.js`).
