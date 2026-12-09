@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Telas do CEMV no app: só leitura, sobre o motor `cemv-core`.
 
-use cemv_core::{indice, mapa, painel, quadro, specs};
+use cemv_core::{indice, mapa, painel, quadro, quadro_ui, specs};
 use serde_json::{json, Value};
 
 /// Atualiza o índice e lista os projetos.
@@ -48,4 +48,27 @@ pub fn cemv_mapa() -> Result<String, String> {
         std::fs::write(grafo, json!({"colorGroups": grupos}).to_string()).map_err(|e| e.to_string())?;
     }
     Ok(destino.to_string_lossy().into_owned())
+}
+
+/// Cartões e calendário do Quadro. `projeto` vazio = todos os projetos.
+#[tauri::command(async)]
+pub fn cemv_quadro(projeto: String) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let (c, _) = indice::indexar(&a, false).map_err(|e| e.to_string())?;
+    quadro_ui::dados_agora(&a, &c, Some(projeto.as_str()).filter(|p| !p.is_empty()))
+}
+
+/// Uma ação do Quadro (mover, planejar, prazo, criar, descartar em lote). Quem grava é o motor, com as mesmas travas do `cemv board`.
+#[tauri::command(async)]
+pub fn cemv_quadro_acao(msg: Value, confirmo: bool) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let c = indice::conectar(&a).map_err(|e| e.to_string())?;
+    quadro_ui::acao_agora(&a, &c, &msg, confirmo)
+}
+
+/// Pasta do vault de um projeto, para abrir a nota de um cartão.
+#[tauri::command(async)]
+pub fn cemv_vault(projeto: String) -> Result<String, String> {
+    let c = indice::conectar(&indice::Ambiente::do_sistema()).map_err(|e| e.to_string())?;
+    quadro::vault_de(&c, &projeto).map(|v| v.to_string_lossy().into_owned()).ok_or_else(|| "projeto desconhecido".into())
 }

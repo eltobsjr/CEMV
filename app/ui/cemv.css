@@ -1,10 +1,39 @@
+/* CEMV: telas do plugin dentro do app. As cores vêm do tema do app; os valores depois da vírgula são o Catppuccin Macchiato. */
 #cemv-botao { position: fixed; right: 12px; bottom: 34px; z-index: 2000; }
-#cemv-tela { position: fixed; inset: 40px 24px 24px; z-index: 2001; display: flex; flex-direction: column; background: var(--background-primary, #24273a); color: var(--text-normal, #cad3f5); border: 1px solid var(--background-modifier-border, #494d64); border-radius: 8px; }
+#cemv-tela {
+  --bg: var(--background-primary, #24273a); --fg: var(--text-normal, #cad3f5); --panel: var(--background-secondary, #1e2030);
+  --bd: var(--background-modifier-border, #494d64); --mut: var(--text-muted, #a5adcb); --ac: var(--interactive-accent, #8aadf4);
+  --on-ac: #181926; --chip: var(--background-modifier-hover, #363a4f); --chip-fg: var(--text-muted, #a5adcb);
+  --warn: var(--text-warning, #eed49f); --warn-s: #c4500a; --err: var(--text-error, #ed8796); --ok: #a6da95; --ok-s: #2b7a1c; --kind: #c6a0f6;
+  position: fixed; inset: 40px 24px 24px; z-index: 2001; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
+  border: 1px solid var(--bd); border-radius: 8px; font: 14px/1.45 Inter, Cantarell, system-ui, sans-serif; overflow: hidden;
+}
 #cemv-tela[hidden] { display: none; }
-.cemv-barra { display: flex; gap: 8px; padding: 8px; }
-.cemv-barra button.ativa { text-decoration: underline; }
-.cemv-corpo { flex: 1; overflow: auto; padding: 12px; user-select: text; }
-.cemv-corpo pre { white-space: pre-wrap; }
-.cemv-quadro { display: flex; gap: 12px; align-items: flex-start; }
-.cemv-coluna { min-width: 220px; flex: 1; }
-.cemv-cartao { border: 1px solid var(--background-modifier-border, #494d64); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+#cemv-tela * { box-sizing: border-box; }
+#cemv-tela button, #cemv-tela select, #cemv-tela input { font: inherit; color: inherit; }
+.cemv-barra { display: flex; gap: 8px; padding: 8px 12px; align-items: center; border-bottom: 1px solid var(--bd); flex-wrap: wrap; }
+.cemv-barra .esp { flex: 1; }
+.cemv-barra button.ativa { background: var(--chip); font-weight: 600; }
+.cemv-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; user-select: text; position: relative; }
+.cemv-corpo > .cemv-aba { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 12px 16px; }
+.cemv-corpo pre { white-space: pre-wrap; margin: 0; }
+.cemv-msg { color: var(--mut); padding: 24px; }
+.cemv-btn, #cemv-tela button { height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: var(--chip); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+#cemv-tela button:hover { filter: brightness(1.1); }
+#cemv-tela button.pri { background: var(--ac); color: var(--on-ac); }
+#cemv-tela button:disabled { opacity: .5; cursor: default; }
+#cemv-tela select, #cemv-tela input { height: 32px; border-radius: 8px; border: 1px solid var(--bd); background: var(--panel); padding: 0 10px; }
+#cemv-tela button:focus-visible, #cemv-tela select:focus-visible, #cemv-tela input:focus-visible, #cemv-tela [tabindex]:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+#cemv-aviso { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--bd); border-radius: 10px; padding: 8px 14px; font-size: 13px; z-index: 9; max-width: min(560px, 90%); display: none; cursor: pointer; }
+#cemv-aviso.erro { border-color: var(--err); }
+#cemv-aviso.erro::after { content: "  ×  (Esc ou clique para fechar)"; color: var(--mut); }
+#cemv-modal { position: absolute; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: none; align-items: center; justify-content: center; }
+#cemv-modal .caixa { background: var(--panel); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+#cemv-modal .acoes { display: flex; gap: 10px; justify-content: flex-end; }
+.cemv-chip { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--chip); color: var(--chip-fg); font-size: 13px; font-weight: 500; }
+.cemv-chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.cemv-cartao { border: 1px solid var(--bd); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.cemv-mut { color: var(--mut); }
+.cemv-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cemv-tabela th { text-align: left; font-size: 12px; font-weight: 600; color: var(--mut); padding: 8px 10px; border-bottom: 1px solid var(--bd); }
+.cemv-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--bd); vertical-align: top; }

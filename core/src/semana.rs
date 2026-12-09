@@ -131,13 +131,37 @@ fn fechado(k: &Cartao) -> bool {
     ["feito", "descartado"].contains(&s(k, "status"))
 }
 
-/// A semana mais recente em que há registro (surgiu, planejado ou concluído).
-pub fn ultima_semana(cards: &[Cartao]) -> Option<String> {
+/// Semanas em que há registro: cartão que surgiu, foi planejado ou foi concluído nelas.
+pub fn com_registro(cards: &[Cartao]) -> std::collections::BTreeSet<String> {
     cards.iter().filter(|k| !b(k, "fora_calendario")).flat_map(|k| {
         let ef = Some(s(k, "semana_ef").to_string()).filter(|x| !x.is_empty());
         let feito = (s(k, "status") == "feito").then(|| semana_do_texto(s(k, "feito_em"))).flatten();
         [ef, feito]
-    }).flatten().max()
+    }).flatten().collect()
+}
+
+/// A semana mais recente em que há registro (surgiu, planejado ou concluído).
+pub fn ultima_semana(cards: &[Cartao]) -> Option<String> {
+    com_registro(cards).into_iter().next_back()
+}
+
+/// Todas as semanas, da mais antiga com registro até a próxima de hoje (ou do último registro), contíguas e em ordem.
+pub fn semanas_do_calendario(cards: &[Cartao], hoje: NaiveDate, limite: usize) -> Vec<String> {
+    let atual = semana_iso(hoje);
+    let mut regs = com_registro(cards);
+    regs.extend(deslocar(&atual, 1));
+    regs.insert(atual);
+    let (Some(ini), Some(mut s)) = (regs.iter().next().cloned(), regs.iter().next_back().cloned()) else { return vec![] };
+    let mut out = Vec::new();
+    while s >= ini && out.len() < limite {
+        out.push(s.clone());
+        match deslocar(&s, -1) {
+            Some(x) => s = x,
+            None => break,
+        }
+    }
+    out.reverse();
+    out
 }
 
 /// (abertas, feitas) da semana.
