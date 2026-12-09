@@ -53,20 +53,52 @@ def rs(*a):
 
 py("index"); rs("index")
 falhas = 0
+
+
+def arred(v):
+    """As pontuações podem diferir no último dígito do float."""
+    if isinstance(v, float):
+        return round(v, 9)
+    if isinstance(v, dict):
+        return {k: arred(x) for k, x in v.items()}
+    return [arred(x) for x in v] if isinstance(v, list) else v
+
+
 CASOS = [("search", "login webhook"), ("search", "contrato parceiro", "--project", "proj_b"), ("recall", "cache deploy"), ("search", "zzz"),
+         ("search", "login", "--tambem", "webhook fila", "--tambem", "cache"), ("search", "login webhook", "--full"), ("search", "login", "--json"),
+         ("recall", "estoque banco", "--todos-projetos"),
          ("painel",), ("painel", "proj_b"), ("painel", "--json"), ("board", "show"), ("board", "show", "--project", "proj_a", "--status", "a-fazer"),
          ("board", "ready")]
 for caso in CASOS:
     a, b = py(*caso), rs(*caso)
     x, y = a.stdout, b.stdout
     if "--json" in caso:
-        x, y = json.loads(x), json.loads(y or "null")
+        x, y = arred(json.loads(x)), arred(json.loads(y or "null"))
     ok = x == y
     falhas += not ok
     print(f"{' '.join(caso)}: {'igual' if ok else 'DIFERENTE'}")
     if not ok:
         import difflib
         print("\n".join(list(difflib.unified_diff(str(a.stdout).splitlines(), (b.stdout or b.stderr).splitlines(), lineterm=""))[:14]))
+# a busca sincroniza o índice e registra o uso
+w("dev/proj_a/proj_aSecondBrain/devtrack/%s - Novo.md" % HOJE, "# Novo\n\nzebrasingular\n")
+env.pop("CEMV_SEM_USO")
+regs = []
+for nome, f in (("py", py), ("rs", rs)):
+    env["CEMV_USO"] = f"{home}/{nome}.jsonl"
+    achou = "Novo" in f("search", "zebrasingular").stdout
+    f("recall", "nadaquexista")
+    linhas = [json.loads(l) for l in open(env["CEMV_USO"])]
+    for l in linhas:
+        l.pop("t")
+        l["topo"] = round(l.get("topo", 0), 3)
+    regs.append((achou, linhas))
+env["CEMV_SEM_USO"] = "1"
+ok = regs[0] == regs[1] and regs[0][0]
+falhas += not ok
+print(f"sincroniza e registra uso: {'igual' if ok else 'DIFERENTE'}")
+if not ok:
+    print(regs)
 a, b = json.loads(py("reconcile", "proj_a", "--json").stdout), json.loads(rs("reconcile", "proj_a", "--json").stdout or "{}")
 for k in ("propostas", "hashes_inexistentes"):
     ok = a[k] == b.get(k)

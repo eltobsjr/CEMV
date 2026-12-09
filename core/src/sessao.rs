@@ -134,6 +134,11 @@ pub fn proximo(a: &Ambiente, papel: &str, vault: Option<&Path>, cwd: &Path) -> R
 
 /// Log local de uso: nunca grava consulta nem texto de nota. `CEMV_SEM_USO=1` desliga.
 pub fn registrar_uso(a: &Ambiente, cmd: &str, projeto: &str, ids: &[Value]) {
+    registrar_uso_topo(a, cmd, projeto, ids, None);
+}
+
+/// Como `registrar_uso`, com a pontuação do primeiro resultado (`search` e `recall`).
+pub fn registrar_uso_topo(a: &Ambiente, cmd: &str, projeto: &str, ids: &[Value], topo: Option<f64>) {
     if env("SEM_USO").is_some() {
         return;
     }
@@ -142,6 +147,8 @@ pub fn registrar_uso(a: &Ambiente, cmd: &str, projeto: &str, ids: &[Value]) {
                          "n": ids.len(), "ids": ids.iter().take(20).collect::<Vec<_>>()});
     if ids.is_empty() {
         reg["zero"] = json!(true);
+    } else if let Some(t) = topo {
+        reg["topo"] = json!((t * 1e4).round() / 1e4);
     }
     if let Some(pai) = p.parent() {
         let _ = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(pai);

@@ -19,19 +19,19 @@ const AJUDA: &str = "cemv (porte em andamento)
 
 struct Args {
     pos: Vec<String>,
-    op: IndexMap<String, String>,
+    op: IndexMap<String, Vec<String>>,
 }
 
 impl Args {
     fn novo(v: impl Iterator<Item = String>) -> Self {
-        let (mut pos, mut op) = (Vec::new(), IndexMap::new());
+        let (mut pos, mut op) = (Vec::new(), IndexMap::<String, Vec<String>>::new());
         let mut it = v.peekable();
         const SEM_VALOR: &[&str] = &["--full", "--json", "--sim", "--todos", "--todos-projetos", "--all", "--confirmo", "--dry-run", "--sem-politica", "--incluir-referencias"];
         while let Some(a) = it.next() {
             if SEM_VALOR.contains(&a.as_str()) {
-                op.insert(a, String::new());
+                op.entry(a).or_default();
             } else if a.starts_with("--") {
-                op.insert(a, it.next().unwrap_or_default());
+                op.entry(a).or_default().push(it.next().unwrap_or_default());
             } else {
                 pos.push(a);
             }
@@ -42,7 +42,11 @@ impl Args {
         self.op.contains_key(n)
     }
     fn val(&self, n: &str) -> Option<&str> {
-        self.op.get(n).map(String::as_str)
+        self.op.get(n).and_then(|v| v.last()).map(String::as_str)
+    }
+    /// Opção repetível (`--tambem`, `--etiqueta`).
+    fn varios(&self, n: &str) -> Vec<String> {
+        self.op.get(n).cloned().unwrap_or_default()
     }
     fn p(&self, i: usize, nome: &str) -> Result<&str, String> {
         self.pos.get(i).map(String::as_str).ok_or_else(|| format!("falta {nome}\n{AJUDA}"))
@@ -68,6 +72,52 @@ fn liberar(c: &rusqlite::Connection, projeto: &str, cwd: &std::path::Path, a: &A
     let restrito: bool = s(c.query_row("select exists(select 1 from notes where project=?1 and policy!='completo')", [projeto], |r| r.get(0)))?;
     if restrito {
         return Err(format!("`{projeto}` é um vault restrito: rode na pasta dele (ou, se for você, acrescente --sem-politica)"));
+    }
+    Ok(())
+}
+
+/// `search` e `recall`: sincroniza o índice, busca e registra o uso, como o `xmem.py`.
+/// Quem vê o corpo de vault restrito é decidido só pela pasta atual; `--project-atual` só muda o que o `recall` exclui.
+fn buscar(amb: &indice::Ambiente, a: &Args, cwd: &Path, recall: bool) -> Result<(), String> {
+    let consulta = a.p(1, "a consulta")?;
+    let (c, _) = s(indice::indexar(amb, false))?;
+    let dentro = s(busca::detectar_projeto(&c, cwd))?;
+    let atual = a.val("--project-atual").map(String::from).or_else(|| dentro.clone());
+    let sem = a.tem("--sem-politica");
+    let f = busca::Filtro {
+        projeto: if recall { None } else { a.val("--project").map(String::from) },
+        menos_projeto: if recall && !a.tem("--todos-projetos") { atual.clone() } else { a.val("--exclude-project").map(String::from) },
+        tipo: a.val("--tipo").map(String::from),
+        desde: a.val("--since").map(busca::desde),
+        com_inativas: a.tem("--all"),
+        kinds: a.val("--kind").map(|k| k.split(',').map(String::from).collect()),
+        ..Default::default()
+    };
+    let k = a.val("--limit").and_then(|v| v.parse().ok()).unwrap_or(if recall { 6 } else { 8 });
+    let extras = a.varios("--tambem");
+    let consultas: Vec<String> = std::iter::once(consulta.to_string()).chain(extras.iter().cloned()).collect();
+    let hits = s(busca::hibrida_multi(&c, &consultas, k, &f))?;
+    let ids: Vec<Value> = hits.iter().map(|h| json!(h.row.id)).collect();
+    sessao::registrar_uso_topo(amb, if recall { "recall" } else { "search" }, atual.as_deref().unwrap_or(""), &ids, hits.first().map(|h| h.score));
+    if a.tem("--json") {
+        let v: Vec<Value> = hits.iter().map(|h| json!({"ref": busca::referencia(&h.row), "title": h.row.title, "score": h.score, "project": h.row.project,
+            "tipo": h.row.tipo, "data": h.row.data, "path": h.row.path, "restrito": busca::visivel(&h.row, dentro.as_deref(), sem) != "completo"})).collect();
+        println!("{}", json_bonito(&Value::Array(v)));
+        return Ok(());
+    }
+    if hits.is_empty() {
+        println!("{}", if a.tem("--all") { "(nenhum resultado)" } else { "(nenhum resultado ativo; use --all para incluir notas substituídas)" });
+        return Ok(());
+    }
+    let titulo = if recall { "Resultados em outros projetos" } else { "Resultados" };
+    let mais = if extras.is_empty() { String::new() } else { format!(" (+ {} reformulação(ões), fundidas por RRF)", extras.len()) };
+    println!("## {titulo} para: {consulta}{mais}  (projeto atual: {})\n", atual.as_deref().unwrap_or("nenhum"));
+    for (i, h) in hits.iter().enumerate() {
+        println!("{}", busca::formatar(h, h.consulta.as_deref().unwrap_or(consulta), dentro.as_deref(), sem, a.tem("--full"), i + 1));
+    }
+    println!("\nAbra a nota completa com Read no caminho: `xmem.py search ... --json` mostra o `path`.");
+    if recall {
+        println!("Antes de aplicar: confirme que o contexto é o mesmo (stack, versão, restrição) e NÃO copie trechos de 🔒 para arquivos versionados ou públicos.");
     }
     Ok(())
 }
@@ -146,6 +196,9 @@ fn rodar() -> Result<(), String> {
         }
         _ => {}
     }
+    if cmd == "search" || cmd == "recall" {
+        return buscar(&amb, &a, &cwd, cmd == "recall");
+    }
     // como o `xmem.py`, estes sincronizam o índice antes de consultar
     if ["digest", "related", "insights", "absorb-check"].contains(&cmd) {
         let (c, _) = s(indice::indexar(&amb, false))?;
@@ -176,36 +229,6 @@ fn rodar() -> Result<(), String> {
     }
     let c = s(indice::conectar(&amb))?;
     match cmd {
-        "search" | "recall" => {
-            let recall = cmd == "recall";
-            let consulta = a.p(1, "a consulta")?;
-            let atual = a.val("--project-atual").map(String::from).or(s(busca::detectar_projeto(&c, &cwd))?);
-            let f = busca::Filtro {
-                projeto: if recall { None } else { a.val("--project").map(String::from) },
-                menos_projeto: if recall && !a.tem("--todos-projetos") { atual.clone() } else { a.val("--exclude-project").map(String::from) },
-                tipo: a.val("--tipo").map(String::from),
-                desde: a.val("--since").map(busca::desde),
-                com_inativas: a.tem("--all"),
-                kinds: a.val("--kind").map(|k| k.split(',').map(String::from).collect()),
-                ..Default::default()
-            };
-            let k = a.val("--limit").and_then(|v| v.parse().ok()).unwrap_or(8);
-            let hits = s(busca::hibrida(&c, consulta, k, &f))?;
-            let sem = a.tem("--sem-politica");
-            if hits.is_empty() {
-                println!("{}", if a.tem("--all") { "(nenhum resultado)" } else { "(nenhum resultado ativo; use --all para incluir notas substituídas)" });
-                return Ok(());
-            }
-            let titulo = if recall { "Resultados em outros projetos" } else { "Resultados" };
-            println!("## {titulo} para: {consulta}  (projeto atual: {})\n", atual.as_deref().unwrap_or("nenhum"));
-            for (i, h) in hits.iter().enumerate() {
-                println!("{}", busca::formatar(h, consulta, atual.as_deref(), sem, false, i + 1));
-            }
-            println!("\nAbra a nota completa com Read no caminho: `xmem.py search ... --json` mostra o `path`.");
-            if recall {
-                println!("Antes de aplicar: confirme que o contexto é o mesmo (stack, versão, restrição) e NÃO copie trechos de 🔒 para arquivos versionados ou públicos.");
-            }
-        }
         "mapa" => {
             let destino = a.pos.get(1).map(PathBuf::from).unwrap_or_else(|| amb.dado("mapa"));
             let r = mapa::exportar(&c, &destino)?;
