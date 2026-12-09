@@ -13,3 +13,4 @@ pub mod painel;
 pub mod conciliar;
 pub mod mapa;
 pub mod sessao;
+pub mod checagem;

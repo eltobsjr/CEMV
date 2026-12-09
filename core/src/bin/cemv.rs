@@ -1,6 +1,6 @@
 //! O comando `cemv`. Por enquanto só os comandos já portados; os demais ainda são do `xmem.py`.
 
-use cemv_core::{busca, conciliar, indice, mapa, painel, quadro, repos, sessao, specs};
+use cemv_core::{busca, checagem, conciliar, indice, mapa, painel, quadro, repos, sessao, specs};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use std::io::Read;
@@ -12,6 +12,7 @@ const AJUDA: &str = "cemv (porte em andamento)
   painel [projeto] [--json] | reconcile <projeto> [--json]
   board show [--project P] [--status a,b] | board ready | board move <projeto> <id> <coluna>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
+  check <vault> [--json] | check --nota <arquivo.md>
   board propose <projeto> [--dias N] [--json]
   spec status [--vault V] [--json] | spec verificar --spec NNN [--vault V] [--ca CA01] [--sim] | spec aprovar --vault V --comando C";
 
@@ -78,6 +79,28 @@ fn rodar() -> Result<(), String> {
     // hooks e `proximo`: não sincronizam o índice, e os hooks nunca falham alto
     let onde = a.val("--cwd").map(PathBuf::from).unwrap_or_else(|| cwd.clone());
     match cmd {
+        "check" => {
+            if let Some(nota) = a.val("--nota") {
+                let (erros, avisos) = checagem::validar_nota(Path::new(nota));
+                erros.iter().for_each(|e| println!("ERRO: {e}"));
+                avisos.iter().for_each(|x| println!("AVISO: {x}"));
+                if erros.is_empty() && avisos.is_empty() {
+                    println!("ok");
+                }
+                if !erros.is_empty() {
+                    std::process::exit(1);
+                }
+                return Ok(());
+            }
+            let uso = "uso: cemv check <vault> [--json] | cemv check --nota <arquivo.md>";
+            let vault = a.pos.get(1).map(PathBuf::from).filter(|v| v.is_dir()).ok_or(uso)?;
+            let r = checagem::checar(&amb, &vault)?;
+            println!("{}", if a.tem("--json") { json_bonito(&r) } else { checagem::texto(&r) });
+            if !r["estado_rascunho_antigo"].is_null() {
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         "hook-edicao" => {
             let mut entrada = String::new();
             if std::io::stdin().read_to_string(&mut entrada).is_ok() {
