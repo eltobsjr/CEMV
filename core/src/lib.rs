@@ -5,3 +5,5 @@ pub mod nota;
 pub mod texto;
 pub mod indice;
 pub mod busca;
+pub mod disco;
+pub mod specs;
