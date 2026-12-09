@@ -1,0 +1,10 @@
+# Origem desta pasta
+
+`app/` é uma cópia modificável do Opensidian (https://github.com/jpzk/opensidian),
+commit `5f2d5b0a6d29c5527da3665f2d2c89aa3e8f3ca6`, copiado em 2026-12-08.
+
+**Licença desta pasta: GPL-3.0-or-later** (ver `LICENSE` e `THIRD-PARTY.md` aqui dentro).
+O restante do repositório continua sob a licença MIT da raiz.
+
+Para trazer atualizações, compare o commit acima com o mais novo do projeto original.
+Código do CEMV dentro de `app/` deve ficar em arquivos próprios, para facilitar essa comparação.

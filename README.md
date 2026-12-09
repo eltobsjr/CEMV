@@ -410,4 +410,4 @@ Antes de propor commit, rode a suíte de testes acima. O repositório é públic
 
 O desenho da memória cruzada (busca híbrida, linhagem de substituição, checagem de absorção, digest) foi **inspirado no [Memora](https://github.com/agentic-box/memora)** (MIT), analisado direto no código-fonte. Aqui foi adaptado a vaults em Markdown, sem banco como fonte da verdade e com o Claude da sessão como classificador. Os padrões de detecção de segredos seguem os do Memora.
 
-Licença [MIT](LICENSE).
+Licença [MIT](LICENSE), exceto a pasta `app/`: é um fork do [Opensidian](https://github.com/jpzk/opensidian) sob [GPL-3.0-or-later](app/LICENSE) (origem em [app/UPSTREAM.md](app/UPSTREAM.md)).
