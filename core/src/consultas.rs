@@ -235,7 +235,7 @@ pub fn absorver(c: &Connection, texto_novo: &str, projeto: Option<&str>, quem: Q
 const CARENCIA_DIAS: i64 = 28;
 
 /// Resumo do log de uso; `null` se não há log.
-fn uso_resumo(a: &Ambiente, c: &Connection) -> R<Value> {
+pub fn uso_resumo(a: &Ambiente, c: &Connection) -> R<Value> {
     let p = env("USO").map(PathBuf::from).unwrap_or_else(|| a.dado("uso.jsonl"));
     let Ok(log) = std::fs::read_to_string(p) else { return Ok(Value::Null) };
     let (mut cmds, mut projs): (IndexMap<String, u64>, IndexMap<String, u64>) = Default::default();

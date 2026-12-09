@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 use std::str::FromStr;
 
 const SEM_VALOR: &[&str] = &["--full", "--json", "--sim", "--todos", "--todos-projetos", "--all", "--confirmo", "--dry-run", "--sem-politica",
-    "--incluir-referencias", "--ocultos", "--aplicar", "--limpar", "--sem-propagar", "--gravar", "--sem-gravar", "--layout", "--recompute", "--tarefas"];
+    "--incluir-referencias", "--ocultos", "--aplicar", "--limpar", "--sem-propagar", "--gravar", "--sem-gravar", "--layout", "--recompute", "--tarefas", "--todas"];
 
 pub struct Args {
     pub pos: Vec<String>,
@@ -16,7 +16,10 @@ impl Args {
         let (mut pos, mut op) = (Vec::new(), IndexMap::<String, Vec<String>>::new());
         let mut it = v.peekable();
         while let Some(a) = it.next() {
-            if SEM_VALOR.contains(&a.as_str()) {
+            // `--aplicar` é uma chave na revisão do quadro e leva o nível na conciliação
+            if a == "--aplicar" && it.peek().is_some_and(|x| ["A", "B", "C"].contains(&x.as_str())) {
+                op.entry(a).or_default().push(it.next().unwrap_or_default());
+            } else if SEM_VALOR.contains(&a.as_str()) {
                 op.entry(a).or_default();
             } else if let Some((n, v)) = a.split_once('=').filter(|x| x.0.starts_with("--")) {
                 op.entry(n.into()).or_default().push(v.into());

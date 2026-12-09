@@ -28,7 +28,7 @@ fn git(cwd: &Path, args: &[&str]) -> String {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
 }
 
-fn estado(vault: &Path) -> Value {
+pub fn estado(vault: &Path) -> Value {
     let Some(p) = dentro_do_vault(vault, "ESTADO.md").filter(|p| p.is_file()) else { return json!({}) };
     let Ok(texto) = nota::ler_arquivo(&p) else { return json!({}) };
     let (fm, corpo) = nota::ler(&texto);

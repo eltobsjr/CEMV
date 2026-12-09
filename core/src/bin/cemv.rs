@@ -2,7 +2,7 @@
 
 use cemv_core::args::Args;
 use cemv_core::cli::{json_bonito, liberar};
-use cemv_core::{cli_quadro, cli_specs, busca, checagem, conciliar, consultas, indice, mapa, painel, quadro, repos, sessao};
+use cemv_core::{cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 const AJUDA: &str = "cemv (porte em andamento)
   index [--full] | search <consulta> [--project P] | recall <problema> [--todos-projetos]
   mapa [pasta]   (grafo entre projetos: só títulos e ligações)
-  painel [projeto] [--json] | reconcile <projeto> [--json]
+  painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
+  status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
+  global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados
   board show|summary|ready|proposals|semana|agenda|revisao [--project P] [--json]
   board move <projeto> <id> <coluna> | add <projeto> <título> | discard <projeto> [id...] | plan|prazo|verificar <projeto> <id>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
@@ -127,6 +129,11 @@ fn rodar() -> Result<(), String> {
             }
             return Ok(());
         }
+        "vaults" => {
+            cli_memoria::vaults(&amb);
+            return Ok(());
+        }
+        "auto" => return cli_auto::rodar(&amb, &a, &cwd),
         "session-end" => {
             sessao::fim_de_sessao(&amb, &onde);
             return Ok(());
@@ -149,6 +156,10 @@ fn rodar() -> Result<(), String> {
             return Ok(());
         }
         _ => {}
+    }
+    if cli_memoria::COMANDOS.contains(&cmd) {
+        let (c, _) = s(indice::indexar(&amb, false))?;
+        return cli_memoria::rodar(&amb, &c, &a, &cwd);
     }
     if cmd == "search" || cmd == "recall" {
         return buscar(&amb, &a, &cwd, cmd == "recall");
@@ -196,17 +207,7 @@ fn rodar() -> Result<(), String> {
             let d = painel::dados(&amb, &c, &projeto, onde.as_deref())?;
             println!("{}", if a.tem("--json") { json_bonito(&d) } else { painel::texto(&d) });
         }
-        "reconcile" => {
-            let proj = a.p(1, "o projeto")?;
-            let vault = quadro::vault_de(&c, proj).ok_or_else(|| format!("reconcile: projeto desconhecido: {proj}"))?;
-            liberar(&c, proj, &cwd, a.tem("--sem-politica"))?;
-            let todos = repos::ler(&vault);
-            let validos: Vec<&repos::Repo> = todos.iter().filter(|r| r.valido).collect();
-            let usar: Vec<&repos::Repo> = validos.iter().copied().filter(|r| r.papel == "ativo" || a.tem("--incluir-referencias")).collect();
-            let props = conciliar::propor(&amb, &c, proj, &usar, a.val("--desde"))?;
-            let inex = conciliar::hashes_inexistentes(&c, proj, &validos)?;
-            println!("{}", json_bonito(&json!({"propostas": props, "hashes_inexistentes": inex.iter().map(|(h, n)| json!({"hash": h, "nota": n})).collect::<Vec<_>>()})));
-        }
+        "reconcile" => cli_reconcile::rodar(&amb, &c, &a, &cwd)?,
         "board" => cli_quadro::rodar(&amb, &c, &a, &cwd)?,
         _ => return Err(format!("`{cmd}` ainda não foi portado; use `xmem.py {cmd}`\n{AJUDA}")),
     }

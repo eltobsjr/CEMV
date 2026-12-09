@@ -19,3 +19,7 @@ pub mod args;
 pub mod cli;
 pub mod cli_quadro;
 pub mod cli_specs;
+pub mod grafo;
+pub mod cli_memoria;
+pub mod cli_reconcile;
+pub mod cli_auto;

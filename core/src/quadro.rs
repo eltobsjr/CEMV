@@ -876,3 +876,39 @@ pub fn propor(a: &Ambiente, c: &Connection, projeto: &str, dias: i64, limite: us
     }
     Ok(out)
 }
+
+/// Das caixas que um devtrack deixou abertas (e o projeto seguiu depois), quantas reaparecem e quantas nunca mais.
+/// Devolve (projeto, itens, reaparecem), na ordem em que os projetos aparecem.
+pub fn continuidade(c: &Connection, projeto: Option<&str>) -> Result<Vec<(String, u64, u64)>, Erro> {
+    let mut por: IndexMap<String, Vec<Caixa>> = IndexMap::new();
+    let mut modos: HashMap<String, String> = HashMap::new();
+    for (caixa, _, p, ..) in caixas(c, projeto)? {
+        if caixa.kind == "devtrack" && *modos.entry(p.clone()).or_insert_with(|| modo(c, &p)) == "derivado" {
+            por.entry(p).or_default().push(caixa);
+        }
+    }
+    let ultimo: HashMap<String, String> = pares(c, "select project, max(data) from notes where kind='devtrack' group by project")?.into_iter().map(|x| (x.0, x.1)).collect();
+    let mut out = Vec::new();
+    for (p, rows) in por {
+        let ult = ultimo.get(&p).map_or("", String::as_str);
+        let pj = pend::Projeto::new(&rows, ult, &[] as &[String]);
+        let (mut n, mut volta) = (0, 0);
+        for r in &rows {
+            if r.checked || !pend::ruido(&r.text, &r.kind).is_empty() {
+                continue;
+            }
+            let velho = semana::parse_data(&r.data).zip(semana::parse_data(ult)).is_some_and(|(d, u)| (u - d).num_days() >= pend::SUPERADO_DIAS);
+            if !velho || pend::tokens(&r.text).len() < 2 {
+                continue;
+            }
+            n += 1;
+            if ["feito", "repetido"].contains(&pj.classificar(&r.text, &r.data, &r.rel).0) {
+                volta += 1;
+            }
+        }
+        if n > 0 {
+            out.push((p, n, volta));
+        }
+    }
+    Ok(out)
+}
