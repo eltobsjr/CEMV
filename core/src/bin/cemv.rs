@@ -2,7 +2,7 @@
 
 use cemv_core::args::Args;
 use cemv_core::cli::{json_bonito, liberar};
-use cemv_core::{detectar, modelos, preparar, cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
+use cemv_core::{guard, orcamento, detectar, modelos, preparar, cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -15,6 +15,7 @@ const AJUDA: &str = "cemv (porte em andamento)
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
   detectar [pasta] [--json] | modelos listar|preencher|conferir
   infer-manifest|gen-estado|add-frontmatter <vault> [--write] | build-index <vault> [--stdout]
+  guard --staged|--tree|--range A..B|--pre-push|--historico|--instalar-hook | orcamento [--json] [--raiz D]
   board show|summary|ready|proposals|semana|agenda|revisao [--project P] [--json]
   board move <projeto> <id> <coluna> | add <projeto> <título> | discard <projeto> [id...] | plan|prazo|verificar <projeto> <id>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
@@ -89,6 +90,18 @@ fn rodar() -> Result<(), String> {
             println!("xmem: ⚠ dois vaults na mesma pasta-mãe; {} entrou como projeto `{n}`.", v.display());
         }
         return Ok(());
+    }
+    if cmd == "guard" {
+        // as opções são os próprios modos: vão cruas, sem o leitor de argumentos
+        let crus: Vec<String> = std::env::args().skip(2).collect();
+        let codigo = guard::rodar(&amb, &crus, &cwd)?;
+        if codigo != 0 {
+            std::process::exit(codigo);
+        }
+        return Ok(());
+    }
+    if cmd == "orcamento" {
+        return orcamento::rodar(&a, &cwd);
     }
     // setup: só olham a pasta apontada; não sincronizam o índice
     match cmd {
