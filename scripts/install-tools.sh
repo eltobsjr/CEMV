@@ -145,4 +145,9 @@ if [ "${1:-}" = "--limpar-antigo" ]; then
 elif [ -f "$APPS/$APP_ANTIGO.desktop" ]; then
   echo "aviso: o atalho antigo ($APP_ANTIGO) continua no menu; remova com: install-tools.sh --limpar-antigo"
 fi
-command -v gtk4-update-icon-cache >/dev/null 2>&1 && gtk4-update-icon-cache -f -t "$ICONS" >/dev/null 2>&1 || true
+# o menu de aplicativos (GNOME e outros) lê estes caches: sem atualizá-los o ícone novo só aparece depois de sair e entrar na sessão
+for c in gtk-update-icon-cache gtk4-update-icon-cache; do
+  command -v "$c" >/dev/null 2>&1 && "$c" -f -t "$ICONS" >/dev/null 2>&1 || true
+done
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
+touch "$ICONS" "$APPS" 2>/dev/null || true

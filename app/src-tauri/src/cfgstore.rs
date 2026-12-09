@@ -39,7 +39,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 /// MRU cap of the recent-vaults list
-pub const RECENT_MAX: usize = 8;
+pub const RECENT_MAX: usize = 40; // CEMV: was 8; one vault per project, and the picker lists all of them
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Op {
@@ -443,7 +443,7 @@ mod tests {
         let d = tmp("conc");
         let (cfg, locks) = (d.join(".opensidian.json"), d.join("locks"));
         fs::write(&cfg, r#"{"theme":"light"}"#).unwrap();
-        const N: usize = RECENT_MAX; // every vault must still fit in the MRU
+        const N: usize = if RECENT_MAX < 8 { RECENT_MAX } else { 8 }; // every writer's vault must still fit in the MRU
         const ROUNDS: usize = 25;
         let hs: Vec<_> = (0..N)
             .map(|i| {

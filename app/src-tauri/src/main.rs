@@ -14381,9 +14381,9 @@ mod tests {
         let l = push_recent(l, "/a");    // re-open dedups + promotes
         assert_eq!(l, vec!["/a", "/b"]);
         let mut l = l;
-        for i in 0..10 { l = push_recent(l, &format!("/v{i}")); }
-        assert_eq!(l.len(), 8);          // capped
-        assert_eq!(l[0], "/v9");
+        for i in 0..(cfgstore::RECENT_MAX + 10) { l = push_recent(l, &format!("/v{i}")); }
+        assert_eq!(l.len(), cfgstore::RECENT_MAX);          // capped
+        assert_eq!(l[0], format!("/v{}", cfgstore::RECENT_MAX + 9));
     }
 
     /// audit #1: the consented link rewrite writes fd-relative and skips a

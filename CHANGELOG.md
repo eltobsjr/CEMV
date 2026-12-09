@@ -18,6 +18,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 - `core/tests/cli_fumaca.rs`: 11 testes do binário (índice, busca e privacidade entre projetos, quadro, specs, hooks, check, guarda, eval).
 - `core/tests/orcamento_skills.rs`: o teto de contexto por skill e o total, que `tests/test_orcamento.py` cobrava.
 
+- App: o seletor inicial lista até 40 vaults recentes (eram 8), para caber um vault por projeto. `install-tools.sh` atualiza os caches de ícones e de atalhos (`gtk-update-icon-cache`, `update-desktop-database`), para o ícone aparecer no menu de aplicativos sem sair da sessão.
+
 ### Removido
 - Todo o motor em Python (`scripts/*.py`), a interface em GTK4 (`gui/`), os 375 testes Python do motor e da interface e as 14 comparações Rust x Python. Tudo continua na tag git `python-final`. Ficam só os testes Python de documentação e de backup (`tests/`, biblioteca padrão).
 - As capturas de tela antigas em `assets/screenshots/` (`grafo`, `quadro`, `leitor`, `insights`) mostram a interface GTK e saíram do README; os arquivos continuam na pasta. Novas capturas do app: `app-*.png`.
