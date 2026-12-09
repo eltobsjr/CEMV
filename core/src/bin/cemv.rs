@@ -1,12 +1,13 @@
 //! O comando `cemv`. Por enquanto só os comandos já portados; os demais ainda são do `xmem.py`.
 
-use cemv_core::{busca, conciliar, indice, painel, quadro, repos, specs};
+use cemv_core::{busca, conciliar, indice, mapa, painel, quadro, repos, specs};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
 const AJUDA: &str = "cemv (porte em andamento)
   index [--full] | search <consulta> [--project P] | recall <problema> [--todos-projetos]
+  mapa [pasta]   (grafo entre projetos: só títulos e ligações)
   painel [projeto] [--json] | reconcile <projeto> [--json]
   board show [--project P] [--status a,b] | board ready | board move <projeto> <id> <coluna>
   spec status [--vault V] [--json] | spec verificar --spec NNN [--vault V] [--ca CA01] [--sim] | spec aprovar --vault V --comando C";
@@ -102,6 +103,11 @@ fn rodar() -> Result<(), String> {
             if recall {
                 println!("Antes de aplicar: confirme que o contexto é o mesmo (stack, versão, restrição) e NÃO copie trechos de 🔒 para arquivos versionados ou públicos.");
             }
+        }
+        "mapa" => {
+            let destino = a.pos.get(1).map(PathBuf::from).unwrap_or_else(|| amb.dado("mapa"));
+            let r = mapa::exportar(&c, &destino)?;
+            println!("{} notas de {} projetos, {} ligações ({} entre projetos) -> {}", r.notas, r.projetos, r.ligacoes, r.entre_projetos, destino.display());
         }
         "painel" => {
             let onde = a.val("--cwd").map(PathBuf::from);

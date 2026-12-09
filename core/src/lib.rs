@@ -11,3 +11,4 @@ pub mod quadro;
 pub mod repos;
 pub mod painel;
 pub mod conciliar;
+pub mod mapa;
