@@ -100,3 +100,102 @@ fn modelos_embutidos_e_orcamento() {
     assert!(m.ok(&["modelos", "listar"]).contains("doc/runbook"), "os modelos vêm dentro do binário");
     assert!(m.ok(&["orcamento", "--raiz", concat!(env!("CARGO_MANIFEST_DIR"), "/..")]).contains("teto"));
 }
+
+fn segundo_projeto(m: &Mundo) {
+    let v = m.home.join("dev/cofre/cofreSecondBrain");
+    fs::create_dir_all(v.join("decisions")).unwrap();
+    fs::write(v.join("_secondbrain.md"), "---\nschema: 2\nsensibilidade: alta\npapeis:\n  decisoes: decisions/\n---\n").unwrap();
+    fs::write(v.join("decisions/001 - Segredo de fila.md"), "---\ntipo: decisao\ndata: 2026-11-01\nstatus: aceita\nresumo: fila de pedidos com chave rotativa\n---\n\n# 001 — Segredo de fila\n\n## Contexto\n\nCORPO-SIGILOSO-DO-COFRE sobre a fila de pedidos.\n").unwrap();
+}
+
+#[test]
+fn busca_entre_projetos_nao_vaza_corpo_de_vault_restrito() {
+    let m = Mundo::novo("f");
+    segundo_projeto(&m);
+    m.ok(&["index"]);
+    let out = m.ok(&["recall", "fila de pedidos"]);
+    assert!(out.contains("Segredo de fila"), "o título aparece: {out}");
+    assert!(!out.contains("CORPO-SIGILOSO-DO-COFRE"), "o corpo do vault restrito não sai fora dele: {out}");
+    let json = m.ok(&["precedentes", "fila de pedidos"]);
+    assert!(!json.contains("CORPO-SIGILOSO-DO-COFRE"), "{json}");
+}
+
+#[test]
+fn hooks_nao_mandam_rodar_comando_que_nao_existe() {
+    let m = Mundo::novo("g");
+    m.ok(&["index"]);
+    let cwd = m.home.join("dev/app-loja");
+    let out = m.ok(&["hook-context", "--cwd", cwd.to_str().unwrap()]);
+    for proibido in ["xmem.py", "python3", ".py`"] {
+        assert!(!out.contains(proibido), "o hook citou {proibido}: {out}");
+    }
+}
+
+#[test]
+fn consultas_e_relatorios_rodam() {
+    let m = Mundo::novo("h");
+    m.ok(&["index"]);
+    for args in [
+        &["status"][..], &["vaults"], &["uso"], &["patterns"], &["dups"], &["graph"], &["painel", "app-loja"], &["continuidade", "app-loja"],
+        &["insights", "--period", "30d"], &["digest", "fila", "--project", "app-loja"], &["absorb-check", "Usar fila para pedidos", "--project", "app-loja"],
+        &["board", "semana"], &["board", "agenda"], &["board", "propose", "app-loja"], &["reconcile", "app-loja"], &["spec", "relatorio"],
+        &["auto", "avisos", "app-loja"], &["auto", "semanal", "app-loja"], &["auto", "rascunho-estado", "app-loja"], &["session-close", "app-loja"],
+    ] {
+        let (c, s) = m.rodar(args);
+        assert_eq!(c, 0, "cemv {args:?}: {s}");
+        assert!(!s.contains("panicked"), "cemv {args:?}: {s}");
+    }
+    let j = m.ok(&["insights", "--json"]);
+    serde_json::from_str::<serde_json::Value>(j.trim()).expect("insights --json devolve JSON");
+}
+
+#[test]
+fn comando_desconhecido_e_help_nao_executam() {
+    let m = Mundo::novo("i");
+    let (c, s) = m.rodar(&["inexistente"]);
+    assert_ne!(c, 0);
+    assert!(s.contains("desconhecido"), "{s}");
+    let (c, s) = m.rodar(&["board", "add", "app-loja", "nao-deve-gravar", "--help"]);
+    assert_eq!(c, 0);
+    assert!(s.contains("cemv"), "{s}");
+    assert!(!m.vault().join("quadro.md").exists(), "--help não executa o comando");
+}
+
+#[test]
+fn guarda_barra_caminho_pessoal_e_deixa_texto_limpo_passar() {
+    let m = Mundo::novo("j");
+    let repo = m.home.join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    let git = |a: &[&str]| assert!(Command::new("git").args(a).current_dir(&repo).env("HOME", &m.home).output().unwrap().status.success(), "{a:?}");
+    git(&["init", "-q"]);
+    fs::write(repo.join("limpo.md"), "Exemplo com app-loja e projeto-exemplo.\n").unwrap();
+    git(&["add", "limpo.md"]);
+    let rodar = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_cemv")).args(args).current_dir(&repo).env_clear().env("PATH", std::env::var("PATH").unwrap())
+            .env("HOME", &m.home).env("GUARD_REPO", &repo).env("CEMV_SEM_USO", "1").output().unwrap();
+        (o.status.code().unwrap_or(-1), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+    };
+    assert_eq!(rodar(&["guard", "--staged"]).0, 0, "texto limpo passa");
+    let pessoal = format!("{}/{}/{}/notas\n", "", "home", "alguem");
+    fs::write(repo.join("sujo.md"), pessoal).unwrap();
+    git(&["add", "sujo.md"]);
+    let (c, s) = rodar(&["guard", "--staged"]);
+    assert_ne!(c, 0, "caminho da pasta pessoal é barrado: {s}");
+}
+
+#[test]
+fn eval_mede_acha_atual_e_nenhuma() {
+    let m = Mundo::novo("k");
+    let casos = m.home.join("casos.json");
+    fs::write(&casos, r#"[
+        ["fila para pedidos no checkout", "decisions/001", null, "acha a decisão"],
+        ["receita de bolo de cenoura com cobertura", "", null, "nada responde", "nenhuma"]
+    ]"#).unwrap();
+    let out = m.ok(&["eval", "--local", casos.to_str().unwrap()]);
+    assert!(out.contains("#1") || out.contains("#2") || out.contains("#3"), "a decisão esperada aparece no top 3: {out}");
+    assert!(out.contains("hit@3 1/1"), "{out}");
+    assert!(out.contains("nenhuma 1/1"), "o motor sabe que não sabe: {out}");
+    let (c, s) = m.rodar(&["eval", "--local", "/nao/existe.json"]);
+    assert_ne!(c, 0);
+    assert!(s.contains("sem casos"), "{s}");
+}

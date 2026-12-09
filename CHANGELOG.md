@@ -14,11 +14,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 - **App** (`app/`, fork do Opensidian, GPL-3.0-or-later): Início, Quadro completo (calendário, agenda, kanban, lista, projetos; mover, planejar, prazo, criar, descartar em lote), Specs (aprovar o texto exato do comando e verificar com saída ao vivo), Insights, Notas e o grafo dos projetos com filtros por tipo, projeto e "entre projetos". O binário do app se chama `cemv`; sem argumentos abre a janela e, com um comando, roda o comando sem abrir janela.
 - `cemv mapa`: pasta derivada com título e ligações das notas, para o grafo do app (tags de tipo, projeto e "entre projetos").
 - Guarda de publicação: tolera e-mail e caminho de exemplo só em linha idêntica à do original em arquivo de terceiros (`app/`).
+- `cemv eval`: mede a qualidade da busca (hit@3, hit@5, MRR) contra casos seus em `~/.local/share/cemv/eval_local.json` (porte do `eval_xmem.py`, sem o `--auto` e a linha de base).
+- `core/tests/cli_fumaca.rs`: 11 testes do binário (índice, busca e privacidade entre projetos, quadro, specs, hooks, check, guarda, eval).
 - `core/tests/orcamento_skills.rs`: o teto de contexto por skill e o total, que `tests/test_orcamento.py` cobrava.
 
 ### Removido
-- Todo o motor em Python (`scripts/*.py`), a interface em GTK4 (`gui/`), os 375 testes Python do motor e da interface, as 14 comparações Rust x Python e o medidor de qualidade da busca (`tests/eval_xmem.py`, ainda sem porte). Tudo continua na tag git `python-final`. Ficam só os testes Python de documentação e de backup (`tests/`, biblioteca padrão).
-- As capturas de tela em `assets/screenshots/` mostram a interface antiga (GTK) e saíram do README; precisam ser refeitas com o app.
+- Todo o motor em Python (`scripts/*.py`), a interface em GTK4 (`gui/`), os 375 testes Python do motor e da interface e as 14 comparações Rust x Python. Tudo continua na tag git `python-final`. Ficam só os testes Python de documentação e de backup (`tests/`, biblioteca padrão).
+- As capturas de tela antigas em `assets/screenshots/` (`grafo`, `quadro`, `leitor`, `insights`) mostram a interface GTK e saíram do README; os arquivos continuam na pasta. Novas capturas do app: `app-*.png`.
 
 ## [0.10.2] - 2026-12-07
 

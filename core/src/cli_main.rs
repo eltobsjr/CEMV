@@ -2,7 +2,7 @@
 
 use crate::args::Args;
 use crate::cli::{json_bonito, liberar};
-use crate::{guard, orcamento, detectar, modelos, preparar, cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
+use crate::{guard, orcamento, avaliar, detectar, modelos, preparar, cli_auto, cli_memoria, cli_quadro, cli_reconcile, cli_specs, busca, checagem, consultas, indice, mapa, painel, sessao};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   board move <projeto> <id> <coluna> | add <projeto> <título> | discard <projeto> [id...] | plan|prazo|verificar <projeto> <id>
   hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
   digest <tema> [--project P] | related <nota> | insights [--period 30d] [--json] | absorb-check <texto> [--project P]
-  check <vault> [--json] | check --nota <arquivo.md>
+  check <vault> [--json] | check --nota <arquivo.md> | eval [--local ARQ.json] [--verbose]   (qualidade da busca contra casos seus)
   board propose <projeto> [--dias N] [--json]
   spec status|relatorio|sistema|verificar|aprovar [projeto] [--vault V] [--spec NNN] [--ca CA01] [--sim] | spec afetados <arquivo>";
 
@@ -104,6 +104,9 @@ fn rodar(args: &[String]) -> Result<(), String> {
             std::process::exit(codigo);
         }
         return Ok(());
+    }
+    if cmd == "eval" {
+        return avaliar::rodar(&amb, &a);
     }
     if cmd == "orcamento" {
         return orcamento::rodar(&a, &cwd);

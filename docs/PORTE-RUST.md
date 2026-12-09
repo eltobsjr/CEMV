@@ -20,9 +20,9 @@ Situação em 2026-12-09, branch `rust` (com push em `origin/rust`). A `main` n�
 
 ## O que ficou por fazer
 1. **Conferência das telas pelo dono** (Início, Quadro, Specs, Insights, Notas, grafo): só foram verificadas num navegador com dados reais do motor, não no app compilado. Limitação conhecida: "Abrir nota" abre o vault do projeto em outra janela, sem ir direto à nota.
-2. **Cobertura de testes do motor:** o motor tem 13 testes. Ampliar (busca, índice, conciliação, hooks, guarda) é o maior risco do porte.
-3. **Medidor de qualidade da busca** (`eval_xmem.py`: hit@3, hit@5, MRR): estava em Python e não foi portado; só existe na tag `python-final`.
-4. **Capturas de tela** em `assets/screenshots/`: mostram a interface GTK antiga e saíram do README; refazer com o app.
+2. **Cobertura de testes do motor:** 19 testes (`core/tests/`). Ampliar (busca por tipo de caso, índice incremental, conciliação com git, hooks) continua sendo o maior risco do porte.
+3. **`cemv eval`** foi portado sem o `--auto` e sem a linha de base do antigo `eval_xmem.py` (tag `python-final`).
+4. **Capturas de tela:** as novas (`assets/screenshots/app-*.png`) são do JSON real do motor numa página de teste, não do app compilado; as antigas (GTK) seguem na pasta, fora do README.
 5. Quem instala o plugin passa a precisar do Rust para compilar o binário: não há binário publicado nem CI de release do `cemv` (o `.github/` e o `packaging/` de `app/` são do upstream e não se aplicam).
 6. Identificador do app e arquivos de configuração ainda são os do upstream (`dev.koto.opensidian`, `~/.opensidian.json`); trocar exige migração.
 

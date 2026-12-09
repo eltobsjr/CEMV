@@ -315,6 +315,10 @@ Escrito em Rust, sem rede e sem modelo. Mantém um índice derivado (SQLite + FT
 
 Um app nativo (Tauri, para Linux) que é o **mesmo binário** do motor. É um fork do [Opensidian](https://github.com/jpzk/opensidian) (editor de notas compatível com Obsidian, GPL-3.0-or-later; veja [`app/UPSTREAM.md`](app/UPSTREAM.md)) com as telas do CEMV por cima. Abra pelo atalho "CEMV" no menu ou com `cemv`; cada vault abre em outra janela. As telas do CEMV ficam no botão **CEMV** e têm seletor de projeto (inclui "Todos os projetos"):
 
+<p align="center"><img src="assets/screenshots/app-quadro.png" alt="Quadro do app: semanas, abertas, em andamento e feitas" width="49%"> <img src="assets/screenshots/app-specs.png" alt="Specs: critérios, comando a aprovar e situação" width="49%"></p>
+<p align="center"><img src="assets/screenshots/app-inicio.png" alt="Início: o que fazer agora e onde o projeto está" width="49%"> <img src="assets/screenshots/app-insights.png" alt="Insights: atividade, prazos, itens parados e saúde do quadro" width="49%"></p>
+<p align="center"><sub>Telas do CEMV renderizadas com o JSON real do motor sobre um vault fictício (dois projetos inventados), nunca sobre dados reais.</sub></p>
+
 | Tela | O que tem |
 |---|---|
 | **Início** | Onde o projeto parou, a próxima ação, o que está parado e o que precisa de atenção. |
@@ -332,7 +336,7 @@ Só o Quadro grava, e só `quadro.md` (com backup fora do vault). Limitações: 
 
 ### Qualidade da busca (medida por você)
 
-O medidor da qualidade da busca (`eval_xmem.py`: `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/cemv/eval_local.json`) era em Python e saiu com ele; está na tag git `python-final` e ainda não foi portado.
+`cemv eval` mede `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/cemv/eval_local.json` (o repositório não traz casos, por ser público; formato no cabeçalho de `core/src/avaliar.rs`). Não existe ainda o `--auto` (consultas geradas do índice) nem a linha de base do antigo `eval_xmem.py`, que está na tag `python-final`.
 
 A busca é lexical: entende siglas e termos técnicos bem, acha flexões em português (autenticar, autenticação), e o título, o projeto e o tipo da nota contam como contexto. Sinônimos ficam por conta de quem busca (`recall --tambem "outra forma de dizer"`, repetível, com as listas fundidas por RRF). Os casos podem ser dos tipos `acha`, `atual` (a nota nova vence a superada) e `nenhuma` (nada no acervo responde), e o resultado sai com intervalo de confiança.
 
@@ -371,7 +375,7 @@ cemv proximo decisoes                             # próximo número sequencial 
 claude plugin eval . --tag free --runs 1 --no-publish --allow-tools Write   # evals/: a skill certa dispara e nada grava antes do sim (gasta chamadas do modelo)
 ```
 
-O motor tem poucos testes (13: comandos principais, quadro, specs, mapa, privacidade e orçamento das skills); o app roda os do upstream mais os do CEMV (mais de mil). Até a 0.10 o motor era verificado contra o Python (375 testes e 14 comparações de saída); esse conjunto saiu junto com o Python e está na tag git `python-final`. Ampliar a cobertura do motor é trabalho que ficou por fazer.
+O motor tem poucos testes (19: comandos principais, privacidade entre projetos, quadro, specs, mapa, guarda, eval e orçamento das skills); o app roda os do upstream mais os do CEMV (mais de mil). Até a 0.10 o motor era verificado contra o Python (375 testes e 14 comparações de saída); esse conjunto saiu junto com o Python e está na tag git `python-final`. Ampliar a cobertura do motor é trabalho que ficou por fazer.
 
 Casos que tocam vault sensível ficam fora do repositório, em `~/.local/share/cemv/eval_local.json` (carregado sozinho).
 
@@ -389,7 +393,7 @@ cemv/
 ├── scripts/
 │   ├── install-tools.sh               ← instala o binário em ~/.local/share/cemv/bin, ícones e atalho
 │   └── backup.sh / install-backup.sh  ← backup em HD externo (só copia) e gatilho ao conectar o HD
-├── assets/                            ← logo (SVG e PNG, gerado por build_logo.py) e capturas de tela (da interface antiga)
+├── assets/                            ← logo (SVG e PNG, gerado por build_logo.py) e capturas de tela do app
 ├── references/                        ← protocolo comum, modelo do manifesto, formato do ESTADO, devtrack, TDD proporcional
 ├── modelos/                           ← modelos do setup: app mobile, web com banco, CLI e oito documentos
 ├── docs/                              ← arquitetura da memória cruzada e guia do porte para Rust
