@@ -3,13 +3,11 @@
 # no _secondbrain.md (chave própria, separada de `hooks`). Ao editar um arquivo, avisa quais critérios de spec e quais
 # testes ele afeta. Só avisa: nunca roda teste, não chama modelo, não grava nada, e sai em até 3 s.
 HERE="$(cd "$(dirname "$0")" && pwd)"
-# o lançador `cemv`: o instalado (que usa o binário, se houver) primeiro; senão o do plugin (Python); por último o caminho antigo
-SB="$HOME/.local/share/cemv/bin"
-if [ -x "$SB/cemv-bin" ]; then CEMV="$SB/cemv"
-elif [ -x "$HERE/../scripts/cemv" ]; then CEMV="$HERE/../scripts/cemv"
-elif [ -x "$SB/cemv" ]; then CEMV="$SB/cemv"
-elif [ -x "$HOME/.local/share/secondbrain/bin/cemv" ]; then CEMV="$HOME/.local/share/secondbrain/bin/cemv"
-else CEMV=""; fi
+# o `cemv` instalado (scripts/install-tools.sh); na falta dele, o compilado neste repositório
+CEMV=""
+for c in "$HOME/.local/share/cemv/bin/cemv" "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
+  [ -x "$c" ] && { CEMV="$c"; break; }
+done
 [ -n "$CEMV" ] || exit 0
 timeout 3 "$CEMV" hook-edicao 2>/dev/null
 exit 0

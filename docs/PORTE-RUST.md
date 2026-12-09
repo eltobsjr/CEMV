@@ -1,28 +1,30 @@
-# Porte do CEMV para Rust: continuidade
+# Porte do CEMV para Rust: o que foi feito e o que ficou
 
-Situação em 2026-12-09, branch `rust` (com push em `origin/rust`). A `main` não mudou por este trabalho.
+Situação em 2026-12-09, branch `rust` (com push em `origin/rust`). A `main` não mudou por este trabalho. **O porte está concluído:** o motor Python, a interface GTK e os testes Python do motor foram removidos; o último estado com eles está na tag git `python-final` (`git checkout python-final` para ver ou recuperar).
 
 ## Decisões
 - Um monólito em Rust, no mesmo repositório: motor em `core/` (MIT), app em `app/` (fork do Opensidian, GPL-3.0-or-later; origem em `app/UPSTREAM.md`).
-- O app novo precisa ter **todas** as funções da interface antiga (`gui/`), otimizadas. `gui/` e o Python só saem depois de o dono conferir a paridade.
-- Troca no computador do dono e remoção do Python: só com autorização, mostrando antes o que muda e fazendo backup.
+- Um binário só, chamado `cemv`: sem argumentos abre o app; com um comando, roda o comando sem janela. As skills e os hooks chamam `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`.
+- Remoção do Python por decisão do dono (2026-12-09): sem pasta `legacy/`, só o histórico git. Foi avisado antes que isso deixava o motor com poucos testes, porque a verificação dele era a comparação com o Python.
 - Texto de projeto restrito só sai na pasta dele (ou com `--sem-politica`).
 
 ## Feito
-- Motor: praticamente todos os comandos do Python como `cemv <comando>` (índice, busca, quadro, specs, painel, conciliação, hooks, check, digest, insights, setup, guarda, orçamento). `cemv` sem argumentos lista tudo.
-- App (`app/ui/cemv*.js`, uma aba por arquivo; backend em `core/src/*_ui.rs` e `app/src-tauri/src/cemvui.rs`): Início, **Quadro completo** (calendário, agenda, kanban, lista, projetos; mover, planejar, prazo, criar, descartar em lote, arrastar), **Specs** (aprovar o comando exato e verificar com saída ao vivo), Insights, Notas (busca em todos os projetos e leitura) e o botão do grafo entre projetos. Os filtros do grafo (tipo, projeto, entre projetos) usam tags que o mapa grava (`tipo-*`, `projeto-*`, `entre-projetos`); órfãs e vizinhança são do próprio grafo do app.
-- **Um binário só:** `opensidian cemv <comando>` (ou o executável chamado `cemv`) roda o motor sem abrir janela (`cemv_core::cli_main`). Hooks e `session-close` usam o prefixo certo.
-- **Lançador `scripts/cemv`** (instalado em `~/.local/share/cemv/bin/cemv`): usa `cemv-bin` se instalado, senão o Python; mesma saída nos dois. Skills, referências, hooks e instalador chamam só ele. O `install-tools.sh` instala o binário se achar (`CEMV_BIN`, o app em `app/src-tauri/target/release` ou `core/target/release/cemv`; `CEMV_BIN=` vazio desliga).
-- Guarda: tolera e-mail e caminho de exemplo só em linha idêntica ao original do upstream.
-- Como testar a interface sem o app: uma página com `window.__TAURI__.core.invoke` falso, servida por `python3 -m http.server`, alimentada por `cargo run --example dump_quadro_ui <home> <projeto>` (JSON real do motor sobre um vault fictício).
+- Motor: todos os comandos do Python como `cemv <comando>` (índice, busca, quadro, specs, painel, conciliação, hooks, check, digest, insights, setup, guarda, orçamento, mapa). O binário só de comandos é `core/` (`cargo build --release`); o app compila o mesmo motor (`app/src-tauri`).
+- App (`app/ui/cemv*.js`, uma aba por arquivo; backend em `core/src/*_ui.rs` e `app/src-tauri/src/cemvui.rs`): Início, Quadro completo, Specs (aprovar o comando exato e verificar com saída ao vivo), Insights, Notas e o botão do grafo entre projetos. Os filtros do grafo (tipo, projeto, entre projetos) usam tags que o mapa grava (`tipo-*`, `projeto-*`, `entre-projetos`).
+- Binário e nome do app: `cemv` (`[[bin]]`, `productName`, `APP_NAME`). O pacote continua `opensidian`; o identificador `dev.koto.opensidian` e `~/.opensidian.json` ficam como no upstream.
+- Instalação: `scripts/install-tools.sh` instala só o binário (com `backup.sh`, `install-backup.sh`, ícones e atalho do app) e **move** o motor em Python que encontrar para `~/.local/share/cemv/backups/python-<data>/`. Feito no computador do dono em 2026-12-09, com backup antes em `~/.local/share/cemv/backups/python-final-20261209/`.
+- Hooks do plugin e do git: chamam o binário instalado (ou o compilado no repositório). A guarda de publicação é `cemv guard`.
+- Documentação atualizada: README, CLAUDE.md, CHANGELOG, `docs/ARQUITETURA-MEMORIA-CRUZADA.md`, exemplos, referências e `app/UPSTREAM.md`.
+- Testes: `core/tests/` (comandos principais, quadro, specs, mapa, privacidade, orçamento das skills) e os do app (upstream mais os do CEMV); `tests/` (Python, só biblioteca padrão) confere documentação e backup; CI em `.github/workflows/tests.yml`.
+- Como testar a interface sem o app: uma página com `window.__TAURI__.core.invoke` falso, servida por um servidor estático, alimentada por `cargo run --example dump_quadro_ui <home> <projeto>` (JSON real do motor sobre um vault fictício).
 
-## Falta, em ordem
-1. **Conferência das telas pelo dono** (Início, Quadro, Specs, Insights, Notas, grafo). Limitações conhecidas: "Abrir nota" abre o vault do projeto em outra janela (não vai direto à nota); o app ainda se chama `opensidian` por baixo.
-2. README (comandos novos, binário único, app), testes do próprio app, revisão das diferenças de comportamento.
-3. Troca no computador do dono (`install-tools.sh` com o binário; atalho aponta para o app) e, depois, remover Python e GTK (`gui/`, `scripts/*.py` que o binário substituiu). Só com autorização, mostrando antes o que muda e com backup.
-
-## Pendências a resolver
-- Telas e botão do grafo ainda não conferidos pelo dono.
+## O que ficou por fazer
+1. **Conferência das telas pelo dono** (Início, Quadro, Specs, Insights, Notas, grafo): só foram verificadas num navegador com dados reais do motor, não no app compilado. Limitação conhecida: "Abrir nota" abre o vault do projeto em outra janela, sem ir direto à nota.
+2. **Cobertura de testes do motor:** o motor tem 13 testes. Ampliar (busca, índice, conciliação, hooks, guarda) é o maior risco do porte.
+3. **Medidor de qualidade da busca** (`eval_xmem.py`: hit@3, hit@5, MRR): estava em Python e não foi portado; só existe na tag `python-final`.
+4. **Capturas de tela** em `assets/screenshots/`: mostram a interface GTK antiga e saíram do README; refazer com o app.
+5. Quem instala o plugin passa a precisar do Rust para compilar o binário: não há binário publicado nem CI de release do `cemv` (o `.github/` e o `packaging/` de `app/` são do upstream e não se aplicam).
+6. Identificador do app e arquivos de configuração ainda são os do upstream (`dev.koto.opensidian`, `~/.opensidian.json`); trocar exige migração.
 
 ## Diferenças de propósito em relação ao Python
 - Privacidade mais fechada: `--project` e `--project-atual` não liberam conteúdo restrito.
@@ -38,9 +40,9 @@ Não há toolchain padrão do rustup: rode o `cargo` de dentro de `core/` ou `ap
 
 ```sh
 (cd core && cargo test)
-for t in core/tests/paridade_*.py; do python3 -I "$t" || echo "FALHOU $t"; done
-python3 -I -m unittest discover -s tests          # 370 testes
-(cd app/src-tauri && cargo build --release)       # binário ainda se chama `opensidian`
+(cd app/src-tauri && cargo build --release && cargo test)   # gera o binário `cemv` (app + comandos)
+python3 -I -m unittest discover -s tests                     # documentação e backup
+bash scripts/install-tools.sh                                 # instala em ~/.local/share/cemv/bin
 ```
 
-Para testar o app sem tocar nos dados reais, abra-o com um `HOME` temporário e um vault fictício. O `.gitignore` do upstream ignora `*.png`: arquivo novo ou alterado desse tipo precisa de `git add -f`.
+Para testar o app sem tocar nos dados reais, abra-o com um `HOME` temporário e um vault fictício. O `.gitignore` do upstream ignora `*.png`: arquivo novo ou alterado desse tipo precisa de `git add -f`. Atenção: o leitor de argumentos do motor ignora opção desconhecida (`cemv guard --instalar-hook --help` instala o hook).

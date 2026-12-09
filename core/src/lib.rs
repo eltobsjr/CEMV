@@ -1,3 +1,7 @@
+//! `cemv-core`: o motor do CEMV (índice, busca, quadro, specs, hooks, guarda...).
+//! Comentários que dizem "porte de `scripts/x.py`" ou comparam com o Python se referem ao motor em Python que existiu até a 0.10
+//! e foi removido; ele está na tag git `python-final`.
+
 pub mod semana;
 pub mod pend;
 pub mod vault;

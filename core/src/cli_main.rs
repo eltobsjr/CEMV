@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-const AJUDA: &str = "cemv (porte em andamento)
+const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   index [--full] | search <consulta> [--project P] | recall <problema> [--todos-projetos]
   mapa [pasta]   (grafo entre projetos: só títulos e ligações)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
@@ -67,7 +67,7 @@ fn buscar(amb: &indice::Ambiente, a: &Args, cwd: &Path, recall: bool) -> Result<
     for (i, h) in hits.iter().enumerate() {
         println!("{}", busca::formatar(h, h.consulta.as_deref().unwrap_or(consulta), dentro.as_deref(), sem, a.tem("--full"), i + 1));
     }
-    println!("\nAbra a nota completa com Read no caminho: `xmem.py search ... --json` mostra o `path`.");
+    println!("\nAbra a nota completa com Read no caminho: `cemv search ... --json` mostra o `path`.");
     if recall {
         println!("Antes de aplicar: confirme que o contexto é o mesmo (stack, versão, restrição) e NÃO copie trechos de 🔒 para arquivos versionados ou públicos.");
     }
@@ -80,6 +80,11 @@ fn rodar(args: &[String]) -> Result<(), String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     let cmd = a.pos.first().map(String::as_str).unwrap_or("");
     if cmd.is_empty() {
+        println!("{AJUDA}");
+        return Ok(());
+    }
+    // `--help` em qualquer comando mostra o uso e não executa nada (o leitor de argumentos ignora opção desconhecida)
+    if cmd != "guard" && args.iter().skip(1).any(|x| x == "--help" || x == "-h") {
         println!("{AJUDA}");
         return Ok(());
     }
@@ -237,7 +242,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
         }
         "reconcile" => cli_reconcile::rodar(&amb, &c, &a, &cwd)?,
         "board" => cli_quadro::rodar(&amb, &c, &a, &cwd)?,
-        _ => return Err(format!("`{cmd}` ainda não foi portado; use `xmem.py {cmd}`\n{AJUDA}")),
+        _ => return Err(format!("comando desconhecido: `{cmd}`\n{AJUDA}")),
     }
     Ok(())
 }

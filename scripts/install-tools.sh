@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# Copia as ferramentas do CEMV para um caminho estável (~/.local/share/cemv/bin), que as skills usam como $SB.
-# Rode de novo depois de atualizar o plugin. Até a 0.9 o caminho era ~/.local/share/secondbrain/bin: ele recebe a
-# mesma cópia, para as skills-alias e o backup antigo continuarem funcionando até a 1.0. Não altera nada fora dessas pastas.
-# Ponto de entrada único: `$SB/cemv` (lançador). Se houver um binário compilado (CEMV_BIN, o app em app/src-tauri/target/release/cemv
-# ou core/target/release), ele é instalado como `$SB/cemv-bin` e o lançador passa a usá-lo; sem binário, o lançador usa o Python.
+# Instala o `cemv` (um binário só: linha de comando e app) em um caminho estável, ~/.local/share/cemv/bin/cemv.
+# As skills e os hooks chamam esse caminho como "${SB:-$HOME/.local/share/cemv/bin}/cemv". Rode de novo depois de atualizar.
+#
+# O binário vem, nesta ordem, de: CEMV_BIN, do app compilado (app/src-tauri/target/release/cemv) ou do `cemv` só de linha
+# de comando (core/target/release/cemv). Para compilar: `cd app/src-tauri && cargo build --release` (app + comandos) ou
+# `cd core && cargo build --release` (só comandos). Sem binário o instalador para e diz isso: não há mais motor em Python.
+# O atalho do menu só é criado quando o binário é o app (ou com CEMV_APP=1).
+#
 # Uso: install-tools.sh [--check | --limpar-antigo]
 #   --check          só confere (nada é copiado) e sai com 1 se faltar ou estiver defasado
-#   --limpar-antigo  instala e remove o atalho e os ícones antigos (io.github.eltobsjr.SecondBrain); a cópia antiga das ferramentas fica
+#   --limpar-antigo  instala e remove o atalho e os ícones antigos (io.github.eltobsjr.SecondBrain)
+# Sobras do motor em Python (até a 0.10) nas pastas das ferramentas são MOVIDAS para ~/.local/share/cemv/backups/, nunca apagadas.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SB="$HOME/.local/share/cemv/bin"
 OLD="$HOME/.local/share/secondbrain/bin"
-FILES="cemv _vault.py xmem.py pend.py semana.py board.py reconcile.py specs.py painel.py automacao.py detectar.py modelos.py orcamento.py guard_publico.py infer_manifest.py add_frontmatter.py build_index.py gen_estado.py check_vault.py backup.sh install-backup.sh"
-achar_binario() {   # o binário único: o app (roda comandos sem janela) ou, na falta dele, o `cemv` do core
+APP="io.github.eltobsjr.CEMV"
+APP_ANTIGO="io.github.eltobsjr.SecondBrain"
+SCRIPTS_SH="backup.sh install-backup.sh"
+LEGADO="cemv-bin _vault.py xmem.py pend.py semana.py board.py reconcile.py specs.py painel.py automacao.py detectar.py modelos.py orcamento.py guard_publico.py infer_manifest.py add_frontmatter.py build_index.py gen_estado.py check_vault.py gui modelos __pycache__"
+
+achar_binario() {
   local c
   # CEMV_BIN definido (mesmo vazio) manda sozinho: vazio = "não instale binário"
   if [ "${CEMV_BIN+x}" = x ]; then
@@ -20,61 +28,90 @@ achar_binario() {   # o binário único: o app (roda comandos sem janela) ou, na
     return 1
   fi
   for c in "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
-    if [ -n "$c" ] && [ -x "$c" ] && [ ! -d "$c" ]; then echo "$c"; return 0; fi
+    if [ -x "$c" ] && [ ! -d "$c" ]; then echo "$c"; return 0; fi
   done
   return 1
 }
 BIN="$(achar_binario || true)"
-VER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$HERE/../.claude-plugin/plugin.json" 2>/dev/null || echo desconhecida)"
-APP="io.github.eltobsjr.CEMV"
-APP_ANTIGO="io.github.eltobsjr.SecondBrain"
+VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HERE/../.claude-plugin/plugin.json" 2>/dev/null | head -n1)"
+VER="${VER:-desconhecida}"
+e_app() { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */src-tauri/target/*) true;; *) false;; esac; }
+
+sobras() {   # imprime o que sobrou do motor em Python em $1
+  local f
+  for f in $LEGADO; do [ -e "$1/$f" ] && echo "$1/$f"; done
+  return 0
+}
 
 if [ "${1:-}" = "--check" ]; then
   bad=0
-  for f in $FILES; do
+  if [ -z "$BIN" ]; then
+    [ -x "$SB/cemv" ] || { echo "falta:      cemv (e não há binário compilado para instalar)"; bad=1; }
+  elif [ ! -f "$SB/cemv" ]; then echo "falta:      cemv"; bad=1
+  elif ! cmp -s "$BIN" "$SB/cemv"; then echo "defasado:   cemv"; bad=1; fi
+  for f in $SCRIPTS_SH; do
     [ -f "$HERE/$f" ] || continue
     if [ ! -f "$SB/$f" ]; then echo "falta:      $f"; bad=1
     elif ! cmp -s "$HERE/$f" "$SB/$f"; then echo "defasado:   $f"; bad=1; fi
   done
-  if [ -n "$BIN" ] && ! cmp -s "$BIN" "$SB/cemv-bin" 2>/dev/null; then echo "defasado:   cemv-bin"; bad=1; fi
   inst="$(cat "$SB/VERSION" 2>/dev/null || echo nenhuma)"
   [ "$inst" = "$VER" ] || { echo "versão:     instalada $inst, plugin $VER"; bad=1; }
-  if [ -d "$HERE/../modelos" ] && ! diff -rq "$HERE/../modelos" "$SB/modelos" >/dev/null 2>&1; then echo "defasado:   modelos/"; bad=1; fi
-  if [ -f "$HERE/../gui/cemv_gui.py" ] && ! cmp -s "$HERE/../gui/cemv_gui.py" "$SB/gui/cemv_gui.py" 2>/dev/null; then echo "defasado:   gui/cemv_gui.py"; bad=1; fi
+  s="$(sobras "$SB"; sobras "$OLD")"
+  [ -z "$s" ] || echo "aviso:      sobras do motor em Python (rode o instalador para arquivá-las): $(echo "$s" | wc -l) item(ns)"
   [ "$bad" = 0 ] && echo "ferramentas em dia (versão $VER) em $SB" || echo "rode: bash $HERE/install-tools.sh"
   exit "$bad"
 fi
 
-instalar_em() {   # $1 = pasta de destino
-  local dest="$1"
-  mkdir -p "$dest"; chmod 700 "$(dirname "$dest")" 2>/dev/null || true
-  for f in $FILES; do
-    [ -f "$HERE/$f" ] && install -m 755 "$HERE/$f" "$dest/$f"
-  done
-  # o binário vai por cima de um arquivo temporário e é renomeado: um cemv-bin em uso nunca fica pela metade
-  if [ -n "$BIN" ]; then install -m 755 "$BIN" "$dest/cemv-bin.novo" && mv -f "$dest/cemv-bin.novo" "$dest/cemv-bin"; fi
-  echo "$VER" > "$dest/VERSION"
-  # modelos do setup (modelos.py os procura em $dest/modelos): cópia inteira, para refletir modelo removido ou renomeado
-  if [ -d "$HERE/../modelos" ]; then
-    case "$dest" in "$SB"|"$OLD") [ -d "$dest/modelos" ] && rm -r -- "$dest/modelos";; esac   # só a cópia do próprio instalador
-    cp -r "$HERE/../modelos" "$dest/modelos"
+if [ -z "$BIN" ]; then
+  if [ -x "$SB/cemv" ]; then
+    echo "aviso: não há binário novo para instalar; fica o que já está em $SB/cemv" >&2
+  else
+    echo "erro: não achei o binário do cemv. Compile um e rode de novo:" >&2
+    echo "  (cd $HERE/../app/src-tauri && cargo build --release)   # app + comandos" >&2
+    echo "  (cd $HERE/../core && cargo build --release)            # só os comandos" >&2
+    echo "ou aponte um já pronto: CEMV_BIN=/caminho/cemv bash $0" >&2
+    exit 1
   fi
-  [ -f "$HERE/../gui/cemv_gui.py" ] && mkdir -p "$dest/gui" && cp -r "$HERE/../gui/." "$dest/gui/"
+fi
+
+ARQ="$HOME/.local/share/cemv/backups/python-$(date +%Y%m%d-%H%M%S)"
+arquivar_sobras() {   # move para o backup (não apaga) o que sobrou do motor em Python em $1
+  local d="$1" nome="$2" f feito=0
+  for f in $LEGADO; do
+    if [ -e "$d/$f" ]; then
+      mkdir -p "$ARQ/$nome" && mv -- "$d/$f" "$ARQ/$nome/$f" && feito=1
+    fi
+  done
+  [ "$feito" = 0 ] || echo "motor em Python arquivado (movido, não apagado): $ARQ/$nome"
   return 0
 }
-instalar_em "$SB"
-instalar_em "$OLD"          # caminho antigo: skills-alias secondbrain-* e quem ainda chama o caminho de antes da 0.10
+
+mkdir -p "$SB"; chmod 700 "$(dirname "$SB")" 2>/dev/null || true
+if [ -n "$BIN" ]; then
+  # por cima de um temporário e renomeado: um cemv em uso nunca fica pela metade
+  install -m 755 "$BIN" "$SB/cemv.novo" && mv -f "$SB/cemv.novo" "$SB/cemv"
+fi
+for f in $SCRIPTS_SH; do
+  [ -f "$HERE/$f" ] && install -m 755 "$HERE/$f" "$SB/$f"
+done
+echo "$VER" > "$SB/VERSION"
+arquivar_sobras "$SB" cemv-bin
+# caminho de antes da 0.10 (skills-alias e quem ainda o chama): aponta para o mesmo binário
+if [ -d "$OLD" ]; then
+  arquivar_sobras "$OLD" secondbrain-bin
+  ln -sfn "$SB/cemv" "$OLD/cemv"
+  for f in $SCRIPTS_SH; do [ -f "$OLD/$f" ] && install -m 755 "$HERE/$f" "$OLD/$f"; done
+fi
 # a unidade do systemd (install-backup.sh) chama esta cópia: se existe, acompanha a versão nova (a antiga também)
 for b in "$HOME/.local/share/cemv/backup.sh" "$HOME/.local/share/secondbrain/backup.sh"; do
   [ -f "$b" ] && install -m 755 "$HERE/backup.sh" "$b"
 done
-echo "ferramentas instaladas em $SB (e a cópia de compatibilidade em $OLD)"
-if [ -x "$SB/cemv-bin" ]; then echo "motor: binário ($SB/cemv-bin)"; else echo "motor: Python (sem binário compilado; o lançador $SB/cemv usa o xmem.py)"; fi
+echo "cemv instalado em $SB/cemv (versão $VER)"
 
 APPS="$HOME/.local/share/applications"
 ICONS="$HOME/.local/share/icons/hicolor"
-# entrada no menu de aplicativos: o app (binário único) se estiver instalado, senão a interface em Python
-if [ -x "$SB/cemv-bin" ] && { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */src-tauri/target/*) true;; *) false;; esac; }; then
+# entrada no menu de aplicativos, só quando o binário é o app
+if e_app; then
   mkdir -p "$APPS"
   cat > "$APPS/$APP.desktop" <<DESK
 [Desktop Entry]
@@ -82,26 +119,11 @@ Type=Application
 Name=CEMV
 GenericName=Memória e verificação de projetos
 Comment=Contexto, especificação, memória e verificação dos seus projetos
-Exec=$SB/cemv-bin
+Exec=$SB/cemv
 Icon=$APP
 Terminal=false
 Categories=Utility;
 StartupWMClass=dev.koto.opensidian
-DESK
-  echo "atalho criado: $APPS/$APP.desktop (app em Rust)"
-elif [ -f "$SB/gui/cemv_gui.py" ]; then
-  mkdir -p "$APPS"
-  cat > "$APPS/$APP.desktop" <<DESK
-[Desktop Entry]
-Type=Application
-Name=CEMV
-GenericName=Memória e verificação de projetos
-Comment=Contexto, especificação, memória e verificação dos seus projetos
-Exec=python3 $SB/gui/cemv_gui.py
-Icon=$APP
-Terminal=false
-Categories=Utility;
-StartupWMClass=$APP
 DESK
   echo "atalho criado: $APPS/$APP.desktop"
 fi
@@ -119,7 +141,7 @@ fi
 if [ "${1:-}" = "--limpar-antigo" ]; then
   rm -f "$APPS/$APP_ANTIGO.desktop" "$ICONS/scalable/apps/$APP_ANTIGO.svg"
   for n in 16 24 32 48 64 128 256 512; do rm -f "$ICONS/${n}x${n}/apps/$APP_ANTIGO.png"; done
-  echo "atalho e ícones antigos ($APP_ANTIGO) removidos; a cópia antiga das ferramentas em $OLD continua (skills-alias)"
+  echo "atalho e ícones antigos ($APP_ANTIGO) removidos"
 elif [ -f "$APPS/$APP_ANTIGO.desktop" ]; then
   echo "aviso: o atalho antigo ($APP_ANTIGO) continua no menu; remova com: install-tools.sh --limpar-antigo"
 fi

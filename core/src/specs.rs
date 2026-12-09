@@ -879,7 +879,7 @@ pub fn aviso_edicao(d: &Value) -> String {
     }
     let mut txt = format!("tdd-hook: {arquivo} {}. Nenhum teste foi rodado (o hook só aponta).", partes.join("; "));
     if let Some((n, c)) = crit.first().and_then(|c| c["numero"].as_u64().map(|n| (n, c))) {
-        txt += &format!(" Para provar: `xmem.py spec verificar --spec {n:03} --ca {}`.", t(&c["ca"]));
+        txt += &format!(" Para provar: `cemv spec verificar --spec {n:03} --ca {}`.", t(&c["ca"]));
     }
     txt.chars().take(560).collect()
 }
@@ -902,7 +902,7 @@ pub fn relatorio(a: &Ambiente, vault: &Path) -> String {
         }
     }
     out.push(String::new());
-    out.push("Nenhum comando foi rodado para gerar este relatório (`xmem.py spec relatorio`).".into());
+    out.push("Nenhum comando foi rodado para gerar este relatório (`cemv spec relatorio`).".into());
     out.join("\n")
 }
 
@@ -925,7 +925,7 @@ pub fn rascunho_sistema(a: &Ambiente, vault: &Path) -> String {
             continue;
         }
         if n + itens.len() > SISTEMA_MAX_LINHAS {
-            corpo.push(format!("\n(… mais specs; o limite é {SISTEMA_MAX_LINHAS} linhas: veja `xmem.py spec status`)"));
+            corpo.push(format!("\n(… mais specs; o limite é {SISTEMA_MAX_LINHAS} linhas: veja `cemv spec status`)"));
             break;
         }
         n += itens.len();
@@ -936,7 +936,7 @@ pub fn rascunho_sistema(a: &Ambiente, vault: &Path) -> String {
     if corpo.is_empty() {
         corpo = vec![String::new(), "(nenhum critério concluído ainda)".into()];
     }
-    let cab = format!("---\ntipo: sistema\natualizado: {}\nfonte: critérios concluídos das specs (xmem.py spec sistema)\n---\n\n# Sistema — o que ele faz hoje\n\nComportamento, não implementação. Cada linha vem de um critério concluído; a fonte é a spec. Reescrito ao fechar uma feature.", chrono::Local::now().date_naive());
+    let cab = format!("---\ntipo: sistema\natualizado: {}\nfonte: critérios concluídos das specs (cemv spec sistema)\n---\n\n# Sistema — o que ele faz hoje\n\nComportamento, não implementação. Cada linha vem de um critério concluído; a fonte é a spec. Reescrito ao fechar uma feature.", chrono::Local::now().date_naive());
     format!("{cab}\n{}\n", corpo.join("\n"))
 }
 

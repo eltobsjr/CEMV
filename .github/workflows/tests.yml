@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, rust]
   pull_request:
 
 permissions:
@@ -10,32 +10,22 @@ permissions:
 
 jobs:
   motor:
-    # xmem.py, board.py, hook e scripts: só biblioteca padrão do Python; os testes da interface se pulam sem GTK.
+    # O motor (core/) é Rust; o cargo já vem no runner. Não compila o app (precisa de WebKitGTK).
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
-        with:
-          python-version: ${{ matrix.python }}
-      - name: Testes
-        run: python3 -I -m unittest discover -s tests -v
+      - name: Testes do motor
+        run: cargo test --manifest-path core/Cargo.toml
+      - name: Compilar o cemv (só os comandos)
+        run: cargo build --release --manifest-path core/Cargo.toml
       - name: Guarda de publicação (padrões genéricos)
         # No CI não há lista de nomes de projetos (ela só existe no computador do dono); valem caminho pessoal, e-mail e chaves.
-        run: python3 -I scripts/guard_publico.py --tree
+        run: core/target/release/cemv guard --tree
 
-  gui:
-    # Roda também os testes de lógica da interface (leitor seguro, JS do grafo) com GTK4/libadwaita/WebKitGTK do sistema.
-    # Passou no runner em 2026-11-18: agora bloqueia como o job do motor.
-    runs-on: ubuntu-24.04
+  docs:
+    # Números, versões e skills que a documentação afirma; e o backup. Só a biblioteca padrão do Python.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - name: Dependências do sistema
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 nodejs
-      - name: Testes (com a interface)
+      - name: Testes de documentação e de backup
         run: python3 -I -m unittest discover -s tests -v

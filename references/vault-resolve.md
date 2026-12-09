@@ -99,7 +99,7 @@ Se o diretório não existir mas a pasta `~/.claude/projects/` tiver um candidat
 | commits | `commits/` | só com `--import-history` |
 | prioridade | `prioridade/atual.md` | lista consolidada |
 | estado | `ESTADO.md` | ver `references/estado-format.md` |
-| indice | `INDEX.md` | gerado por `scripts/build_index.py`; nunca editar à mão |
+| indice | `INDEX.md` | gerado por `cemv build-index`; nunca editar à mão |
 | analise | `analise/` | relatórios do `/cemv-analyze` (sem acento, para portabilidade) |
 | checklist | `CHECKLIST.md` | |
 | visao | `{Projeto} — Visão Geral.md` | |

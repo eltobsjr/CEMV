@@ -24,7 +24,7 @@ papeis:                    # papel -> caminho real dentro do vault
   rfcs: rfcs/
   prioridade: prioridade/atual.md
   estado: ESTADO.md
-  indice: INDEX.md         # mapa gerado por scripts/build_index.py (não editar à mão)
+  indice: INDEX.md         # mapa gerado por `cemv build-index` (não editar à mão)
   analise: analise/        # relatórios do /cemv-analyze
 extras:                    # pastas próprias do projeto (respeitadas, nunca "desorganização")
   - { path: requisitos/, descricao: "Requisitos, casos de uso, rastreabilidade" }

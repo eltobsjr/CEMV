@@ -3,6 +3,7 @@ tipo: arquitetura
 status: ativo
 data: 2026-11-19
 versao: 0.10.2
+atualizado: 2026-12-09   # motor e interface passaram para Rust; o Python foi removido (tag git `python-final`)
 ---
 
 # Arquitetura da memória cruzada do CEMV
@@ -17,7 +18,7 @@ Cada projeto tem o seu vault. O objetivo é um **cérebro único e navegável**:
 
 | Princípio | Como aparece aqui |
 |---|---|
-| Arquivo é a fonte da verdade; índice é cache | `xmem.db` é derivado e reconstruível (`xmem.py index --full`) |
+| Arquivo é a fonte da verdade; índice é cache | `xmem.db` é derivado e reconstruível (`cemv index --full`) |
 | Recuperar só o que está ativo | nota substituída some da busca por padrão (`--all` mostra) |
 | Nunca apagar conhecimento | substituir muda só `status` e cria aresta `supersedes`; a nota antiga fica |
 | Substituir é perigoso: exigir prova | regra dos **3 "sim"**; na dúvida, "relacionado" |
@@ -30,18 +31,18 @@ Cada projeto tem o seu vault. O objetivo é um **cérebro único e navegável**:
 
 ```
 vaults (.md)  ─┐
-memória Claude ├─►  xmem.py index  ─►  ~/.local/share/cemv/xmem.db (SQLite + FTS5, derivado)
+memória Claude ├─►  cemv index  ─►  ~/.local/share/cemv/xmem.db (SQLite + FTS5, derivado)
 CLAUDE.md     ─┘                          │
                                           ├─► skills do Claude: /cemv-recall /cemv-patterns /cemv-learn /cemv-decision /cemv-audit /cemv-context
                                           ├─► hook de início de sessão (opt-in, ≤1500 caracteres)
-                                          └─► interface nativa (GTK4 + libadwaita + WebKitGTK)
+                                          └─► app nativo (Tauri; o mesmo binário `cemv`)
 ~/GlobalSecondBrain/  (cartões de projeto, padroes/, licoes/, INDEX.md)  ◄── /cemv-patterns, global-init
 ~/backups-… / HD externo  ◄── backup.sh (inclui o vault global)
 ```
 
-Ferramentas em `~/.local/share/cemv/bin` (variável `$SB`), copiadas por `scripts/install-tools.sh`.
+O binário `cemv` fica em `~/.local/share/cemv/bin` (variável `$SB`), instalado por `scripts/install-tools.sh`. O motor está em `core/` (módulos: `indice`, `busca`, `consultas`, `quadro`, `pend`, `conciliar`, `semana`, `specs`, `painel`, `checagem`, `guard`...) e o app em `app/`. Até a 0.10 o motor era em Python (`scripts/*.py`); ele está na tag git `python-final`.
 
-## 4. Modelo de dados do índice (`scripts/xmem.py`)
+## 4. Modelo de dados do índice (`core/src/indice.rs`)
 
 - **notes**: projeto, vault, caminho, `kind` (papel da pasta), `tipo`, data, `status`, sensibilidade, política de exposição (`policy`), `inactive`.
 - **chunks**: cada seção `##`/`###` vira um trecho buscável (seção longa é quebrada em parágrafos); a nota é achada pelo melhor trecho. O `description` do frontmatter entra no texto (nas memórias do Claude ele é o resumo principal).
@@ -60,7 +61,7 @@ Ferramentas em `~/.local/share/cemv/bin` (variável `$SB`), copiadas por `script
 3. **Fusão RRF** (k=60; pesos 0,6 semântico / 0,4 palavra; pequeno bônus pelo cosseno) — mesmo desenho do Memora (`hybrid_search_scored`).
 4. **Ajustes meus, medidos:** cobertura ponderada pela raridade dos termos; siglas e identificadores (`RLS`, `parseDate`, `--verbose`) pesam 1,6×; bônus de tipo (padrão, decisão, memória) proporcional à relevância; só o que está ativo.
 
-### Qualidade medida (`tests/eval_xmem.py`)
+### Qualidade medida (`eval_xmem.py`, hoje só na tag `python-final`)
 
 O repositório é público e não guarda nenhum caso de avaliação: os casos citariam assuntos dos projetos do dono. Eles vivem em `~/.local/share/cemv/eval_local.json` (formato em `tests/eval_local.example.json`), que o script carrega sozinho, e o resultado sai no terminal: `hit@3`, `hit@5` e MRR. Rode `eval_xmem.py --save` para fixar uma linha de base; as execuções seguintes mostram a diferença. `--auto` gera consultas de item conhecido a partir do índice real (mede regressão de ranking, não a qualidade "humana").
 
@@ -74,7 +75,7 @@ Método: os ajustes da seção anterior foram calibrados em um conjunto e confer
 
 | Situação | Comando | O que entrega |
 |---|---|---|
-| Travou num problema | `xmem.py recall "<problema>"` | notas de **outros** projetos, com trecho e aviso de aplicação |
+| Travou num problema | `cemv recall "<problema>"` | notas de **outros** projetos, com trecho e aviso de aplicação |
 | Começar sessão | hook / `hook-context` | estado, notas relevantes, itens parados (≤1500 caracteres) |
 | Entender um tema | `digest "<tema>"` | notas ativas + linhagem + relacionadas (até 3 saltos) + itens abertos |
 | Gravar aprendizado/decisão | `absorb-check "<texto>"` | candidatas parecidas, classe provável, aviso de segredo, regra dos 3 "sim" |
@@ -102,22 +103,15 @@ Medido: uma **paráfrase** de decisão existente deu 0,67 (cai em "candidata"); 
 
 Segredos: os 10 padrões do Memora mais `sk-…` são checados no `absorb-check` e no `/cemv-audit`. Nada é gravado na rede em nenhum componente.
 
-## 8. Interface (`gui/cemv_gui.py`)
+## 8. Interface (app em `app/`)
 
-GTK4 + libadwaita + WebKitGTK 6 (já instalados). Barra de projetos (🔒, itens parados), busca híbrida, alternância "Outros projetos" (recall) e "Substituídas", leitor de nota (Markdown com HTML cru **escapado**, JavaScript desligado, imagens remotas bloqueadas, links `[[...]]` navegáveis), painéis de linhagem/relacionadas/citada por, **grafo** e **pendências**. Somente leitura sobre os vaults. Atalho: `~/.local/share/applications/io.github.eltobsjr.SecondBrain.desktop`.
+App Tauri para Linux, fork do Opensidian (GPL-3.0-or-later; origem e modificações em `app/UPSTREAM.md`), com as telas do CEMV por cima: Início, Quadro, Specs, Insights, Notas e o grafo dos projetos. A interface fala com o motor por comandos Tauri (`app/src-tauri/src/cemvui.rs`) que chamam `core/src/*_ui.rs`; nada passa por rede. O mesmo binário atende `cemv <comando>` sem abrir janela (`core/src/cli_main.rs`). Escrita: só o Quadro grava, e só `quadro.md` (com backup fora do vault); em vault sensível ou versionado, pede confirmação. O leitor de notas escapa HTML cru e a CSP do app proíbe script inline.
 
 ### Grafo
 
-O mapa é **calculado em Python e cacheado**, não simulado no navegador — por isso não treme:
+`cemv mapa` gera uma pasta derivada com uma nota por nota do índice, **só título e ligações** (nenhum corpo é copiado; vault com `crossmem: nenhum` nem está no índice; a pasta fica fechada ao dono), com tags `tipo-*`, `projeto-*` e `entre-projetos`. O app abre essa pasta como vault, grava uma cor por projeto em `.obsidian/graph.json` (se você já ajustou o grafo, o seu arquivo é mantido) e usa o grafo do Opensidian (compatível com o do Obsidian): busca por `path:` e `tag:`, órfãs, grafo local com profundidade. O layout pré-calculado do antigo grafo em GTK (`cemv graph --layout`, `~/.local/share/cemv/graph_layout.json`) continua no motor, mas o app não o usa.
 
-1. `graph_layout` monta cada projeto como uma ilha: repulsão em grade, mola nas arestas e gravidade no centro, posições iniciais determinísticas (espiral áurea) e nenhum sorteio.
-2. As ilhas são empacotadas como um arquipélago: espiral inicial, atração entre projetos que têm arestas entre si e folga mínima de 70 px entre cascos.
-3. O resultado vai para `~/.local/share/cemv/graph_layout.json`, atrelado a um hash do conteúdo do grafo (`graph_signature`: ids, projetos, tipos e arestas). Reindexar sem mudar nada mantém o mapa; mudar notas recalcula, e a interface só recarrega a página quando o hash muda (`--recompute` força).
-4. A página desenha um canvas estático com casco por projeto, rótulos em pílula, graus por nota, painel de relacionadas (clique seleciona, duplo clique abre a nota), busca, filtros por projeto/camada/tipo/similaridade, modo "entre projetos", modo **Local** (vizinhança de 1 ou 2 saltos da nota selecionada), zoom no cursor e "ajustar à tela". A câmera e os filtros ficam salvos em `localStorage` por assinatura do grafo.
-
-A física de 16 ms/tick que existia antes (≈ 11 s para assentar e nós ainda se mexendo) foi removida: o navegador só desenha, então pan e zoom rodam a 60 fps mesmo com ~900 notas.
-
-## 8.1 Quadro kanban (decisão 009, `scripts/board.py`)
+## 8.1 Quadro kanban (decisão 009, `core/src/quadro.rs`)
 
 Cartões **derivados** das caixas `- [ ]` (um por projeto + texto normalizado, vale a ocorrência mais recente) e decisões em `{vault}/quadro.md`, criado só quando alguém mexe, no formato do Obsidian Kanban (`## Coluna`, `- [ ] texto #P1 #etiqueta ^id`, campos `chave:: valor`).
 
@@ -133,11 +127,11 @@ Colunas: `triagem, a-fazer, fazendo, bloqueado, revisao, feito, descartado`. Cam
 
 Segurança: backup do `quadro.md` anterior fora do vault; escrita atômica; vault sensível ou versionado exige `--confirmo`; `quadro: false` no manifesto desliga; descarte em lote exige `--sim`; descartar é mover para `Descartado` (a nota de origem nunca é alterada); privacidade de leitura igual à do hook. Ordem manual dentro da coluna vem da ordem do `quadro.md`. Comandos: `board show|summary|proposals|move|add|discard`.
 
-## 8.2 Pendências vivas, ocultas e conciliadas (decisão 011, `scripts/pend.py` e `scripts/reconcile.py`)
+## 8.2 Pendências vivas, ocultas e conciliadas (decisão 011, `core/src/pend.rs` e `core/src/conciliar.rs`)
 
 Devtrack é retrato de fim de sessão: toda caixa `- [ ]` fica aberta para sempre, a menos que uma sessão posterior a reescreva. Em projetos reais, **a grande maioria dos itens abertos nunca reaparece** numa sessão seguinte. A causa é o processo, e por isso o histórico não é reescrito.
 
-**Regras (`pend.py`, sem modelo, determinístico).** O `board.derive` marca cada cartão com `oculto` e `evidencia`:
+**Regras (`pend.rs`, sem modelo, determinístico).** A derivação do quadro marca cada cartão com `oculto` e `evidencia`:
 
 | Motivo | Regra |
 |---|---|
@@ -149,11 +143,11 @@ Devtrack é retrato de fim de sessão: toda caixa `- [ ]` fica aberta para sempr
 
 `build(ocultos=False)` esconde os ocultos; `ocultos=True` traz tudo. **Uma decisão no `quadro.md` sempre vence** o ocultar. Projeto dormido não gera sem-sinal (a condição é medida contra o último devtrack, não contra a data de hoje). `xmem.open_items` (hook, digest, insights) lê do quadro, então respeita o que foi fechado ou descartado.
 
-**Conciliação (`xmem.py reconcile <projeto>`).** Confronta as pendências abertas com o git dos repositórios `ativo` do manifesto (`repos:`; `referencia` só com `--incluir-referencias`): **A** hash citado existe, ou commit posterior com o mesmo assunto (≥ 0,50 e 3+ termos); **B** parece tratar do assunto (≥ 0,35, 2+ termos); **C** arquivo citado foi alterado depois (commits com mais de 150 arquivos são ignorados). Só `--aplicar A --sim` grava, com as etiquetas `#ja-feito #reconciliado`. Também lista hashes citados nas notas que não existem em nenhum repositório e avisa de `.git` que o git não reconhece.
+**Conciliação (`cemv reconcile <projeto>`).** Confronta as pendências abertas com o git dos repositórios `ativo` do manifesto (`repos:`; `referencia` só com `--incluir-referencias`): **A** hash citado existe, ou commit posterior com o mesmo assunto (≥ 0,50 e 3+ termos); **B** parece tratar do assunto (≥ 0,35, 2+ termos); **C** arquivo citado foi alterado depois (commits com mais de 150 arquivos são ignorados). Só `--aplicar A --sim` grava, com as etiquetas `#ja-feito #reconciliado`. Também lista hashes citados nas notas que não existem em nenhum repositório e avisa de `.git` que o git não reconhece.
 
 **Limite medido num projeto real:** o texto do commit e o arquivo citado confirmam só uma pequena parte do que foi feito. Commit não é o mecanismo principal; é evidência para você decidir. O guarda do estado vivo existe porque 28 sem-sinal de 20 a 27/10 ainda estavam vivos em prosa no `prioridade/atual.md`.
 
-## 8.3 Semana, prazo e janelas (decisão 012, `scripts/semana.py`)
+## 8.3 Semana, prazo e janelas (decisão 012, `core/src/semana.rs`)
 
 Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (documento vivo carrega a data da migração e vai para o backlog); `semana` explícita ou `surgiu`; `prazo`; `feito-em` (carimbado ao concluir; a conciliação grava a data do commit; fechamento de limpeza, etiqueta `limpeza-*`, fica fora do calendário). Flags por cartão aberto: `sem-prazo`, `no-prazo`, `chegando` (até `quadro-alerta` dias, padrão 3), `hoje`, `atrasado`; sem prazo nunca atrasa. `anotar()` no `build` acrescenta `semana_ef`, `planejado`, `backlog`, `feito_semana`, `flag`, `flag_texto`, `janela`. A revisão semanal propõe por critério (prazo futuro, em andamento, bloqueado, prazo vencido, sem prazo) e só os dois primeiros são mecânicos. Capacidade por semana (`quadro-capacidade`, padrão 7) é aviso, nunca bloqueio, e conta só o que foi planejado explicitamente. Interface: Calendário (abre na última semana com registro), Agenda, Quadro e Lista; visão global com filtro de projeto. `insights --json` traz `prazos`.
 
@@ -163,7 +157,7 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 - **Clusters** (`xmem.graph_clusters`): componentes de notas de conhecimento do mesmo projeto ligadas por link ou semelhança ≥ 0,30, com ≥ 4 notas; rótulo = termo mais frequente nos títulos. Aparecem com zoom ≥ 1 ou em foco.
 - **Tarefas** em Fazendo, Bloqueado e Revisão aparecem como losangos ligados à nota de origem (`graph --json --tarefas` entrega a mesma lista).
 - **Busca no corpo:** a interface pergunta ao índice (`hybrid`) e o grafo só mostra notas cujo trecho contém todos os termos digitados.
-- **Insights** (`xmem.py insights --json`, `schema_version` 1): atividade, parados, projetos sem devtrack, contradições e saúde do quadro (órfãos, parados em andamento).
+- **Insights** (`cemv insights --json`, `schema_version` 1): atividade, parados, projetos sem devtrack, contradições e saúde do quadro (órfãos, parados em andamento).
 - `graph --json`: `{schema_version, nodes, edges[, layout][, tarefas]}`; aresta = `src, dst, type, score, origin, cross`; tipos: `links_to, related_to, supersedes, extends, contradicts, implements, references`.
 
 ## 9. Mapa Memora → CEMV (verificado no código do Memora, commit 442ca1b)
@@ -175,7 +169,7 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 | `_verify_absorb_supersede_llm` (3 sim, piso 0,55, falha segura) | regra dos 3 "sim" nas skills | adotado (o Claude é o verificador) |
 | supersessão/linhagem e `follow=active` | `status` + aresta `supersedes`, `--all` | adotado |
 | `_update_crossrefs_for_memory` (5 vizinhos, `related_to`) | `rebuild_edges` | adotado |
-| `memory_digest` (hits + linhagem + ≤3 saltos + todos) | `xmem.py digest` | adotado |
+| `memory_digest` (hits + linhagem + ≤3 saltos + todos) | `cemv digest` | adotado |
 | `generate_insights` (parado 14 d; fechado 30 d) | `insights`, `/cemv-audit` | adotado |
 | chunking de documentos (fragmentos buscáveis) | trechos por seção | adotado |
 | hook SessionStart (5 hits, ≤1500 caracteres; também após `compact`) e SessionEnd (marcador local) | `hook-context`, `session-end` | adotado, opt-in |
@@ -193,10 +187,11 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 ## 10. Operação
 
 ```bash
-scripts/install-tools.sh                         # copia ferramentas e cria o atalho do app
-python3 -I "$SB/xmem.py" index [--full]          # (re)indexa; os comandos já sincronizam sozinhos
-python3 -I -m unittest discover -s tests         # testes (xmem, interface, integridade)
-python3 -I tests/eval_xmem.py                    # qualidade da busca
+(cd app/src-tauri && cargo build --release)      # compila o binário (ou, só os comandos: cd core)
+scripts/install-tools.sh                         # instala o cemv e cria o atalho do app
+cemv index [--full]                              # (re)indexa; os comandos já sincronizam sozinhos
+(cd core && cargo test)                          # testes do motor
+(cd app/src-tauri && cargo test)                 # testes do app
 ```
 
 O índice sincroniza por data e tamanho do arquivo; `index --full` reconstrói do zero (~10 s para ~930 notas). Backup: `backup.sh` já inclui `~/GlobalSecondBrain`.

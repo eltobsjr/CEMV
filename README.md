@@ -11,7 +11,8 @@
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue">
   <img alt="19 skills" src="https://img.shields.io/badge/skills-19-8aadf4">
   <img alt="Plugin do Claude Code" src="https://img.shields.io/badge/Claude%20Code-plugin-c6a0f6">
-  <img alt="Linux" src="https://img.shields.io/badge/interface-Linux%20(GTK4)-a6da95">
+  <img alt="Motor em Rust" src="https://img.shields.io/badge/motor-Rust-f5a97f">
+  <img alt="App Linux" src="https://img.shields.io/badge/app-Linux%20(Tauri)-a6da95">
 </p>
 
 <p align="center">
@@ -54,12 +55,17 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 /plugin install cemv@cemv
 ```
 
-**2. Instale as ferramentas locais** (índice, interface, atalho e ícones), uma vez:
+**2. Compile e instale o `cemv`** (um binário só: os comandos que as skills e os hooks chamam, o índice e o app), uma vez. Precisa do [Rust](https://rustup.rs). Não há mais motor em Python:
 
 ```bash
+cd <pasta-do-plugin>/app/src-tauri && cargo build --release   # app + comandos (no Linux precisa de WebKitGTK e GTK3 de desenvolvimento)
+# ou, só os comandos, sem janela e sem essas bibliotecas:
+# cd <pasta-do-plugin>/core && cargo build --release
 bash <pasta-do-plugin>/scripts/install-tools.sh
 bash <pasta-do-plugin>/scripts/install-tools.sh --check    # confere: tem de terminar com "ferramentas em dia"
 ```
+
+O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`) e, quando o binário é o app, o atalho "CEMV" no menu e os ícones. `cemv` sem argumentos abre o app; `cemv <comando>` roda o comando sem abrir janela; no binário só de comandos, `cemv` sem argumentos lista os comandos.
 
 **3. Num projeto qualquer**, no Claude Code:
 
@@ -87,6 +93,7 @@ O Claude explora o repositório, faz perguntas e gera a estrutura. Em vaults que
 
 ```bash
 /plugin update cemv@cemv                                   # no Claude Code
+(cd <pasta-do-plugin>/app/src-tauri && cargo build --release)   # recompila
 bash <pasta-do-plugin>/scripts/install-tools.sh            # de novo, no terminal
 ```
 
@@ -103,18 +110,18 @@ Não. Nada é movido, renomeado ou apagado. Num vault sem manifesto, `cemv auto 
 <details id="vindo-da-09-ou-antes">
 <summary><b>Vindo da 0.9 ou antes (nome antigo)</b></summary>
 
-Instale o plugin novo (`/plugin marketplace add eltobsjr/cemv` e `/plugin install cemv@cemv`; o GitHub redireciona `eltobsjr/secondbrain`) e rode o instalador: ele grava em `~/.local/share/cemv/bin` e mantém uma cópia em `~/.local/share/secondbrain/bin`.
+Instale o plugin novo (`/plugin marketplace add eltobsjr/cemv` e `/plugin install cemv@cemv`; o GitHub redireciona `eltobsjr/secondbrain`) e compile o binário e rode o instalador: ele grava em `~/.local/share/cemv/bin` e deixa em `~/.local/share/secondbrain/bin` um link para o mesmo binário. O motor em Python (até a 0.10) que estiver nessas pastas é **movido** para `~/.local/share/cemv/backups/python-<data>/`, nunca apagado.
 
 - **Dados:** continuam sendo lidos da pasta antiga até você copiá-los. `cemv auto migrar-dados` mostra o plano e, com `--sim`, copia (nunca apaga a antiga).
 - **Comandos:** os `/secondbrain-*` são aliases finos (não ocupam contexto) que levam aos `/cemv-*`. As variáveis `SECONDBRAIN_*` valem como reserva das `CEMV_*`.
 - **Limpeza:** atalho e ícones antigos saem com `install-tools.sh --limpar-antigo`; as unidades antigas do backup, com `install-backup.sh --limpar-antigo`.
-- **Guarda de publicação:** se o hook foi instalado antes, reinstale com `python3 scripts/guard_publico.py --instalar-hook --force`.
+- **Guarda de publicação:** se o hook foi instalado antes (ele chamava o Python), reinstale com `"$HOME/.local/share/cemv/bin/cemv" guard --instalar-hook --force`, dentro do repositório.
 </details>
 
 <details>
 <summary><b>Idioma</b></summary>
 
-Português do Brasil primeiro: skills, mensagens e documentação. Os textos para o usuário ficam reunidos (por exemplo `MSG` em `scripts/specs.py`) para facilitar a tradução depois. O idioma do *seu* projeto é perguntado no setup e vale para o que for gerado nele.
+Português do Brasil primeiro: skills, mensagens e documentação. Os textos para o usuário ficam nas skills e no código do motor (`core/src/`). O idioma do *seu* projeto é perguntado no setup e vale para o que for gerado nele.
 </details>
 
 ---
@@ -283,11 +290,11 @@ E na memória local do Claude Code:
 ### Estrutura modular
 
 - **Módulos ligáveis:** ative só o que o projeto usa; mude depois com `/cemv-setup --estrutura` ou editando o manifesto.
-- **Vaults existentes não são refeitos.** `scripts/infer_manifest.py` infere o manifesto a partir do que já existe (dry-run), e `scripts/add_frontmatter.py` acrescenta `tipo` e `data` às notas sem frontmatter. Nada é movido, renomeado ou apagado.
+- **Vaults existentes não são refeitos.** `cemv infer-manifest` infere o manifesto a partir do que já existe (dry-run), e `cemv add-frontmatter` acrescenta `tipo` e `data` às notas sem frontmatter. Nada é movido, renomeado ou apagado.
 - **Quadro por convite:** `quadro: manual` (padrão do setup novo) só mostra o que o dono aceitou pôr no quadro; ao entrar, o `/cemv-context` mostra onde parou, para onde vai e as candidatas (`board propose`) e pergunta uma vez. `derivado` (ou sem a chave) é o comportamento antigo; `off` desliga. Regras em `references/quadro-convite.md`.
 - **Pasta nova não é "desorganização":** o `/cemv-audit` valida o vault contra o manifesto dele.
 - **`ESTADO.md`:** retrato de uma página, reescrito a cada `/cemv-devtrack`, que `/cemv-context` lê no lugar do devtrack inteiro.
-- **`INDEX.md`:** mapa do vault (tipo, data e título de cada nota), gerado por `scripts/build_index.py` sem modelo.
+- **`INDEX.md`:** mapa do vault (tipo, data e título de cada nota), gerado por `cemv build-index` sem modelo.
 - **Relações entre notas** (frontmatter, opcionais): `substitui`, `contradiz`, `estende`, `implementa`, `referencia`, `relacionado` e `origem` (de qual nota/projeto veio). Uma nota substituída nunca é apagada: só muda de `status` e some da busca por padrão.
 
 ### Privacidade por vault
@@ -300,26 +307,24 @@ Detalhes: [`references/vault-resolve.md`](references/vault-resolve.md) e [`refer
 
 ## Memória cruzada e interface
 
-### O motor: `scripts/xmem.py`
+### O motor: `cemv` (`core/`)
 
-Índice derivado (SQLite + FTS5, sem rede e sem modelo) sobre todos os vaults, a memória do Claude Code e os `CLAUDE.md`. Busca híbrida (RRF), arestas tipadas, linhagem de substituição e os comandos `recall`, `digest`, `absorb-check`, `patterns`, `dups` e `insights`. O índice pode ser apagado e reconstruído a qualquer momento: **os `.md` continuam sendo a fonte da verdade.**
+Escrito em Rust, sem rede e sem modelo. Mantém um índice derivado (SQLite + FTS5) sobre todos os vaults, a memória do Claude Code e os `CLAUDE.md`. Busca híbrida (RRF), arestas tipadas, linhagem de substituição e os comandos `recall`, `digest`, `absorb-check`, `patterns`, `dups` e `insights`; mais o quadro (`board`), as specs (`spec`), o painel, a conciliação com o git, os hooks, o `check` de integridade do vault e a guarda de publicação. O índice pode ser apagado e reconstruído a qualquer momento: **os `.md` continuam sendo a fonte da verdade.**
 
-### A interface nativa
+### O app
 
-GTK4 + libadwaita + WebKitGTK, para Linux. Abra pelo atalho "CEMV" no menu de aplicativos ou com `python3 ~/.local/share/cemv/bin/gui/cemv_gui.py`.
+Um app nativo (Tauri, para Linux) que é o **mesmo binário** do motor. É um fork do [Opensidian](https://github.com/jpzk/opensidian) (editor de notas compatível com Obsidian, GPL-3.0-or-later; veja [`app/UPSTREAM.md`](app/UPSTREAM.md)) com as telas do CEMV por cima. Abra pelo atalho "CEMV" no menu ou com `cemv`; cada vault abre em outra janela. As telas do CEMV ficam no botão **CEMV** e têm seletor de projeto (inclui "Todos os projetos"):
 
-<p align="center"><img src="assets/screenshots/grafo.png" alt="Grafo com foco no projeto, clusters e arestas tipadas" width="49%"> <img src="assets/screenshots/quadro.png" alt="Quadro kanban com detalhe do cartão" width="49%"></p>
-<p align="center"><img src="assets/screenshots/leitor.png" alt="Leitor de notas com coluna de contexto" width="49%"> <img src="assets/screenshots/insights.png" alt="Página Insights" width="49%"></p>
-<p align="center"><sub>Capturas feitas sobre um vault fictício (três projetos inventados), nunca sobre dados reais.</sub></p>
-
-| Página | O que tem |
+| Tela | O que tem |
 |---|---|
-| **Notas** | Leitor com coluna de contexto (sumário, relações, itens) e busca com escopo (este projeto / todos / outros). |
-| **Grafo** | Layout pré-calculado: cada projeto vira uma ilha, sem física no navegador, então pan e zoom não tremem. Filtros e detalhe nas laterais; modos Tudo / Entre projetos / Vizinhança / Isoladas; tarefas em andamento como losangos; **foco em projeto** (clique no casco ou no nome; `Esc` volta); linha do tempo, filtro de etiquetas, busca no corpo das notas e clusters temáticos por projeto. |
-| **Quadro** | Arrastar e soltar, detalhe do cartão, triagem em lote com confirmação, criar cartão, reordenar, modo Lista, filtro de etiqueta e atalhos (`n` novo, `/` filtrar, `l` lista, `Esc` fecha). |
+| **Início** | Onde o projeto parou, a próxima ação, o que está parado e o que precisa de atenção. |
+| **Quadro** | Calendário por semana, agenda por prazo, kanban, lista e visão por projetos. Mover (também arrastando), planejar semana, prazo, criar cartão, descartar em lote; filtros e atalhos (`n` novo, `l c a` troca a visão). Gravar em vault sensível ou versionado pede confirmação. |
+| **Specs** | Critérios de cada spec e o estado da prova. Aprovar mostra o **texto exato** do comando; verificar roda só o aprovado, com a saída ao vivo. |
 | **Insights** | Atividade por projeto, itens parados, projetos sem devtrack, contradições e a saúde do quadro. |
+| **Notas** | Busca com escopo (este projeto, todos, outros) e leitor com os links entre notas. |
+| **Grafo dos projetos** | Gera o mapa entre projetos (só títulos e ligações) e abre no grafo do app, uma cor por projeto, com filtros por tipo, projeto e "entre projetos". |
 
-Tema claro e escuro por tokens únicos (`gui/theme.py`). Só o Quadro grava, e só `quadro.md` (com backup fora do vault).
+Só o Quadro grava, e só `quadro.md` (com backup fora do vault). Limitações: "Abrir nota" abre o vault do projeto em outra janela, sem ir direto à nota; o identificador do app e os arquivos de configuração (`~/.opensidian.json`) ainda são os do upstream.
 
 ### Vault global
 
@@ -327,7 +332,7 @@ Tema claro e escuro por tokens únicos (`gui/theme.py`). Só o Quadro grava, e s
 
 ### Qualidade da busca (medida por você)
 
-`tests/eval_xmem.py` mede `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/cemv/eval_local.json` (o repositório não traz casos, por ser público).
+O medidor da qualidade da busca (`eval_xmem.py`: `hit@3`, `hit@5` e MRR contra casos seus em `~/.local/share/cemv/eval_local.json`) era em Python e saiu com ele; está na tag git `python-final` e ainda não foi portado.
 
 A busca é lexical: entende siglas e termos técnicos bem, acha flexões em português (autenticar, autenticação), e o título, o projeto e o tipo da nota contam como contexto. Sinônimos ficam por conta de quem busca (`recall --tambem "outra forma de dizer"`, repetível, com as listas fundidas por RRF). Os casos podem ser dos tipos `acha`, `atual` (a nota nova vence a superada) e `nenhuma` (nada no acervo responde), e o resultado sai com intervalo de confiança.
 
@@ -347,7 +352,7 @@ Arquitetura completa, limiares e limites: [`docs/ARQUITETURA-MEMORIA-CRUZADA.md`
 
 O repositório é público e contém só a ferramenta. O que é seu fica fora dele, no seu computador: os vaults de cada projeto, o índice (`~/.local/share/cemv/xmem.db`), os backups, os casos de avaliação (`eval_local.json`) e uma lista de termos proibidos (`denylist.txt`).
 
-A **guarda de publicação** usa essa lista, mais os nomes dos projetos que o índice conhece, para barrar commit e push que citem qualquer um deles, e também caminho da pasta pessoal, e-mail e chaves. Instale uma vez, neste repositório: `python3 scripts/guard_publico.py --instalar-hook`. No CI roda só a parte genérica, porque os nomes não existem lá.
+A **guarda de publicação** usa essa lista, mais os nomes dos projetos que o índice conhece, para barrar commit e push que citem qualquer um deles, e também caminho da pasta pessoal, e-mail e chaves. Instale uma vez, neste repositório: `cemv guard --instalar-hook`. No CI roda só a parte genérica, porque os nomes não existem lá.
 
 ---
 
@@ -356,15 +361,17 @@ A **guarda de publicação** usa essa lista, mais os nomes dos projetos que o í
 ### Testes
 
 ```bash
-python3 -I -m unittest discover -s tests          # motor, privacidade, linhagem, quadro, hook, interface (a interface se pula sem GTK)
-python3 -I tests/eval_xmem.py                     # qualidade da busca (conjuntos de ajuste e reservado)
-python3 -I tests/eval_xmem.py --auto --save       # 150 consultas geradas do seu índice; --save grava a linha de base
+(cd core && cargo test)                           # motor: privacidade, quadro, specs, mapa, orçamento das skills
+(cd app/src-tauri && cargo test)                  # app (testes do upstream mais os do CEMV)
+python3 -I -m unittest discover -s tests          # documentação (números, versões, skills) e backup; só a biblioteca padrão do Python
+cemv orcamento                                    # quanto cada skill custa de contexto (caracteres e tokens estimados)
+cemv check <pasta-do-vault>                       # integridade de um vault (e do ciclo de vida das notas)
+cemv check --nota <arquivo.md>                    # confere uma nota recém-gravada
+cemv proximo decisoes                             # próximo número sequencial (decisoes, features, rfcs, postmortems)
 claude plugin eval . --tag free --runs 1 --no-publish --allow-tools Write   # evals/: a skill certa dispara e nada grava antes do sim (gasta chamadas do modelo)
-python3 -I scripts/check_vault.py <pasta-do-vault>     # integridade de um vault (e do ciclo de vida das notas)
-python3 -I scripts/check_vault.py --nota <arquivo.md>  # confere uma nota recém-gravada
-python3 -I scripts/xmem.py proximo decisoes            # próximo número sequencial (decisoes, features, rfcs, postmortems)
-python3 -I scripts/orcamento.py                        # quanto cada skill custa de contexto (caracteres e tokens estimados)
 ```
+
+O motor tem poucos testes (13: comandos principais, quadro, specs, mapa, privacidade e orçamento das skills); o app roda os do upstream mais os do CEMV (mais de mil). Até a 0.10 o motor era verificado contra o Python (375 testes e 14 comparações de saída); esse conjunto saiu junto com o Python e está na tag git `python-final`. Ampliar a cobertura do motor é trabalho que ficou por fazer.
 
 Casos que tocam vault sensível ficam fora do repositório, em `~/.local/share/cemv/eval_local.json` (carregado sozinho).
 
@@ -377,26 +384,16 @@ cemv/
 ├── LICENSE                            ← MIT
 ├── skills/                            ← as 19 skills (uma pasta por skill) e os aliases secondbrain-*
 ├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
+├── core/                              ← motor em Rust (`cemv-core`, MIT): todos os comandos; o binário só de linha de comando
+├── app/                               ← app (fork do Opensidian, GPL-3.0-or-later); o binário `cemv` com janela e comandos
 ├── scripts/
-│   ├── xmem.py                        ← memória cruzada: índice, busca, recall, digest, absorb-check, patterns
-│   ├── specs.py                       ← V: critérios das specs, aprovação fora do vault, prova, reconferir (`cemv spec`)
-│   ├── painel.py / automacao.py       ← painel curto do projeto; rascunhos, avisos, revisão semanal, migração (só propõem)
-│   ├── detectar.py / modelos.py       ← setup: detecta testes, CI e tipo; preenche os modelos sem sobrescrever
-│   ├── orcamento.py                   ← orçamento de contexto das skills (descrições e corpos)
-│   ├── install-tools.sh               ← instala ferramentas em ~/.local/share/cemv/bin, ícones e atalho
-│   ├── infer_manifest.py              ← infere o manifesto de um vault existente (dry-run)
-│   ├── add_frontmatter.py             ← tipo/data nas notas sem frontmatter (aditivo, dry-run)
-│   ├── build_index.py                 ← gera o INDEX.md do vault
-│   ├── gen_estado.py                  ← rascunho de ESTADO.md a partir do último devtrack
-│   ├── check_vault.py                 ← integridade: links, manifesto, caminhos do CLAUDE.md, memória
-│   ├── backup.sh / install-backup.sh  ← backup em HD externo (só copia) e gatilho ao conectar o HD
-│   └── _vault.py                      ← utilitários comuns
-├── gui/                               ← interface nativa (GTK4 + libadwaita + WebKitGTK)
-├── assets/                            ← logo (SVG e PNG, gerado por build_logo.py) e capturas de tela
+│   ├── install-tools.sh               ← instala o binário em ~/.local/share/cemv/bin, ícones e atalho
+│   └── backup.sh / install-backup.sh  ← backup em HD externo (só copia) e gatilho ao conectar o HD
+├── assets/                            ← logo (SVG e PNG, gerado por build_logo.py) e capturas de tela (da interface antiga)
 ├── references/                        ← protocolo comum, modelo do manifesto, formato do ESTADO, devtrack, TDD proporcional
 ├── modelos/                           ← modelos do setup: app mobile, web com banco, CLI e oito documentos
-├── docs/                              ← arquitetura da memória cruzada
-├── tests/                             ← testes (xmem, interface) e avaliação de qualidade da busca
+├── docs/                              ← arquitetura da memória cruzada e guia do porte para Rust
+├── tests/                             ← testes de documentação e de backup (Python, só biblioteca padrão)
 ├── evals/                             ← casos do `claude plugin eval` e GATILHOS.md (as frases de cada skill)
 ├── package.json
 └── README.md

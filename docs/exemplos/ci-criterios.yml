@@ -15,6 +15,8 @@ jobs:
         with:
           repository: eltobsjr/secondbrain
           path: .cemv-plugin
+      - name: Compilar o cemv (só os comandos)
+        run: cargo build --release --manifest-path .cemv-plugin/core/Cargo.toml
       - name: Tabela dos critérios
         run: |
-          python3 -I .cemv-plugin/scripts/xmem.py spec relatorio --vault AppLojaSecondBrain >> "$GITHUB_STEP_SUMMARY"
+          .cemv-plugin/core/target/release/cemv spec relatorio --vault AppLojaSecondBrain >> "$GITHUB_STEP_SUMMARY"

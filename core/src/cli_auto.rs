@@ -53,7 +53,7 @@ fn rascunho_devtrack(a: &Ambiente, c: &Connection, projeto: &str, hoje: NaiveDat
     };
     let arqs: Vec<&str> = stat.lines().collect();
     let mut out: Vec<String> = vec!["---".into(), "tipo: devtrack".into(), format!("data: {hoje}"),
-        "resumo: \"[NEEDS CLARIFICATION: uma frase do que mudou e do que ficou aberto]\"".into(), "origem: rascunho do git (xmem.py auto rascunho-devtrack)".into(),
+        "resumo: \"[NEEDS CLARIFICATION: uma frase do que mudou e do que ficou aberto]\"".into(), "origem: rascunho do git (cemv auto rascunho-devtrack)".into(),
         "---".into(), String::new(), format!("# {hoje} — [NEEDS CLARIFICATION: título]"), String::new(),
         format!("## Commits desde o último devtrack ({})", if desde.is_empty() { "nenhum" } else { &desde }), String::new()];
     if log.is_empty() {
@@ -215,7 +215,7 @@ fn migrar(a: &Ambiente, vault: &Path, sim: bool) -> R<()> {
     let pasta = a.dado("backups/migracao");
     let destino = pasta.join(format!("{nome}-{}", Local::now().format("%Y%m%d-%H%M%S")));
     if !sim {
-        println!("Plano: 1) copia completa de {} para {}; 2) inferir o manifesto (infer_manifest.py) e gravar só o _secondbrain.md. Nada é movido, renomeado ou apagado. Confirme com --sim.", vault.display(), destino.display());
+        println!("Plano: 1) copia completa de {} para {}; 2) inferir o manifesto (cemv infer-manifest) e gravar só o _secondbrain.md. Nada é movido, renomeado ou apagado. Confirme com --sim.", vault.display(), destino.display());
         return Ok(());
     }
     if destino.starts_with(&vault) {
@@ -266,7 +266,7 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
             println!("{}", if linhas.is_empty() { "- nenhum aviso".into() } else { linhas.join("\n") });
             if semanal {
                 let fp = d["feito_proposto"].as_array().cloned().unwrap_or_default();
-                println!("\nO git confirma {} pendência(s) (proposta; feche com `xmem.py reconcile {projeto} --aplicar A --sim`):", fp.len());
+                println!("\nO git confirma {} pendência(s) (proposta; feche com `cemv reconcile {projeto} --aplicar A --sim`):", fp.len());
                 let linhas: Vec<String> = fp.iter().map(|x| format!("- {} {}", t(&x["id"]), t(&x["titulo"]))).collect();
                 println!("{}", if linhas.is_empty() { "- nenhuma".into() } else { linhas.join("\n") });
             }

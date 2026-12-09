@@ -243,7 +243,7 @@ class CemvNomeTest(unittest.TestCase):
 
     def test_nome_tecnico_mantido_e_guarda_conhece_o_nome_novo(self):
         self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["name"], "cemv", "0.10: o nome técnico virou cemv (aliases secondbrain-* até a 1.0)")
-        self.assertIn('"cemv"', ler("scripts", "guard_publico.py"))
+        self.assertIn('"cemv"', ler("core", "src", "guard.rs"))
         self.assertIn("cemv", json.loads(ler(".claude-plugin", "plugin.json"))["keywords"])
 
 

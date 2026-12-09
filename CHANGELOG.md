@@ -4,6 +4,22 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+### Alterado (quebra compatibilidade)
+- **O motor passou de Python para Rust** (`core/`, crate `cemv-core`), em um **binário só** (`cemv`): os comandos que as skills e os hooks chamam, o índice e o app. As skills, as referências, os hooks e o instalador chamam `"${SB:-$HOME/.local/share/cemv/bin}/cemv" <comando>` (antes `python3 -I .../xmem.py` e os outros scripts). É preciso compilar o binário (`cargo build --release` em `app/src-tauri/` ou em `core/`) e rodar `scripts/install-tools.sh`; não há mais motor em Python nem reserva.
+- `scripts/install-tools.sh` instala só o binário (e `backup.sh`, `install-backup.sh`, ícones e atalho). O motor em Python que existir em `~/.local/share/cemv/bin` e `~/.local/share/secondbrain/bin` é movido para `~/.local/share/cemv/backups/python-<data>/`, nunca apagado. `~/.local/share/secondbrain/bin/cemv` vira um link para o mesmo binário.
+- Os hooks de git da guarda de publicação (`cemv guard --instalar-hook`) chamam o binário (o do repositório, o instalado ou o do `PATH`); quem instalou antes deve reinstalar com `--force`.
+- O orçamento de contexto das skills caiu (as chamadas ficaram mais curtas).
+
+### Adicionado
+- **App** (`app/`, fork do Opensidian, GPL-3.0-or-later): Início, Quadro completo (calendário, agenda, kanban, lista, projetos; mover, planejar, prazo, criar, descartar em lote), Specs (aprovar o texto exato do comando e verificar com saída ao vivo), Insights, Notas e o grafo dos projetos com filtros por tipo, projeto e "entre projetos". O binário do app se chama `cemv`; sem argumentos abre a janela e, com um comando, roda o comando sem abrir janela.
+- `cemv mapa`: pasta derivada com título e ligações das notas, para o grafo do app (tags de tipo, projeto e "entre projetos").
+- Guarda de publicação: tolera e-mail e caminho de exemplo só em linha idêntica à do original em arquivo de terceiros (`app/`).
+- `core/tests/orcamento_skills.rs`: o teto de contexto por skill e o total, que `tests/test_orcamento.py` cobrava.
+
+### Removido
+- Todo o motor em Python (`scripts/*.py`), a interface em GTK4 (`gui/`), os 375 testes Python do motor e da interface, as 14 comparações Rust x Python e o medidor de qualidade da busca (`tests/eval_xmem.py`, ainda sem porte). Tudo continua na tag git `python-final`. Ficam só os testes Python de documentação e de backup (`tests/`, biblioteca padrão).
+- As capturas de tela em `assets/screenshots/` mostram a interface antiga (GTK) e saíram do README; precisam ser refeitas com o app.
+
 ## [0.10.2] - 2026-12-07
 
 ### Adicionado

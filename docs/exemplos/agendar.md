@@ -3,10 +3,10 @@
 Nada aqui é instalado pelo plugin: copie à mão se quiser. Os dois comandos só leem e só propõem; nenhum grava nota, memória ou quadro.
 
 ```bash
-X="$HOME/.local/share/cemv/bin/xmem.py"
-python3 -I "$X" auto semanal app-loja        # avisos (fato velho, spec parada, revisão vencida) + "feito" que o git confirma
-python3 -I "$X" auto avisos app-loja --json  # só os avisos, para integrar
-python3 -I "$HOME/.local/share/cemv/bin/check_vault.py" ~/dev/app-loja/AppLojaSecondBrain   # auditoria mecânica
+X="$HOME/.local/share/cemv/bin/cemv"
+"$X" auto semanal app-loja        # avisos (fato velho, spec parada, revisão vencida) + "feito" que o git confirma
+"$X" auto avisos app-loja --json  # só os avisos, para integrar
+"$X" check ~/dev/app-loja/AppLojaSecondBrain   # auditoria mecânica
 ```
 
 ## systemd (usuário, sem sudo)
@@ -19,7 +19,7 @@ Description=Revisão semanal do CEMV (só leitura)
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'python3 -I %h/.local/share/cemv/bin/xmem.py auto semanal app-loja > %h/.local/share/cemv/semanal-app-loja.txt'
+ExecStart=/bin/sh -c '%h/.local/share/cemv/bin/cemv auto semanal app-loja > %h/.local/share/cemv/semanal-app-loja.txt'
 ```
 
 `~/.config/systemd/user/cemv-semanal.timer`:
@@ -41,9 +41,9 @@ Ative com `systemctl --user enable --now cemv-semanal.timer`; o relatório fica 
 ## cron
 
 ```cron
-0 9 * * 1  python3 -I $HOME/.local/share/cemv/bin/xmem.py auto semanal app-loja > $HOME/.local/share/cemv/semanal-app-loja.txt 2>&1
+0 9 * * 1  $HOME/.local/share/cemv/bin/cemv auto semanal app-loja > $HOME/.local/share/cemv/semanal-app-loja.txt 2>&1
 ```
 
 ## O que nunca é automatizado
 
-Gravar memória, mudar status por passo manual, rodar comando de verificação novo ou alterado, apagar ou substituir nota, commitar ou publicar. Para fechar o que o git confirma, quem roda é você: `xmem.py reconcile app-loja --aplicar A --sim`.
+Gravar memória, mudar status por passo manual, rodar comando de verificação novo ou alterado, apagar ou substituir nota, commitar ou publicar. Para fechar o que o git confirma, quem roda é você: `cemv reconcile app-loja --aplicar A --sim`.

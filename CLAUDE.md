@@ -28,16 +28,18 @@ Este projeto é o **CEMV** (antes SecondBrain; desde a 0.10 o plugin se chama `c
 - **C — Contexto:** `/cemv-setup`, `/cemv-context`, `/cemv-resume`, `/cemv-standup`, `/cemv-analyze`, `/cemv-onboarding`
 - **E — Especificação:** `/cemv-feature`, `/cemv-rfc`, `/cemv-decision`, `/cemv-board`, `/cemv-readme`
 - **M — Memória:** `/cemv-devtrack`, `/cemv-learn`, `/cemv-recall`, `/cemv-patterns`, `/cemv-postmortem`, `/cemv-release`, `/cemv-backup`
-- **V — Verificação:** `/cemv-audit`, o modo `/cemv-feature verificar` e o motor `xmem.py spec` (roda só o comando aprovado pelo dono e guarda a prova)
+- **V — Verificação:** `/cemv-audit`, o modo `/cemv-feature verificar` e o comando `cemv spec` (roda só o comando aprovado pelo dono e guarda a prova)
 
 ## Trabalhando neste repositório
 
-- As ferramentas ficam em `scripts/` (motor `xmem.py`, que encaixa `board.py`, `specs.py`, `painel.py`, `automacao.py` e `reconcile.py`; instalador `install-tools.sh`), os modelos do setup em `modelos/` e a interface em `gui/`.
-- Orçamento de contexto: `python3 -I scripts/orcamento.py`; o teste cobra teto por skill. Comando novo no motor vai num módulo com `add_parser(sp)`, não no `xmem.py`.
-- Antes de propor commit, rode `python3 -I -m unittest discover -s tests`.
+- **Um binário só, em Rust.** O motor (todos os comandos `cemv ...`) fica em `core/` (crate `cemv-core`, MIT); o app (fork do Opensidian, GPL-3.0-or-later, origem em `app/UPSTREAM.md`) fica em `app/` e usa o motor como biblioteca. As skills e os hooks chamam `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`, instalado por `scripts/install-tools.sh`. Não existe mais motor em Python: ele está na tag git `python-final`.
+- Compilar e testar (o `cargo` roda de dentro da pasta): `(cd core && cargo test)`, `(cd app/src-tauri && cargo build --release && cargo test)`. Os modelos do setup ficam em `modelos/` e são embutidos no binário: mudar um exige recompilar.
+- Comando novo no motor: módulo próprio em `core/src/`, entrada no `match` de `core/src/cli_main.rs` e linha no texto de uso (`AJUDA`). Telas do app: `app/ui/cemv-*.js` e `app/src-tauri/src/cemvui.rs`; mudanças em arquivo do upstream ficam registradas em `app/UPSTREAM.md`.
+- Orçamento de contexto: `cemv orcamento`; o teste `core/tests/orcamento_skills.rs` cobra o teto por skill e o total.
+- Antes de propor commit, rode `(cd core && cargo test)`, `(cd app/src-tauri && cargo test)` e `python3 -I -m unittest discover -s tests` (este só confere documentação e backup).
 - Detalhes de arquitetura em `docs/ARQUITETURA-MEMORIA-CRUZADA.md`.
 - O logo é gerado por `assets/logo/build_logo.py`; não edite os SVGs à mão.
-- **Este repositório é público e só tem a ferramenta.** Nada dos projetos do dono pode entrar nele: nome de projeto, de pessoa ou de empresa, caso de teste real, número de uso, caminho da pasta pessoal. Use exemplos fictícios (`app-loja`, `projeto-exemplo`). O que é pessoal fica só no computador dele (`~/.local/share/cemv/`, os vaults e `SecondBrainSecondBrain/`). A guarda `scripts/guard_publico.py` barra commit e push; se ela reclamar, troque o texto por um exemplo fictício em vez de contorná-la.
+- **Este repositório é público e só tem a ferramenta.** Nada dos projetos do dono pode entrar nele: nome de projeto, de pessoa ou de empresa, caso de teste real, número de uso, caminho da pasta pessoal. Use exemplos fictícios (`app-loja`, `projeto-exemplo`). O que é pessoal fica só no computador dele (`~/.local/share/cemv/`, os vaults e `SecondBrainSecondBrain/`). A guarda (`cemv guard`, hooks instalados com `cemv guard --instalar-hook`) barra commit e push; se ela reclamar, troque o texto por um exemplo fictício em vez de contorná-la.
 
 ## Commits
 

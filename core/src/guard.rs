@@ -241,7 +241,7 @@ fn instalar_hooks(repo: &Path, forcar: bool) -> R<i32> {
         }
         // sem o binário, o `exec` falha e o git barra: nunca passa sem conferir
         let pre: String = crate::cli_main::prefixo_do_executavel().iter().map(|p| format!("{p} ")).collect();
-        let hook = format!("#!/bin/sh\n# {MARCA}: barra dado pessoal e nome de projeto antes de ir para o repositório público\nG=\"{eu}\"\n[ -x \"$G\" ] || {{ G=cemv; PRE=; }}\nexec \"$G\" ${{PRE-{pre}}}guard {modo}\n");
+        let hook = format!("#!/bin/sh\n# {MARCA}: barra dado pessoal e nome de projeto antes de ir para o repositório público\nG=\"{eu}\"\n[ -x \"$G\" ] || {{ G=\"$HOME/.local/share/cemv/bin/cemv\"; PRE=; }}\n[ -x \"$G\" ] || {{ G=cemv; PRE=; }}\nexec \"$G\" ${{PRE-{pre}}}guard {modo}\n");
         std::fs::write(&alvo, hook).map_err(e)?;
         std::fs::set_permissions(&alvo, std::fs::Permissions::from_mode(0o755)).map_err(e)?;
         feitos.push(nome);

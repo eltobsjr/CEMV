@@ -226,7 +226,7 @@ fn linhas_cemv(a: &Ambiente, vault: &Path) -> Vec<String> {
         partes.push(format!("{semp} concluído(s) sem prova"));
     }
     if !partes.is_empty() {
-        out.push(format!("Specs: {} (`xmem.py spec status`).", partes.join(", ")));
+        out.push(format!("Specs: {} (`cemv spec status`).", partes.join(", ")));
     }
     let proj = specs::pasta_projeto(vault);
     let mapa = specs::mapa_ligacoes(vault);
@@ -354,9 +354,9 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
     parados.sort_by_key(|x| -x.0);
     let n = parados.iter().take(50).filter(|x| x.0 > PARADO_DIAS && x.1 == "devtrack").count();
     if n > 0 {
-        out.push(format!("{n} item(ns) em aberto parado(s) há mais de {PARADO_DIAS} dias (veja o quadro: `xmem.py board show`)."));
+        out.push(format!("{n} item(ns) em aberto parado(s) há mais de {PARADO_DIAS} dias (veja o quadro: `cemv board show`)."));
     }
-    out.push("Memória cruzada: `xmem.py recall \"<problema>\"` (em ~/.local/share/cemv/bin; busca em outros projetos).".into());
+    out.push("Memória cruzada: `cemv recall \"<problema>\"` (busca em outros projetos).".into());
     let mut texto = sanear_injecao(&out.join("\n"));
     if texto.chars().count() > max {
         // corta na última linha inteira

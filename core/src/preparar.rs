@@ -177,8 +177,8 @@ pub fn indice_do_vault(v: &Path) -> R<(String, usize)> {
     }
     let total = cabeca.iter().chain(&corpo).filter(|l| l.starts_with("- [[")).count();
     let retrato = if v.join("ESTADO.md").is_file() { " Retrato atual: [[ESTADO]]." } else { "" };
-    let mut out = vec!["---".to_string(), "tipo: indice".into(), format!("gerado: {}", Local::now().date_naive()), "gerado-por: scripts/build_index.py".into(), "---".into(), String::new(),
-        format!("# Índice — {nome}"), String::new(), "> Gerado automaticamente. **Não edite**; rode `build_index.py` (o `/cemv-devtrack` já faz isso).".into(),
+    let mut out = vec!["---".to_string(), "tipo: indice".into(), format!("gerado: {}", Local::now().date_naive()), "gerado-por: cemv build-index".into(), "---".into(), String::new(),
+        format!("# Índice — {nome}"), String::new(), "> Gerado automaticamente. **Não edite**; rode `cemv build-index` (o `/cemv-devtrack` já faz isso).".into(),
         format!("> Mapa de pastas e regras do vault: [[_secondbrain]].{retrato}"), String::new()];
     out.extend(cabeca);
     out.extend(corpo);
