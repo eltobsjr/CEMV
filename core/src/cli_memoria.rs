@@ -208,7 +208,7 @@ fn session_close(c: &Connection, a: &Args, cwd: &Path) -> R<()> {
         ("Conciliação com o git", vec!["reconcile", &cur]), ("Revisão semanal", vec!["board", "revisao", "--project", &cur]),
         ("Agenda", vec!["board", "agenda", "--project", &cur])] {
         let mut x = Command::new(&eu);
-        x.args(args);
+        x.args(crate::cli_main::prefixo_do_executavel()).args(args);
         if a.tem("--sem-politica") {
             x.arg("--sem-politica");
         }

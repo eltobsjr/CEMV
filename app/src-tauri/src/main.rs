@@ -10070,6 +10070,11 @@ fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(spawner::ARG)) {
         std::process::exit(spawner::run(&LiveSpawner));
     }
+    // CEMV, um binário só: `opensidian cemv <comando>` (ou este executável chamado de `cemv`) roda o motor
+    // no terminal, sem abrir janela. Antes de GTK, do sandbox e de tudo o mais (cemvui.rs)
+    if let Some(args) = cemv_core::cli_main::argumentos_do_cemv(&std::env::args().collect::<Vec<_>>()) {
+        std::process::exit(cemv_core::cli_main::principal(&args));
+    }
     // perf-console: state the rule on the console BEFORE anything can breach it.
     // ONE line, printed unconditionally (breach or not), so "unusually long" is a
     // number you can read off the console instead of a promise in a comment. It is

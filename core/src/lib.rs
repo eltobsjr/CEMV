@@ -30,4 +30,5 @@ pub mod detectar;
 pub mod modelos;
 pub mod preparar;
 pub mod guard;
+pub mod cli_main;
 pub mod orcamento;
