@@ -24,6 +24,7 @@ devui = []
 tauri-build = { version = "2.1", features = [] }
 
 [dependencies]
+cemv-core = { path = "../../core" }
 tauri = { version = "2.5", features = [] }
 serde = { version = "1", features = ["derive"] }
 # preserve_order: unknown keys and opaque entries in .obsidian/bookmarks.json

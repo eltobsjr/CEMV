@@ -1,0 +1,10 @@
+#cemv-botao { position: fixed; right: 12px; bottom: 34px; z-index: 2000; }
+#cemv-tela { position: fixed; inset: 40px 24px 24px; z-index: 2001; display: flex; flex-direction: column; background: var(--background-primary, #24273a); color: var(--text-normal, #cad3f5); border: 1px solid var(--background-modifier-border, #494d64); border-radius: 8px; }
+#cemv-tela[hidden] { display: none; }
+.cemv-barra { display: flex; gap: 8px; padding: 8px; }
+.cemv-barra button.ativa { text-decoration: underline; }
+.cemv-corpo { flex: 1; overflow: auto; padding: 12px; user-select: text; }
+.cemv-corpo pre { white-space: pre-wrap; }
+.cemv-quadro { display: flex; gap: 12px; align-items: flex-start; }
+.cemv-coluna { min-width: 220px; flex: 1; }
+.cemv-cartao { border: 1px solid var(--background-modifier-border, #494d64); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
