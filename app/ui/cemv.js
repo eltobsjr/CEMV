@@ -25,6 +25,7 @@
   const grupoAbas = el("span");
   grupoAbas.style.display = "contents";
   const grafo = el("button", "", "Grafo dos projetos");
+  grafo.title = "Filtros na busca do grafo: tag:#tipo-devtrack (tipo), path:\"projeto/\" (projeto), tag:#entre-projetos (só ligações entre projetos). Órfãs e vizinhança: opções do grafo e grafo local.";
   const fechar = el("button", "", "Fechar");
   barra.append(projeto, grupoAbas, el("span", "esp"), grafo, fechar);
   const corpo = el("div", "cemv-corpo");
@@ -49,22 +50,29 @@
   }
   avisoEl.onclick = () => { if (avisoEl.className === "erro") avisoEl.style.display = "none"; };
 
-  function confirmar(texto, rotuloOk) {
+  // diálogo próprio (nada de window.confirm, que trava a janela): `opcoes` = [{valor, rotulo, pri}]; Cancelar/Esc devolvem null
+  function escolher(texto, opcoes) {
     return new Promise((resolve) => {
       const caixa = el("div", "caixa");
-      const ok = el("button", "pri", rotuloOk || "Confirmar");
-      const nao = el("button", "", "Cancelar");
+      const corpoTxt = el("div", "", texto);
+      corpoTxt.style.whiteSpace = "pre-wrap";
       const fim = (v) => { modal.style.display = "none"; modal.replaceChildren(); resolve(v); };
-      ok.onclick = () => fim(true);
-      nao.onclick = () => fim(false);
+      const nao = el("button", "", "Cancelar");
+      nao.onclick = () => fim(null);
       const acoes = el("div", "acoes");
-      acoes.append(nao, ok);
-      caixa.append(el("div", "", texto), acoes);
+      acoes.append(nao);
+      for (const o of opcoes) {
+        const b = el("button", o.pri ? "pri" : "", o.rotulo);
+        b.onclick = () => fim(o.valor);
+        acoes.append(b);
+      }
+      caixa.append(corpoTxt, acoes);
       modal.replaceChildren(caixa);
       modal.style.display = "flex";
       nao.focus();
     });
   }
+  const confirmar = async (texto, rotuloOk) => (await escolher(texto, [{ valor: true, rotulo: rotuloOk || "Confirmar", pri: true }])) === true;
 
   const cor = (p) => CORES[Math.max(0, nomes.indexOf(p)) % CORES.length];
   const atualAba = () => abas.find((a) => a.nome === atual);
@@ -101,7 +109,8 @@
   }
 
   window.CEMV = {
-    invoke, el, aviso, confirmar, cor, selecionar, grafo: abrirGrafo, recarregar: mostrar,
+    invoke, el, aviso, confirmar, escolher, cor, arg: null,
+    ir(nome, arg) { if (abas.some((a) => a.nome === nome)) { atual = nome; window.CEMV.arg = arg ?? null; mostrar(); } }, selecionar, grafo: abrirGrafo, recarregar: mostrar,
     projetos: () => nomes.slice(),
     registrar(nome, mod) {
       abas.push({ nome, ...mod });

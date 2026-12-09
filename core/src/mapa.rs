@@ -9,6 +9,12 @@ use std::path::Path;
 
 const MARCA: &str = ".cemv-mapa";
 
+/// Tag válida no grafo: minúscula, sem espaço nem acento solto (letras, números, `-`, `_`).
+fn slug_tag(t: &str) -> String {
+    let s: String = t.to_lowercase().chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
+    s.trim_matches('-').to_string()
+}
+
 /// Nome de arquivo seguro para um título (sem separador de pasta nem sintaxe de wikilink).
 fn nome_seguro(t: &str) -> String {
     let limpo: String = t.chars().map(|c| if "/\\[]#^|:*?\"<>".contains(c) || c.is_control() { ' ' } else { c }).collect();
@@ -43,15 +49,18 @@ pub fn exportar(c: &Connection, destino: &Path) -> Result<Resumo, String> {
     std::fs::set_permissions(destino, std::fs::Permissions::from_mode(0o700)).map_err(io)?;
     std::fs::write(destino.join(MARCA), "gerado por `cemv mapa`; pode ser refeito a qualquer momento\n").map_err(io)?;
 
-    let mut st = c.prepare("select id, project, title, path, sens from notes where kind!='quadro' and inactive=0 order by project, rel").map_err(sql)?;
-    let notas: Vec<(i64, String, String, String, String)> = st
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))).map_err(sql)?
+    let mut st = c.prepare("select id, project, title, path, sens, kind, tags from notes where kind!='quadro' and inactive=0 order by project, rel").map_err(sql)?;
+    let notas: Vec<(i64, String, String, String, String, String, String)> = st
+        .query_map([], |r| {
+            let g = |i: usize| r.get::<_, Option<String>>(i).map(Option::unwrap_or_default);
+            Ok((r.get(0)?, g(1)?, g(2)?, g(3)?, g(4)?, g(5)?, g(6)?))
+        }).map_err(sql)?
         .collect::<Result<_, _>>().map_err(sql)?;
     let mut usados = HashSet::new();
     let mut nome: HashMap<i64, (String, String)> = HashMap::new(); // id -> (projeto, arquivo sem .md)
     let projetos: BTreeSet<&str> = notas.iter().map(|n| n.1.as_str()).collect();
     usados.extend(projetos.iter().map(|p| nome_seguro(p).to_lowercase()));
-    for (id, proj, titulo, _, _) in &notas {
+    for (id, proj, titulo, _, _, _, _) in &notas {
         let base = nome_seguro(titulo);
         let mut n = base.clone();
         let mut i = 2;
@@ -73,17 +82,28 @@ pub fn exportar(c: &Connection, destino: &Path) -> Result<Resumo, String> {
         }
     }
     let entre = pares.iter().filter(|(a, b)| nome[a].0 != nome[b].0).count();
+    let cruzam: HashSet<i64> = pares.iter().filter(|(a, b)| nome[a].0 != nome[b].0).flat_map(|(a, b)| [*a, *b]).collect();
     for p in &projetos {
         let pasta = destino.join(nome_seguro(p));
         disco::criar_pasta(&pasta).map_err(io)?;
         std::fs::write(pasta.join(MARCA), "").map_err(io)?;
         std::fs::write(pasta.join(format!("{}.md", nome_seguro(p))), format!("# {p}\n")).map_err(io)?;
     }
-    for (id, proj, titulo, origem, sens) in &notas {
+    for (id, proj, titulo, origem, sens, kind, etiquetas) in &notas {
         let (pasta, arq) = &nome[id];
         let cadeado = if sens == "alta" { " 🔒" } else { "" };
-        let mut t = format!("# {}{cadeado}\n\nProjeto: [[{pasta}]]\nOriginal: `{origem}`\n", nome_seguro(titulo));
-        let _ = proj;
+        // tags para a busca e os grupos do grafo: tipo, projeto, "entre-projetos" e, fora de vault sensível, as etiquetas da nota
+        let mut tags: Vec<String> = vec![format!("tipo-{}", slug_tag(kind)), format!("projeto-{}", slug_tag(proj))];
+        if cruzam.contains(id) {
+            tags.push("entre-projetos".into());
+        }
+        if sens != "alta" {
+            tags.extend(etiquetas.split(|c: char| c == ',' || c.is_whitespace()).map(|x| slug_tag(x.trim_matches(['[', ']', '#', '\'', '"']))).filter(|x| !x.is_empty()));
+        }
+        tags.retain(|x| !x.ends_with('-') && x != "tipo-" && x != "projeto-");
+        let mut vistas = HashSet::new();
+        tags.retain(|x| vistas.insert(x.clone()));
+        let mut t = format!("---\ntags: [{}]\n---\n# {}{cadeado}\n\nProjeto: [[{pasta}]]\nOriginal: `{origem}`\n", tags.join(", "), nome_seguro(titulo));
         for d in ligacoes.get(id).into_iter().flatten() {
             t += &format!("\n- [[{}]]", nome[d].1);
         }

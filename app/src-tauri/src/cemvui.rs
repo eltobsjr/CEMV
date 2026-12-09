@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Telas do CEMV no app: só leitura, sobre o motor `cemv-core`.
 
-use cemv_core::{indice, mapa, painel, quadro, quadro_ui, specs};
+use cemv_core::{consultas, indice, mapa, notas_ui, painel, quadro, quadro_ui, specs, specs_ui};
 use serde_json::{json, Value};
 
 /// Atualiza o índice e lista os projetos.
@@ -71,4 +71,65 @@ pub fn cemv_quadro_acao(msg: Value, confirmo: bool) -> Result<Value, String> {
 pub fn cemv_vault(projeto: String) -> Result<String, String> {
     let c = indice::conectar(&indice::Ambiente::do_sistema()).map_err(|e| e.to_string())?;
     quadro::vault_de(&c, &projeto).map(|v| v.to_string_lossy().into_owned()).ok_or_else(|| "projeto desconhecido".into())
+}
+
+/// Specs de um projeto (vazio = todos): critérios, situação, última prova e a fila de reconferir.
+#[tauri::command(async)]
+pub fn cemv_specs(projeto: String) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let (c, _) = indice::indexar(&a, false).map_err(|e| e.to_string())?;
+    specs_ui::dados(&a, &c, Some(projeto.as_str()).filter(|p| !p.is_empty()))
+}
+
+/// Comandos que precisam do sim do dono antes de rodar, com o texto exato para o diálogo.
+#[tauri::command(async)]
+pub fn cemv_specs_pendencias(projeto: String, rel: String, ca: Option<String>) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let c = indice::conectar(&a).map_err(|e| e.to_string())?;
+    let (vault, spec) = specs_ui::caminho_spec(&c, &projeto, &rel)?;
+    let pend = specs_ui::pendencias(&a, &vault, &spec, ca.as_deref().filter(|x| !x.is_empty()))?;
+    Ok(json!({"texto": specs_ui::texto_dialogo(&pend), "pode_guardar": pend.iter().all(|p| p["pode_guardar"] == true), "pendencias": pend}))
+}
+
+/// Roda a verificação e manda cada linha de saída ao vivo (evento `cemv-spec-linha`). `modo`: normal, aprovar ou uma.
+#[tauri::command(async)]
+pub fn cemv_specs_verificar(app: tauri::AppHandle, projeto: String, rel: String, ca: Option<String>, modo: String) -> Result<Value, String> {
+    use tauri::Emitter as _;
+    let a = indice::Ambiente::do_sistema();
+    let c = indice::conectar(&a).map_err(|e| e.to_string())?;
+    let mut ao_vivo = |ca: &str, linha: &str| { let _ = app.emit("cemv-spec-linha", json!({"ca": ca, "linha": linha})); };
+    let res = specs_ui::verificar(&a, &c, &projeto, &rel, ca.as_deref().filter(|x| !x.is_empty()), specs_ui::Modo::de(&modo)?, &mut ao_vivo)?;
+    Ok(Value::Array(res))
+}
+
+/// Início: "onde estou e o que faço agora" de um projeto.
+#[tauri::command(async)]
+pub fn cemv_inicio(projeto: String) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let (c, _) = indice::indexar(&a, false).map_err(|e| e.to_string())?;
+    painel::inicio(&a, &c, &projeto)
+}
+
+/// Insights dos últimos 30 dias. Com um projeto escolhido, é ele o "atual" para as regras de privacidade.
+#[tauri::command(async)]
+pub fn cemv_insights(projeto: String) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let (c, _) = indice::indexar(&a, false).map_err(|e| e.to_string())?;
+    let quem = consultas::Quem { atual: Some(projeto.as_str()).filter(|p| !p.is_empty()), sem_politica: false };
+    consultas::insights(&a, &c, "30d", 14, quem)
+}
+
+/// Busca de notas: `escopo` projeto, outros ou todos. Sem consulta, as mais recentes.
+#[tauri::command(async)]
+pub fn cemv_notas_buscar(consulta: String, escopo: String, projeto: String, inativas: bool) -> Result<Value, String> {
+    let a = indice::Ambiente::do_sistema();
+    let (c, _) = indice::indexar(&a, false).map_err(|e| e.to_string())?;
+    notas_ui::buscar(&c, &consulta, &escopo, Some(projeto.as_str()).filter(|p| !p.is_empty()), inativas)
+}
+
+/// O texto de uma nota para leitura, com os wikilinks resolvidos.
+#[tauri::command(async)]
+pub fn cemv_nota(id: i64) -> Result<Value, String> {
+    let c = indice::conectar(&indice::Ambiente::do_sistema()).map_err(|e| e.to_string())?;
+    notas_ui::ler(&c, id)
 }

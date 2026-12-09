@@ -39,6 +39,8 @@ fn so_titulos_e_ligacoes_e_nao_apaga_o_que_e_alheio() {
     assert!(t.contains("Titulo de aberto") && t.contains("Titulo de reservado"));
     assert!(!t.contains("corpo-secreto"), "nenhum corpo de nota sai do vault");
     assert!(!t.contains("Titulo de fora"), "crossmem nenhum não entra");
+    assert!(t.contains("tags: [tipo-") && t.contains("projeto-aberto"), "tipo e projeto viram tags para o filtro do grafo");
+    assert!(t.contains("entre-projetos"), "nota com ligação entre projetos ganha a tag");
     mapa::exportar(&c, &destino).unwrap(); // refazer é seguro
 
     let alheia = base.join("alheia");

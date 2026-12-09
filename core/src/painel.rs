@@ -139,3 +139,28 @@ pub fn texto(d: &Value) -> String {
     out.truncate(25);
     out.join("\n")
 }
+
+/// Uma ação só, na ordem: critério a reconferir > o que já está em Fazendo > próximo passo do ESTADO > primeiro cartão pronto.
+pub fn proxima_acao(d: &Value) -> Value {
+    let texto_de = |v: &Value| v.as_str().unwrap_or("").to_string();
+    if let Some(r) = d["specs"]["reconferir_lista"].as_array().and_then(|l| l.first()) {
+        return json!({"texto": format!("Reconferir {}: um arquivo ligado ao critério mudou depois da prova.", texto_de(r)), "pagina": "Specs"});
+    }
+    if let Some(f) = d["quadro"]["fazendo"].as_array().and_then(|l| l.first()) {
+        return json!({"texto": format!("Continuar: {}", texto_de(f)), "pagina": "Quadro"});
+    }
+    if let Some(p) = d["estado"]["proximo_passo"].as_str().filter(|p| !p.is_empty()) {
+        return json!({"texto": p, "pagina": "Notas"});
+    }
+    if let Some(p) = d["quadro"]["prontos"].as_array().and_then(|l| l.first()) {
+        return json!({"texto": texto_de(&p["titulo"]), "pagina": "Quadro"});
+    }
+    json!({"texto": "Nada registrado como próximo: rode /cemv-context no Claude Code ou crie um cartão.", "pagina": "Quadro"})
+}
+
+/// {projeto, onde: [linhas], agora: {texto, pagina}} para a tela Início.
+pub fn inicio(a: &Ambiente, c: &Connection, projeto: &str) -> Result<Value, String> {
+    let d = dados(a, c, projeto, None)?;
+    let onde: Vec<String> = texto(&d).lines().skip(1).filter(|l| !l.trim().is_empty()).map(String::from).collect();
+    Ok(json!({"projeto": projeto, "onde": onde, "agora": proxima_acao(&d)}))
+}
