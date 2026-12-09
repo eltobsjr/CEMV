@@ -70,6 +70,19 @@ class BoardTest(unittest.TestCase):
         if mudou:
             self.c = self.xmem.index(quiet=True)
 
+    def test_cartao_so_do_quadro_de_vault_restrito_nao_vaza(self):
+        p = self.s + "/quadro.md"
+        write(p, "# Quadro\n\n## A fazer\n\n- [ ] Segredo do cartão manual\n")
+        try:
+            self.c = self.xmem.index(quiet=True)
+            de_fora = [k["titulo"] for k in self.board.build(self.c, current_project="proj_a", ocultos=True)]
+            de_dentro = [k["titulo"] for k in self.board.build(self.c, current_project="proj_s", ocultos=True)]
+            self.assertNotIn("Segredo do cartão manual", de_fora)
+            self.assertIn("Segredo do cartão manual", de_dentro)
+        finally:
+            os.remove(p)
+            self.c = self.xmem.index(quiet=True)
+
     def cards(self, project="proj_a"):
         # ocultos=True: estes testes verificam a mecânica das colunas, não a visibilidade (ver test_pendencias_ocultas_*)
         return {k["titulo"]: k for k in self.board.build(self.c, project, ocultos=True)}

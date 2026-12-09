@@ -375,6 +375,9 @@ pub fn montar(a: &Ambiente, c: &Connection, projeto: Option<&str>, atual: Option
     let modos: HashMap<String, String> = projetos.iter().map(|p| (p.clone(), modo(c, p))).collect();
     for proj in &projetos {
         let Some(vault) = vault_de(c, proj).filter(|_| modos[proj] != "off") else { continue };
+        // cartão escrito só no quadro.md herda a política do vault: sem isso o título saía para outros projetos
+        let (sens, policy): (String, String) = c.query_row("select sens, policy from notes where project=?1 limit 1", [proj], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(|e| e.to_string())?;
         for (pos, ov) in ler_decisoes(&vault).into_iter().enumerate() {
             let cid = if ov.id.is_empty() { id_cartao(proj, &norm_texto(&ov.titulo)) } else { id_atual(&ov.id, derivados.keys()) };
             let campo = |n: &str| ov.campos.get(n).cloned().unwrap_or_default();
@@ -388,7 +391,7 @@ pub fn montar(a: &Ambiente, c: &Connection, projeto: Option<&str>, atual: Option
                     "parado": false, "bloqueado_por": bloqueio, "relacionadas": lista_de(&campo("relacionadas")),
                     "etiquetas": ov.etiquetas, "modo": if orig.is_empty() { "manual" } else { "derivado" }, "responsavel": campo("responsavel"),
                     "prazo": campo("prazo"), "verificado": campo("verificado"), "marcada": false, "orfao": !orig.is_empty() && modos[proj] == "derivado",
-                    "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos, "oculto": "", "evidencia": "",
+                    "status_origem": "quadro", "sens": sens, "policy": policy, "ordem": pos, "oculto": "", "evidencia": "",
                     "kind": "manual", "surgiu": semana_de(&campo("criado")), "semana": campo("semana"), "feito_em": campo("feito-em"),
                 });
                 derivados.insert(cid, cartao(k));

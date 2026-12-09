@@ -345,6 +345,8 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
         vault = vault_of(c, proj)
         if not vault or modos[proj] == "off":
             continue
+        # cartão escrito só no quadro.md herda a política do vault: sem isso o título saía para outros projetos
+        pol = c.execute("select sens, policy from notes where project=? limit 1", (proj,)).fetchone()
         for pos, ov in enumerate(load_overrides(vault)):
             cid = id_atual(ov["id"], derived) if ov["id"] else card_id(proj, re.sub(r"\W+", " ", xm.strip_acc(ov["titulo"].lower())).strip()[:120])
             d = derived.get(cid)
@@ -357,7 +359,7 @@ def build(c, project=None, current_project=None, ocultos=False, hoje=None):
                     "parado": False, "bloqueado_por": [x for x in [ov["campos"].get("bloqueado-por", "")] if x],
                     "relacionadas": [x.strip() for x in ov["campos"].get("relacionadas", "").split(",") if x.strip()],
                     "etiquetas": ov["etiquetas"], "modo": "derivado" if orig else "manual", "responsavel": ov["campos"].get("responsavel", ""),
-                    "prazo": ov["campos"].get("prazo", ""), "verificado": ov["campos"].get("verificado", ""), "marcada": False, "orfao": bool(orig) and modos[proj] == "derivado", "status_origem": "quadro", "sens": "", "policy": "", "ordem": pos,
+                    "prazo": ov["campos"].get("prazo", ""), "verificado": ov["campos"].get("verificado", ""), "marcada": False, "orfao": bool(orig) and modos[proj] == "derivado", "status_origem": "quadro", "sens": pol["sens"], "policy": pol["policy"], "ordem": pos,
                     "oculto": "", "evidencia": "",
                     "kind": "manual", "surgiu": (lambda d: sm.semana_iso(d) if d else "")(sm.parse_data(ov["campos"].get("criado", ""))),
                     "semana": ov["campos"].get("semana", ""), "feito_em": ov["campos"].get("feito-em", ""),
