@@ -52,6 +52,10 @@ class TerceirosTest(unittest.TestCase):
         self.escrever("app/x.txt", f"{MAIL}\n")
         self.assertEqual(self.achados(), {"e-mail"})
 
+    def test_linha_que_comeca_com_mais_mais_nao_escapa(self):
+        self.escrever("app/x.txt", f"++ nada\n{MAIL}\n")
+        self.assertEqual(self.achados(), {"e-mail"})
+
 
 if __name__ == "__main__":
     unittest.main()

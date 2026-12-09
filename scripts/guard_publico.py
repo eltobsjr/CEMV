@@ -130,12 +130,16 @@ def _git(repo, *args, entrada=None):
 def _varrer_diff(repo, args, rx, gen):
     """Parseia `git diff -U0`: só linhas adicionadas, com arquivo e número da linha no destino."""
     out, arq, ln, blob, orig = [], None, 0, "", originais(repo)
+    cabecalho = True  # "+++ " só é cabeçalho antes do primeiro "@@": uma linha adicionada "++ x" tem a mesma cara
     for linha in _git(repo, "diff", "--no-color", "--unified=0", "--no-renames", "--full-index", *args).splitlines():
-        if linha.startswith("index "):
+        if linha.startswith("diff --git "):
+            cabecalho, arq = True, None
+        elif linha.startswith("index "):
             blob = linha.split()[1].split("..")[-1]
-        elif linha.startswith("+++ "):
+        elif cabecalho and linha.startswith("+++ "):
             arq = linha[6:] if linha.startswith("+++ b/") else None
         elif linha.startswith("@@"):
+            cabecalho = False
             m = re.search(r"\+(\d+)", linha)
             ln = int(m.group(1)) if m else 0
         elif linha.startswith("+") and arq and not arq.lower().endswith(BINARIOS):
