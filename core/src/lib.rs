@@ -7,3 +7,4 @@ pub mod indice;
 pub mod busca;
 pub mod disco;
 pub mod specs;
+pub mod quadro;
