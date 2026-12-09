@@ -19,7 +19,8 @@ const EMAIL_OK: &str = "@users.noreply.github.com";
 const MARCA: &str = "guard_publico";
 const ARVORE_VAZIA: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const BINARIOS: &[&str] = &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".db", ".gz", ".woff", ".woff2", ".ttf"];
-/// Código de terceiros: nestas categorias, o arquivo IDÊNTICO ao original (mesmo blob do git) é tolerado.
+/// Código de terceiros: nestas categorias, é tolerado o arquivo IDÊNTICO ao original (mesmo blob do git) e, num arquivo que
+/// mudou, a linha que existe palavra por palavra no original. Linha nova ou alterada é checada por inteiro.
 const LISTA_TERCEIROS: &str = "app/upstream-blobs.txt";
 const TOLERADAS: &[&str] = &["e-mail", "caminho de pasta pessoal"];
 const EXEMPLOS: &[&str] = &["user", "usuario", "nome", "name", "username", "you", "me", "seu-usuario", "seu_usuario"];
@@ -143,6 +144,14 @@ fn originais(repo: &Path) -> HashSet<(String, String)> {
     std::fs::read_to_string(repo.join(LISTA_TERCEIROS)).unwrap_or_default().lines().filter_map(|l| l.split_once(' ')).map(|(a, b)| (a.into(), b.into())).collect()
 }
 
+/// Linhas do arquivo como veio do projeto original (vazio se não é de terceiros ou se o blob não está no git).
+fn linhas_do_original<'a>(repo: &Path, arq: &str, orig: &HashSet<(String, String)>, cache: &'a mut HashMap<String, HashSet<String>>) -> &'a HashSet<String> {
+    cache.entry(arq.to_string()).or_insert_with(|| {
+        let Some((blob, _)) = orig.iter().find(|(_, a)| a == arq) else { return HashSet::new() };
+        git(repo, &["cat-file", "-p", blob]).map(|t| t.lines().map(String::from).collect()).unwrap_or_default()
+    })
+}
+
 fn binario(arq: &str) -> bool {
     let a = arq.to_lowercase();
     BINARIOS.iter().any(|x| a.ends_with(x))
@@ -151,6 +160,7 @@ fn binario(arq: &str) -> bool {
 /// Só as linhas adicionadas, com arquivo e número da linha no destino.
 fn varrer_diff(repo: &Path, args: &[&str], r: &Regras) -> R<Vec<Achado>> {
     let orig = originais(repo);
+    let mut cache = HashMap::new();
     let mut todos = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--unified=0", "--no-renames", "--full-index", "--src-prefix=a/", "--dst-prefix=b/"];
     todos.extend(args);
     let (mut out, mut arq, mut n, mut blob) = (Vec::new(), None::<String>, 0usize, String::new());
@@ -166,7 +176,7 @@ fn varrer_diff(repo: &Path, args: &[&str], r: &Regras) -> R<Vec<Achado>> {
             cabecalho = false;
             n = ln.split('+').nth(1).and_then(|x| x.split([',', ' ']).next()).and_then(|x| x.parse().ok()).unwrap_or(0);
         } else if let (false, Some(texto), Some(a)) = (cabecalho, ln.strip_prefix('+'), arq.as_ref().filter(|a| !binario(a))) {
-            let original = orig.contains(&(blob.clone(), a.clone()));
+            let original = orig.contains(&(blob.clone(), a.clone())) || linhas_do_original(repo, a, &orig, &mut cache).contains(texto);
             out.extend(r.na_linha(texto).into_iter().filter(|x| !(original && TOLERADAS.contains(&x.0)))
                 .map(|(categoria, valor)| Achado { arquivo: a.clone(), linha: n, categoria, valor }));
             n += 1;
@@ -177,13 +187,15 @@ fn varrer_diff(repo: &Path, args: &[&str], r: &Regras) -> R<Vec<Achado>> {
 
 fn varrer_arvore(repo: &Path, r: &Regras) -> R<Vec<Achado>> {
     let orig = originais(repo);
+    let mut cache = HashMap::new();
     let blobs: HashMap<String, String> = git(repo, &["ls-files", "-s"])?.lines()
         .filter_map(|l| l.split_once('\t').map(|(m, f)| (f.to_string(), m.split_whitespace().nth(1).unwrap_or("").to_string()))).collect();
     let mut out = Vec::new();
     for f in git(repo, &["ls-files"])?.lines().filter(|f| !f.is_empty() && !binario(f)) {
         let Ok(texto) = std::fs::read_to_string(repo.join(f)) else { continue };
-        let original = blobs.get(f).is_some_and(|b| orig.contains(&(b.clone(), f.to_string())));
+        let identico = blobs.get(f).is_some_and(|b| orig.contains(&(b.clone(), f.to_string())));
         for (i, ln) in linhas(&texto).into_iter().enumerate() {
+            let original = identico || linhas_do_original(repo, f, &orig, &mut cache).contains(ln);
             out.extend(r.na_linha(ln).into_iter().filter(|x| !(original && TOLERADAS.contains(&x.0)))
                 .map(|(categoria, valor)| Achado { arquivo: f.into(), linha: i + 1, categoria, valor }));
         }

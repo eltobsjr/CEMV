@@ -42,13 +42,22 @@ ARVORE_VAZIA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"   # objeto da árvore 
 BINARIOS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".db", ".gz", ".woff", ".woff2", ".ttf")
 SEGREDOS = SEGREDOS_ALTA          # lista única em _vault.py (a mesma do absorb-check, sem os padrões ruidosos)
 # Código de terceiros (app/): os créditos da licença têm e-mails e os testes deles têm caminhos de exemplo. Só essas duas
-# categorias são ignoradas, e só no arquivo IDÊNTICO ao original (mesmo blob do git). Mudou uma linha, volta a checagem toda.
+# categorias são ignoradas: no arquivo IDÊNTICO ao original (mesmo blob do git) ou, num arquivo que mudou, nas linhas que
+# existem palavra por palavra no original. Linha nova ou alterada volta a ser checada por inteiro.
 LISTA_TERCEIROS = "app/upstream-blobs.txt"
 TOLERADAS = ("e-mail", "caminho de pasta pessoal")
 
 
 def originais(repo):
     return {tuple(ln.split(" ", 1)) for ln in _linhas_cruas(os.path.join(repo, LISTA_TERCEIROS))}
+
+
+def linhas_do_original(repo, arq, orig, cache):
+    """Linhas do arquivo como veio do projeto original (vazio se o arquivo não é de terceiros ou o blob não está no git)."""
+    if arq not in cache:
+        blobs = [b for b, a in orig if a == arq]
+        cache[arq] = set(_git(repo, "cat-file", "-p", blobs[0]).splitlines()) if blobs else set()
+    return cache[arq]
 
 
 def _linhas_cruas(caminho):
@@ -129,7 +138,7 @@ def _git(repo, *args, entrada=None):
 
 def _varrer_diff(repo, args, rx, gen):
     """Parseia `git diff -U0`: só linhas adicionadas, com arquivo e número da linha no destino."""
-    out, arq, ln, blob, orig = [], None, 0, "", originais(repo)
+    out, arq, ln, blob, orig, cache = [], None, 0, "", originais(repo), {}
     cabecalho = True  # "+++ " só é cabeçalho antes do primeiro "@@": uma linha adicionada "++ x" tem a mesma cara
     for linha in _git(repo, "diff", "--no-color", "--unified=0", "--no-renames", "--full-index", *args).splitlines():
         if linha.startswith("diff --git "):
@@ -144,7 +153,7 @@ def _varrer_diff(repo, args, rx, gen):
             ln = int(m.group(1)) if m else 0
         elif linha.startswith("+") and arq and not arq.lower().endswith(BINARIOS):
             for _n, cat, val in achados_em_texto(linha[1:], rx, gen):
-                if not (cat in TOLERADAS and (blob, arq) in orig):
+                if not (cat in TOLERADAS and ((blob, arq) in orig or linha[1:] in linhas_do_original(repo, arq, orig, cache))):
                     out.append((arq, ln, cat, val))
             ln += 1
     return out
@@ -159,7 +168,7 @@ def varrer_range(repo, intervalo, rx, gen):
 
 
 def varrer_arvore(repo, rx, gen):
-    out, orig = [], originais(repo)
+    out, orig, cache = [], originais(repo), {}
     blobs = {ln.split("\t", 1)[1]: ln.split()[1] for ln in _git(repo, "ls-files", "-s").splitlines()}
     for f in _git(repo, "ls-files").splitlines():
         if not f or f.lower().endswith(BINARIOS):
@@ -170,7 +179,9 @@ def varrer_arvore(repo, rx, gen):
         except (OSError, UnicodeDecodeError):
             continue
         original = (blobs.get(f), f) in orig
-        out += [(f, n, cat, val) for n, cat, val in achados_em_texto(texto, rx, gen) if not (original and cat in TOLERADAS)]
+        linhas = texto.splitlines()
+        out += [(f, n, cat, val) for n, cat, val in achados_em_texto(texto, rx, gen)
+                if not (cat in TOLERADAS and (original or linhas[n - 1] in linhas_do_original(repo, f, orig, cache)))]
     return out
 
 
