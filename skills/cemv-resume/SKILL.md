@@ -17,11 +17,11 @@ Gera um resumo estruturado do estado atual do projeto.
 
 ## Passo 1 — Coletar dados
 
-Com o motor, comece por `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" painel` (ESTADO, último devtrack, git, quadro, prazos e specs em até 25 linhas). Sem o motor: `ls {vault}/{devtrack}/ | sort | tail -5`, `git log --oneline -10` e `git status --short`.
+Com o motor, comece por `"${SB:-$HOME/.local/share/cemv/bin}/cemv" painel` (ESTADO, último devtrack, git, quadro, prazos e specs em até 25 linhas). Sem o motor: `ls {vault}/{devtrack}/ | sort | tail -5`, `git log --oneline -10` e `git status --short`.
 
 Leia:
 0. O **`ESTADO.md`** (papel `estado`), se existir, como ponto de partida — depois confirme com os devtracks
-1. Os **3 devtracks mais recentes** completos — para o que foi feito. **A resposta a "o que está aberto?" vem do quadro**, não dos checkboxes: com o motor, `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" board show --project <projeto>` (já sem ruído, repetidos e sem-sinal; `../../references/fontes-de-verdade.md`). Os critérios das specs entram como cartões `criterio-spec`; `reconferir` e `sem prova` aparecem no fim de cada linha. Sem o motor, use os `[ ]` dos `## Status`.
+1. Os **3 devtracks mais recentes** completos — para o que foi feito. **A resposta a "o que está aberto?" vem do quadro**, não dos checkboxes: com o motor, `"${SB:-$HOME/.local/share/cemv/bin}/cemv" board show --project <projeto>` (já sem ruído, repetidos e sem-sinal; `../../references/fontes-de-verdade.md`). Os critérios das specs entram como cartões `criterio-spec`; `reconferir` e `sem prova` aparecem no fim de cada linha. Sem o motor, use os `[ ]` dos `## Status`.
 2. O **MEMORY.md** e os arquivos de memória relevantes (`project_overview.md`, qualquer `project_*.md`)
 3. O **CHECKLIST.md** do vault, se existir
 

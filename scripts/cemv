@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# CEMV: ponto de entrada único das ferramentas (skills, hooks e instalador chamam sempre este).
+# Se o binário estiver instalado ao lado (cemv-bin), usa ele; senão cai no motor em Python da mesma pasta.
+# Os dois aceitam os mesmos comandos e dão a mesma saída. Remover o Python depois só exige o binário instalado.
+AQUI="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+BIN="$AQUI/cemv-bin"
+if [ -x "$BIN" ]; then exec "$BIN" cemv "$@"; fi
+cmd="${1:-}"
+[ "$#" -gt 0 ] && shift
+py() { exec python3 -I "$AQUI/$1" "${@:2}"; }
+case "$cmd" in
+  detectar)        py detectar.py "$@" ;;
+  modelos)         py modelos.py "$@" ;;
+  orcamento)       py orcamento.py "$@" ;;
+  check)           py check_vault.py "$@" ;;
+  guard)           py guard_publico.py "$@" ;;
+  infer-manifest)  py infer_manifest.py "$@" ;;
+  gen-estado)      py gen_estado.py "$@" ;;
+  add-frontmatter) py add_frontmatter.py "$@" ;;
+  build-index)     py build_index.py "$@" ;;
+  hook-edicao)     py specs.py hook-edicao "$@" ;;
+  "")              py xmem.py -h ;;
+  *)               py xmem.py "$cmd" "$@" ;;
+esac

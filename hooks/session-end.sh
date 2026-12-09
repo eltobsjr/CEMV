@@ -4,7 +4,13 @@
 # ~/.local/share/cemv/sessoes/, que o hook de SessionStart lê na próxima sessão. O SessionEnd tem pouco tempo, então sai logo.
 dir="${CLAUDE_PROJECT_DIR:-$PWD}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-XM="$HERE/../scripts/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/cemv/bin/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/secondbrain/bin/xmem.py"
-[ -f "$XM" ] || exit 0
-timeout 3 python3 -I "$XM" session-end --cwd "$dir" >/dev/null 2>&1
+# o lançador `cemv`: o instalado (que usa o binário, se houver) primeiro; senão o do plugin (Python); por último o caminho antigo
+SB="$HOME/.local/share/cemv/bin"
+if [ -x "$SB/cemv-bin" ]; then CEMV="$SB/cemv"
+elif [ -x "$HERE/../scripts/cemv" ]; then CEMV="$HERE/../scripts/cemv"
+elif [ -x "$SB/cemv" ]; then CEMV="$SB/cemv"
+elif [ -x "$HOME/.local/share/secondbrain/bin/cemv" ]; then CEMV="$HOME/.local/share/secondbrain/bin/cemv"
+else CEMV=""; fi
+[ -n "$CEMV" ] || exit 0
+timeout 3 "$CEMV" session-end --cwd "$dir" >/dev/null 2>&1
 exit 0

@@ -19,17 +19,17 @@ Uma pergunta por vez, sempre com o valor detectado pré-preenchido. Resposta vag
 
 **Monorepo** (`tipo_sugerido: monorepo`, com `tipos` e `subprojetos`): faça a entrevista de cada tipo da lista e proponha um comando de verificação por subprojeto (`cd <pasta> && ...`); os marcados `pesado` (Maven, Gradle) não entram como verificação padrão sem o usuário pedir.
 
-Para todos: **qual comando prova que está pronto?** Proponha a `verificacao_sugerida` do `detectar.py`; o usuário confirma ou corrige. Ela vira a coluna Verificação da spec inicial e só roda depois de aprovada (`xmem.py spec aprovar`).
+Para todos: **qual comando prova que está pronto?** Proponha a `verificacao_sugerida` do `detectar.py`; o usuário confirma ou corrige. Ela vira a coluna Verificação da spec inicial e só roda depois de aprovada (`cemv spec aprovar`).
 
 ## Modelos (`modelos/` do plugin)
 
 ```bash
-M="${SB:-$HOME/.local/share/cemv/bin}/modelos.py"
-python3 -I "$M" listar                                     # app/{mobile,web-banco,cli}/{estrutura,spec-inicial,teste,verificacao}, doc/{readme,...}
-echo '{"projeto": "...", "funcionalidade": "...", "criterio_1": "..."}' | python3 -I "$M" preencher app/cli/spec-inicial --respostas - --destino "{vault}/{features}/001 - Nome.md" --vault "{vault}"
+M="${SB:-$HOME/.local/share/cemv/bin}/cemv"
+"$M" modelos listar                                     # app/{mobile,web-banco,cli}/{estrutura,spec-inicial,teste,verificacao}, doc/{readme,...}
+echo '{"projeto": "...", "funcionalidade": "...", "criterio_1": "..."}' | "$M" modelos preencher app/cli/spec-inicial --respostas - --destino "{vault}/{features}/001 - Nome.md" --vault "{vault}"
 ```
 
 - Passe **só as respostas** (JSON); o script preenche. Chave sem resposta vira `[NEEDS CLARIFICATION: chave]`.
 - O script **nunca sobrescreve** (sai com 1 se o destino existe). Para atualizar, mostre a diferença e edite com o sim do usuário.
 - Se o vault tem `templates/{papel}.md`, ele vence o modelo do plugin (`--vault`).
-- Documentos (`doc/*`) levam `fonte-de-verdade:` (de onde o fato vem) e `conferido-em:` (data da última conferência). `modelos.py conferir --documentos <pasta>` acusa o que falta.
+- Documentos (`doc/*`) levam `fonte-de-verdade:` (de onde o fato vem) e `conferido-em:` (data da última conferência). `cemv modelos conferir --documentos <pasta>` acusa o que falta.

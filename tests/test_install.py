@@ -12,7 +12,7 @@ INSTALL = os.path.join(HERE, "..", "scripts", "install-tools.sh")
 class InstallTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="install-")
-        self.env = dict(os.environ, HOME=self.home)
+        self.env = dict(os.environ, HOME=self.home, CEMV_BIN="")   # vazio: não instala o binário que existir na máquina
         self.sb = os.path.join(self.home, ".local/share/cemv/bin")
 
     def tearDown(self):
@@ -58,6 +58,30 @@ class InstallTest(unittest.TestCase):
         r = self.run_("--check")
         self.assertEqual(r.returncode, 1)
         self.assertIn("defasado:   modelos/", r.stdout)
+
+    def test_lancador_usa_o_python_sem_binario_e_o_binario_quando_instalado(self):
+        self.assertEqual(self.run_().returncode, 0)
+        lancador = os.path.join(self.sb, "cemv")
+        self.assertTrue(os.access(lancador, os.X_OK))
+        self.assertFalse(os.path.exists(os.path.join(self.sb, "cemv-bin")))
+        r = subprocess.run([lancador], env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertIn("xmem", r.stdout + r.stderr, "sem binário, o lançador cai no motor em Python")
+        falso = os.path.join(self.home, "falso-bin")
+        with open(falso, "w") as fh:
+            fh.write('#!/bin/sh\necho "BIN:$*"\n')
+        os.chmod(falso, 0o755)
+        env = dict(self.env, CEMV_BIN=falso)
+        r = subprocess.run(["bash", INSTALL], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("motor: binário", r.stdout)
+        r = subprocess.run([lancador, "board", "summary"], env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.stdout.strip(), "BIN:cemv board summary", "com o binário instalado, o lançador o usa")
+        self.assertEqual(subprocess.run(["bash", INSTALL, "--check"], env=env, capture_output=True, text=True).returncode, 0)
+        with open(os.path.join(self.sb, "cemv-bin"), "a") as fh:
+            fh.write("# defasado\n")
+        r = subprocess.run(["bash", INSTALL, "--check"], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("defasado:   cemv-bin", r.stdout)
 
     def test_instalar_grava_a_versao(self):
         self.run_()

@@ -172,7 +172,7 @@ class DadosTest(unittest.TestCase):
 class InstalacaoTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="renome-inst-")
-        self.env = dict(os.environ, HOME=self.home)
+        self.env = dict(os.environ, HOME=self.home, CEMV_BIN="")
 
     def tearDown(self):
         shutil.rmtree(self.home, ignore_errors=True)

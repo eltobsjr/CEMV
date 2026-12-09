@@ -9,12 +9,12 @@ disable-model-invocation: true
 
 # CEMV — Patterns (padrões entre projetos)
 
-> **Ferramentas:** `$SB` conforme `../../references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" global-init`).
+> **Ferramentas:** `$SB` conforme `../../references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" global-init`).
 
 ## Passo 1 — Levantar candidatos
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" patterns --min-projects 2 --min-score 0.30
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" patterns --min-projects 2 --min-score 0.30
 ```
 
 Cada candidato é um grupo de notas ativas de **projetos diferentes** que se parecem (decisões, aprendizados, postmortems, análises, features). Mostre ao usuário os candidatos e deixe-o escolher quais merecem virar padrão. Candidato é só proposta: confirme lendo as notas que o compõem.
@@ -55,5 +55,5 @@ Para cada projeto de origem, ofereça acrescentar `padrao: "~/GlobalSecondBrain/
 ## Passo 5 — Reindexar
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" index
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" index
 ```

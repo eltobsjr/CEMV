@@ -60,7 +60,7 @@ Caso contrário, pergunte na ordem abaixo, uma de cada vez:
 
 ## Passo 2b — Precedente (antes de escrever)
 
-`python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/xmem.py precedentes "<objetivo da feature>"` mostra o que outros projetos já resolveram: título e link sempre; trecho só de vault aberto (de vault restrito, só título e link: não abra sem o usuário pedir). Se usar um, registre `referencia: <ref>` no frontmatter da spec e diga ao usuário qual foi.
+`"${SB:-$HOME/.local/share/cemv/bin}/cemv" precedentes "<objetivo da feature>"` mostra o que outros projetos já resolveram: título e link sempre; trecho só de vault aberto (de vault restrito, só título e link: não abra sem o usuário pedir). Se usar um, registre `referencia: <ref>` no frontmatter da spec e diga ao usuário qual foi.
 
 ---
 
@@ -77,7 +77,7 @@ Se o manifesto tiver `campos-extra.features` (ex.: `fase`, `uc`, `us`, `rf`), in
 Use o **maior número existente + 1**, não a contagem de arquivos (a contagem quebra quando há lacunas ou o 000):
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/xmem.py proximo features
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" proximo features
 ```
 
 O comando devolve o maior número + 1 com 3 dígitos (001, 002, 003...), e `001` se a pasta não existir (respeite `nomes.features` se o manifesto definir outro padrão).
@@ -131,7 +131,7 @@ O usuário atualiza os status conforme implementa. A skill cria tudo como 🔲 P
 ## Passo 6b — Conferir o que foi gravado
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/check_vault.py --nota "{vault}/{features}/{NNN} - {Nome}.md"
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" check --nota "{vault}/{features}/{NNN} - {Nome}.md"
 ```
 
 `ERRO` se corrige antes de seguir. `AVISO` entra no Passo 7: sem a coluna Verificação, ou com `[NEEDS CLARIFICATION]` em aberto, a spec não está pronta.
@@ -161,7 +161,7 @@ avise automaticamente:
 > "🎉 Todos os CAs da feature '{Nome}' estão concluídos.
 > Quer registrar isso no changelog? Posso gerar a entrada agora com `/cemv-release` (modo changelog)."
 
-Não execute o `/cemv-release` automaticamente — apenas sugira. O usuário decide. Proponha também atualizar a spec viva do sistema: `xmem.py spec sistema` mostra o rascunho do `SISTEMA.md` (só o comportamento concluído); grave com `--gravar --sim` só depois do sim.
+Não execute o `/cemv-release` automaticamente — apenas sugira. O usuário decide. Proponha também atualizar a spec viva do sistema: `cemv spec sistema` mostra o rascunho do `SISTEMA.md` (só o comportamento concluído); grave com `--gravar --sim` só depois do sim.
 
 ---
 
@@ -170,9 +170,9 @@ Não execute o `/cemv-release` automaticamente — apenas sugira. O usuário dec
 Confere a feature **contra o código**. "Implementei" não é prova: a prova é a verificação rodando. O motor faz o mecânico e devolve saída curta:
 
 ```bash
-X="${SB:-$HOME/.local/share/cemv/bin}/xmem.py"
-python3 -I "$X" spec status --spec NNN        # critérios: pendente, em-progresso, provado, reconferir, sem-prova, manual
-python3 -I "$X" spec verificar --spec NNN     # roda só os comandos aprovados; grava a prova fora do vault e o Status (✅ passa, 🔄 falha)
+X="${SB:-$HOME/.local/share/cemv/bin}/cemv"
+"$X" spec status --spec NNN        # critérios: pendente, em-progresso, provado, reconferir, sem-prova, manual
+"$X" spec verificar --spec NNN     # roda só os comandos aprovados; grava a prova fora do vault e o Status (✅ passa, 🔄 falha)
 ```
 
 1. **Aprovação é do dono, nunca sua.** O que voltar `aguarda-aprovacao` vem com o texto exato: mostre-o ao usuário e só depois de um "sim" rode `spec aprovar --spec NNN --sim` (fica aprovado até o texto mudar) ou `spec verificar --spec NNN --sim` (só desta vez). Vault versionado e comando que altera estado pedem o "sim" a cada vez. Regra completa: `../../references/vault-resolve.md`, seção 4.

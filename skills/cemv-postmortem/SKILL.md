@@ -34,7 +34,7 @@ Pergunte, uma de cada vez:
 ## Passo 2 — Gerar número sequencial
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/xmem.py proximo postmortems
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" proximo postmortems
 ```
 
 O comando devolve o **maior número + 1** (a contagem de arquivos quebra com lacunas) e `001` se a pasta não existir; crie-a se faltar.
@@ -142,7 +142,7 @@ severidade: {P1 / P2 / P3}
 ## Passo 4 — Confirmar e salvar
 
 Mostre o documento gerado.
-Aguarde aprovação do usuário — post-mortems devem ser revisados antes de salvar. Depois de gravar, confira a nota com `python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/check_vault.py --nota "<arquivo>"` e corrija os `ERRO` (número repetido, data inválida, possível segredo).
+Aguarde aprovação do usuário — post-mortems devem ser revisados antes de salvar. Depois de gravar, confira a nota com `"${SB:-$HOME/.local/share/cemv/bin}/cemv" check --nota "<arquivo>"` e corrija os `ERRO` (número repetido, data inválida, possível segredo).
 
 ```
 ✓ Post-mortem salvo: {vault}/{postmortems}/{NNN} - {data} - {Título}.md
@@ -155,7 +155,7 @@ Aguarde aprovação do usuário — post-mortems devem ser revisados antes de sa
 O plano de ação só sai do papel se alguém o enxerga. Com o post-mortem salvo e aprovado, e se o projeto usa o quadro, crie **um cartão por ação**, ligado à nota e com dono e prazo (o que a tabela diz; sem prazo, pergunte):
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/xmem.py board add <projeto> "{ação}" --coluna a-fazer --prioridade P1 --etiqueta postmortem-{NNN} --origem "[[{postmortems}/{NNN} - {data} - {Título}]]" --prazo {AAAA-MM-DD} --responsavel "{dono}"
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" board add <projeto> "{ação}" --coluna a-fazer --prioridade P1 --etiqueta postmortem-{NNN} --origem "[[{postmortems}/{NNN} - {data} - {Título}]]" --prazo {AAAA-MM-DD} --responsavel "{dono}"
 ```
 
 Cada comando imprime o `id` do cartão. Mostre ao usuário a lista (`board show --project <projeto>`) e peça o ok antes de gravar mais de três de uma vez. A tabela do post-mortem continua sendo o registro; o cartão é o que lembra.

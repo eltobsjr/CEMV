@@ -34,7 +34,7 @@ Pergunte:
 ## Passo 2 — Número sequencial
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/xmem.py proximo rfcs
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" proximo rfcs
 ```
 
 O comando devolve o **maior número + 1** (a contagem de arquivos quebra com lacunas) e `001` se a pasta não existir; crie-a se faltar.
@@ -136,7 +136,7 @@ autor: {inferir do git config user.name ou deixar em branco}
 ## Passo 4 — Confirmar e salvar
 
 Mostre o documento gerado.
-Aguarde aprovação do usuário antes de salvar. Depois de gravar, confira a nota com `python3 -I "${SB:-$HOME/.local/share/cemv/bin}"/check_vault.py --nota "<arquivo>"` e corrija os `ERRO` (número repetido, data inválida, possível segredo).
+Aguarde aprovação do usuário antes de salvar. Depois de gravar, confira a nota com `"${SB:-$HOME/.local/share/cemv/bin}/cemv" check --nota "<arquivo>"` e corrija os `ERRO` (número repetido, data inválida, possível segredo).
 
 ```
 ✓ RFC salvo: {vault}/{rfcs}/{NNN} - {Título}.md

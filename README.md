@@ -97,7 +97,7 @@ Reinicie o Claude Code: skills e hooks novos só valem numa sessão nova. O hook
 <details>
 <summary><b>Já tenho um vault: ele se perde?</b></summary>
 
-Não. Nada é movido, renomeado ou apagado. Num vault sem manifesto, `xmem.py auto migrar <vault>` mostra o plano e, com `--sim`, copia o vault inteiro para `~/.local/share/cemv/backups/migracao/` antes de gravar só o `_secondbrain.md` inferido. As chaves novas do manifesto (como `tdd-hook`) são opcionais e vêm desligadas.
+Não. Nada é movido, renomeado ou apagado. Num vault sem manifesto, `cemv auto migrar <vault>` mostra o plano e, com `--sim`, copia o vault inteiro para `~/.local/share/cemv/backups/migracao/` antes de gravar só o `_secondbrain.md` inferido. As chaves novas do manifesto (como `tdd-hook`) são opcionais e vêm desligadas.
 </details>
 
 <details id="vindo-da-09-ou-antes">
@@ -105,7 +105,7 @@ Não. Nada é movido, renomeado ou apagado. Num vault sem manifesto, `xmem.py au
 
 Instale o plugin novo (`/plugin marketplace add eltobsjr/cemv` e `/plugin install cemv@cemv`; o GitHub redireciona `eltobsjr/secondbrain`) e rode o instalador: ele grava em `~/.local/share/cemv/bin` e mantém uma cópia em `~/.local/share/secondbrain/bin`.
 
-- **Dados:** continuam sendo lidos da pasta antiga até você copiá-los. `xmem.py auto migrar-dados` mostra o plano e, com `--sim`, copia (nunca apaga a antiga).
+- **Dados:** continuam sendo lidos da pasta antiga até você copiá-los. `cemv auto migrar-dados` mostra o plano e, com `--sim`, copia (nunca apaga a antiga).
 - **Comandos:** os `/secondbrain-*` são aliases finos (não ocupam contexto) que levam aos `/cemv-*`. As variáveis `SECONDBRAIN_*` valem como reserva das `CEMV_*`.
 - **Limpeza:** atalho e ícones antigos saem com `install-tools.sh --limpar-antigo`; as unidades antigas do backup, com `install-backup.sh --limpar-antigo`.
 - **Guarda de publicação:** se o hook foi instalado antes, reinstale com `python3 scripts/guard_publico.py --instalar-hook --force`.
@@ -135,7 +135,7 @@ flowchart LR
 | **C** — Contexto | Onde parei? | O agente começa sabendo o essencial: `ESTADO.md`, painel, notas relevantes e precedentes de outros projetos, sob demanda e com orçamento fixo. |
 | **E** — Especificação | O que é "pronto"? | Cada critério de aceitação tem a sua verificação: um comando, um teste ou, sem jeito, um passo manual. Entre E e V fica a implementação, com TDD proporcional ao tamanho (`references/tdd-proporcional.md`). |
 | **M** — Memória | O que fica para depois? | Devtrack, decisões e aprendizados. Cada erro vira um aprendizado *proposto*, que só é gravado com o sim do dono. |
-| **V** — Verificação | Está mesmo certo? | `xmem.py spec verificar` roda o comando aprovado, guarda a prova e marca `reconferir` quando o código ligado ao critério muda. |
+| **V** — Verificação | Está mesmo certo? | `cemv spec verificar` roda o comando aprovado, guarda a prova e marca `reconferir` quando o código ligado ao critério muda. |
 
 ### As quatro camadas
 
@@ -152,7 +152,7 @@ Por padrão o vault fica no `.gitignore` (documentação pessoal de cada dev). S
 
 ## Skills (19), agrupadas pelo ciclo CEMV
 
-Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápido. O V também está no motor (`xmem.py spec`) e no modo `/cemv-feature verificar`.
+Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápido. O V também está no motor (`cemv spec`) e no modo `/cemv-feature verificar`.
 
 ### C — Contexto
 
@@ -201,7 +201,7 @@ Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápi
 |---|---|
 | `/cemv-audit` | 16 verificações: links, caminhos, tarefas abandonadas, devtracks, memórias conflitantes, vault x manifesto, limites do `MEMORY.md`, frescor, segredos, equipe nova em vault privado, índice/estado/backup, integridade de caminhos e memória cruzada (parados, contradições, duplicatas). |
 
-**Verificação no motor:** `xmem.py spec status|verificar|aprovar` roda o comando da coluna Verificação de cada critério **só depois de o dono aprovar o texto exato** (aprovação fora do vault), guarda a prova (resultado, data, commit, trecho) e marca `reconferir` quando um arquivo ligado ao critério muda. Passo manual nunca roda.
+**Verificação no motor:** `cemv spec status|verificar|aprovar` roda o comando da coluna Verificação de cada critério **só depois de o dono aprovar o texto exato** (aprovação fora do vault), guarda a prova (resultado, data, commit, trecho) e marca `reconferir` quando um arquivo ligado ao critério muda. Passo manual nunca roda.
 
 ### Qual usar quando
 
@@ -234,7 +234,7 @@ Na linha de comando: `board semana`, `board agenda`, `board plan`, `board prazo`
 
 Devtrack é retrato de fim de sessão, e uma caixa `- [ ]` nele fica aberta para sempre se ninguém a reescrever. Em projetos reais, a grande maioria dos itens abertos nunca mais aparece numa sessão seguinte. Por isso o quadro **oculta por padrão** (sem apagar) o que não é pendência viva: pergunta de checklist, frase de estado, item repetido e item sem-sinal (o projeto seguiu 14+ dias e nem o `ESTADO.md` nem a `prioridade/atual.md` o citam). `board summary` mostra quantos há por projeto, `board show --ocultos` lista cada um com o motivo, e uma decisão sua no `quadro.md` sempre vence.
 
-`xmem.py reconcile <projeto>` confronta as pendências com o git e propõe o que fechar, em três níveis (só o A fecha, com `--aplicar A --sim`). Os repositórios vêm da chave `repos:` do manifesto; os marcados `referencia` só entram sob pedido. O `/cemv-devtrack` concilia a sessão anterior ao abrir e só usa caixa para o que ainda vai ser feito. Detalhes em `docs/ARQUITETURA-MEMORIA-CRUZADA.md`, seção 8d.
+`cemv reconcile <projeto>` confronta as pendências com o git e propõe o que fechar, em três níveis (só o A fecha, com `--aplicar A --sim`). Os repositórios vêm da chave `repos:` do manifesto; os marcados `referencia` só entram sob pedido. O `/cemv-devtrack` concilia a sessão anterior ao abrir e só usa caixa para o que ainda vai ser feito. Detalhes em `docs/ARQUITETURA-MEMORIA-CRUZADA.md`, seção 8d.
 </details>
 
 ---
@@ -379,7 +379,7 @@ cemv/
 ├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
 ├── scripts/
 │   ├── xmem.py                        ← memória cruzada: índice, busca, recall, digest, absorb-check, patterns
-│   ├── specs.py                       ← V: critérios das specs, aprovação fora do vault, prova, reconferir (`xmem.py spec`)
+│   ├── specs.py                       ← V: critérios das specs, aprovação fora do vault, prova, reconferir (`cemv spec`)
 │   ├── painel.py / automacao.py       ← painel curto do projeto; rascunhos, avisos, revisão semanal, migração (só propõem)
 │   ├── detectar.py / modelos.py       ← setup: detecta testes, CI e tipo; preenche os modelos sem sobrescrever
 │   ├── orcamento.py                   ← orçamento de contexto das skills (descrições e corpos)

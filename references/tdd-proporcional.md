@@ -1,6 +1,6 @@
 # TDD proporcional
 
-Entre a Especificação e a Verificação fica a implementação. O teste vem antes do código, na medida do tamanho da tarefa. O que conta como prova é a verificação rodando (`xmem.py spec verificar`), nunca o agente dizer que testou.
+Entre a Especificação e a Verificação fica a implementação. O teste vem antes do código, na medida do tamanho da tarefa. O que conta como prova é a verificação rodando (`cemv spec verificar`), nunca o agente dizer que testou.
 
 | Tamanho | Antes do código | Prova de que está pronto |
 |---|---|---|

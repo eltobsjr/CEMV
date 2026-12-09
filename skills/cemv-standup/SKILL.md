@@ -16,7 +16,7 @@ Gera o texto de daily standup a partir do devtrack mais recente.
 
 ## Passo 1 — Coletar dados
 
-Com o motor, `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" painel` dá o último devtrack, o git, o que está em Fazendo, bloqueado, vencendo e os critérios a reconferir. Sem ele: `ls {vault}/{devtrack}/ | sort | tail -1` e `git log --oneline --since="24 hours ago"`.
+Com o motor, `"${SB:-$HOME/.local/share/cemv/bin}/cemv" painel` dá o último devtrack, o git, o que está em Fazendo, bloqueado, vencendo e os critérios a reconferir. Sem ele: `ls {vault}/{devtrack}/ | sort | tail -1` e `git log --oneline --since="24 hours ago"`.
 
 Leia:
 1. O **devtrack mais recente** inteiro
@@ -36,7 +36,7 @@ Formato padrão de daily standup em 3 blocos:
  Bullets curtos, 1 linha cada. Foco no resultado, não nos detalhes técnicos.}
 
 🔜 Hoje
-{O que será feito hoje: com o motor, o que está em Fazendo e A fazer no quadro (`python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" board show --project <projeto> --status fazendo,a-fazer,revisao`; critério `reconferir` entra em hoje) e o que vence hoje; sem o motor, os [ ] do devtrack e o prioridade/atual.md.
+{O que será feito hoje: com o motor, o que está em Fazendo e A fazer no quadro (`"${SB:-$HOME/.local/share/cemv/bin}/cemv" board show --project <projeto> --status fazendo,a-fazer,revisao`; critério `reconferir` entra em hoje) e o que vence hoje; sem o motor, os [ ] do devtrack e o prioridade/atual.md.
  Máximo 3 itens — os mais próximos na sequência lógica.}
 
 🚧 Bloqueios

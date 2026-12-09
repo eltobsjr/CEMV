@@ -16,7 +16,7 @@ Briefing rápido de início de sessão. Foco em: onde estou, o que está aberto,
 
 ## Passo 1 — Coletar dados em paralelo
 
-Com o motor, **um comando** traz o retrato: `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" painel` (ESTADO, último devtrack, git, colunas do quadro, prazos, o que pode começar e as specs, em até 25 linhas). `hook-context` acrescenta as notas relevantes e os precedentes; `digest "<próximo passo>" --k 5` aprofunda um tema. Sem o motor: `git status --short`, `git branch --show-current`, `git log --oneline -5`, o `ESTADO.md` e o devtrack mais recente.
+Com o motor, **um comando** traz o retrato: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" painel` (ESTADO, último devtrack, git, colunas do quadro, prazos, o que pode começar e as specs, em até 25 linhas). `hook-context` acrescenta as notas relevantes e os precedentes; `digest "<próximo passo>" --k 5` aprofunda um tema. Sem o motor: `git status --short`, `git branch --show-current`, `git log --oneline -5`, o `ESTADO.md` e o devtrack mais recente.
 
 Leia:
 1. O **`ESTADO.md`** (papel `estado`), se existir — é o retrato curto e já responde "onde estou". Só abra o devtrack mais recente se o `ESTADO.md` não existir ou estiver mais velho que ele (compare `atualizado:` com a data do devtrack). Ao abrir, foque em `## Status` e `## Próximos passos`
@@ -42,7 +42,7 @@ Produza um output **compacto**. Máximo de 30 linhas. Sem seções desnecessári
 
 ### Em aberto
 {Com o motor, o painel já traz as colunas, os prazos, o que "Pode começar" (para a próxima ação) e as specs: um critério
- `reconferir` vem antes do resto (ação: `xmem.py spec verificar --spec NNN`); concluídos sem prova merecem uma linha.
+ `reconferir` vem antes do resto (ação: `cemv spec verificar --spec NNN`); concluídos sem prova merecem uma linha.
  Lista completa só se precisar: `board show --project <p>` (ou `board ready`, `board agenda`).}
 {Lista dos checkboxes [ ] do devtrack mais recente + CHECKLIST.md.
  Máximo 7 itens. Se tiver mais, agrupe ou priorize.

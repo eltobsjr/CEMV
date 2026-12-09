@@ -13,7 +13,7 @@ hooks: false               # true = ativa os hooks opcionais do plugin neste pro
 quadro: manual             # manual = só entra no quadro o que o dono aceitar (board add); derivado = caixas e critérios viram cartões (padrão sem a chave); off = sem quadro
 tdd-hook: false            # true = ao editar um arquivo, avisa quais critérios e testes ele afeta (só avisa, nunca roda teste)
 repos:                     # repositórios git do projeto, relativos à pasta ao lado do vault
-  - codigo ativo           # ativo = entra na conciliação (xmem.py reconcile)
+  - codigo ativo           # ativo = entra na conciliação (cemv reconcile)
   - referencias/antigo referencia   # só se consulta quando o usuário pedir
 diataxis: false            # true = usa tipo-doc e o aviso no /cemv-audit
 modulos: [devtrack, decisoes, features, rfcs, prioridade, estado]

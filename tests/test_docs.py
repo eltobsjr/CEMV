@@ -123,7 +123,7 @@ class FeatureVerificarTest(unittest.TestCase):
         self.assertIn("#tarefa", ler("skills", "cemv-devtrack", "SKILL.md"))
         for s in ("decision", "feature", "rfc", "postmortem"):
             self.assertIn("proximo", ler("skills", f"cemv-{s}", "SKILL.md"), s)
-            self.assertIn("check_vault.py", ler("skills", f"cemv-{s}", "SKILL.md"), s)
+            self.assertIn("/cemv\" check --nota", ler("skills", f"cemv-{s}", "SKILL.md"), s)
         pm = ler("skills", "cemv-postmortem", "SKILL.md")
         self.assertIn("Passo 5 — Ações viram cartões", pm)
         self.assertIn("board add", pm)
@@ -184,7 +184,7 @@ class TddProporcionalTest(unittest.TestCase):
 class CemvMemoriaTest(unittest.TestCase):
     def test_feature_consulta_precedente_e_propoe_sistema(self):
         txt = ler("skills", "cemv-feature", "SKILL.md")
-        for trecho in ("xmem.py precedentes", "referencia: <ref>", "spec sistema", "aprendizado_proposto"):
+        for trecho in ("/cemv\" precedentes", "referencia: <ref>", "spec sistema", "aprendizado_proposto"):
             self.assertIn(trecho, txt, trecho)
         self.assertIn("um erro acontece", ler("skills", "cemv-learn", "SKILL.md"))
         self.assertIn("| sistema | `SISTEMA.md` |", ler("references", "vault-resolve.md"))
@@ -193,7 +193,7 @@ class CemvMemoriaTest(unittest.TestCase):
 class SetupCompletoTest(unittest.TestCase):
     def test_setup_usa_deteccao_modos_modelos_e_conferencia(self):
         txt = ler("skills", "cemv-setup", "SKILL.md")
-        for trecho in ("detectar.py", "rápido", "completo", "../../references/setup-entrevista.md", "modelos.py", "conferir", "nunca sobrescreve"):
+        for trecho in ("/cemv\" detectar", "rápido", "completo", "../../references/setup-entrevista.md", "cemv modelos", "conferir", "nunca sobrescreve"):
             self.assertIn(trecho, txt, trecho)
         ref = ler("references", "setup-entrevista.md")
         for trecho in ("mobile", "web-banco", "cli", "verificacao_sugerida", "templates/{papel}.md", "fonte-de-verdade"):

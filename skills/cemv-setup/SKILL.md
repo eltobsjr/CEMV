@@ -46,7 +46,7 @@ Não refaça o setup do zero.
 ## Passo 1 — Explorar o repositório
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/detectar.py" . --json
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" detectar . --json
 ```
 
 Devolve linguagens, testes, CI, linters, documentação existente, monorepo (e pacotes), o **tipo sugerido** (`mobile`, `web-banco`, `cli`) e a **verificação sugerida** (o comando de teste). Leia só o `README.md` para nome e propósito. Execute `pwd` para o caminho absoluto (memória).
@@ -124,7 +124,7 @@ Crie a pasta `{NomeProjeto}SecondBrain/` na raiz do repositório.
 
 **`_secondbrain.md`** — manifesto do vault. Gere a partir de `../../references/manifest-template.md`, com `schema: 2`, `quadro: manual` (vault novo: nada entra no quadro sem o sim), `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
 
-**`INDEX.md`** — rode `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/build_index.py" {vault}` depois de criar as notas (mapa gerado; nunca editar à mão).
+**`INDEX.md`** — rode `"${SB:-$HOME/.local/share/cemv/bin}/cemv" build-index {vault}` depois de criar as notas (mapa gerado; nunca editar à mão).
 
 **`ESTADO.md`** (se o módulo `estado` estiver ligado) — conforme `../../references/estado-format.md`, com "Agora: setup inicial em {data-de-hoje}".
 
@@ -208,11 +208,11 @@ Crie os arquivos abaixo nesse caminho.
 
 ## Passo 4 — Conferir e resumir
 
-Specs e documentos vêm dos modelos, preenchidos por script (`modelos.py preencher`, ver `../../references/setup-entrevista.md`). Confira o que gerou:
+Specs e documentos vêm dos modelos, preenchidos por script (`cemv modelos preencher`, ver `../../references/setup-entrevista.md`). Confira o que gerou:
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/modelos.py" conferir {vault} CLAUDE.md
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/check_vault.py" {vault}
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" modelos conferir {vault} CLAUDE.md
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" check {vault}
 ```
 
 Liste ao usuário o que ficou `[NEEDS CLARIFICATION]`. **Rodar o setup de novo nunca sobrescreve:** o script recusa destino existente; mostre a diferença e pergunte. Imprima:

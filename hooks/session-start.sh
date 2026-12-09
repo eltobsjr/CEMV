@@ -16,9 +16,15 @@ grep -qE '^hooks:[[:space:]]*true' "$manifest" || exit 0
 
 vault=$(dirname "$manifest")
 HERE="$(cd "$(dirname "$0")" && pwd)"
-XM="$HERE/../scripts/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/cemv/bin/xmem.py"; [ -f "$XM" ] || XM="$HOME/.local/share/secondbrain/bin/xmem.py"
+# o lançador `cemv`: o instalado (que usa o binário, se houver) primeiro; senão o do plugin (Python); por último o caminho antigo
+SB="$HOME/.local/share/cemv/bin"
+if [ -x "$SB/cemv-bin" ]; then CEMV="$SB/cemv"
+elif [ -x "$HERE/../scripts/cemv" ]; then CEMV="$HERE/../scripts/cemv"
+elif [ -x "$SB/cemv" ]; then CEMV="$SB/cemv"
+elif [ -x "$HOME/.local/share/secondbrain/bin/cemv" ]; then CEMV="$HOME/.local/share/secondbrain/bin/cemv"
+else CEMV=""; fi
 # `--json`: o contexto sai como additionalContext (o Claude Code o embrulha e escapa as tags do sistema)
-if [ -f "$XM" ] && out=$(timeout 4 python3 -I "$XM" hook-context --json --cwd "$dir" 2>/dev/null) && [ -n "$out" ]; then
+if [ -n "$CEMV" ] && out=$(timeout 4 "$CEMV" hook-context --json --cwd "$dir" 2>/dev/null) && [ -n "$out" ]; then
   echo "$out"
   exit 0
 fi

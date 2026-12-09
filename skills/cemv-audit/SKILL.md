@@ -31,7 +31,7 @@ git log --oneline --since="30 days ago" 2>/dev/null
 ls src/ 2>/dev/null || ls app/ 2>/dev/null || ls lib/ 2>/dev/null
 ```
 
-**O mecânico vem do motor:** `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/check_vault.py" {vault}` e `xmem.py painel` cobrem as verificações 1, 2, 6, 8, 9 e 15; nelas, só leia a saída. **Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`../../references/vault-resolve.md`, seção 3) antes de auditar.
+**O mecânico vem do motor:** `"${SB:-$HOME/.local/share/cemv/bin}/cemv" check {vault}` e `cemv painel` cobrem as verificações 1, 2, 6, 8, 9 e 15; nelas, só leia a saída. **Primeiro leia o manifesto** `{vault}/_secondbrain.md`. A auditoria valida o vault **contra o manifesto dele**, não contra uma estrutura fixa. Sem manifesto, avise e ofereça a migração assistida (`../../references/vault-resolve.md`, seção 3) antes de auditar.
 
 Leia:
 1. **Todos os arquivos de memória** (`~/.claude/projects/.../memory/*.md`)
@@ -46,19 +46,19 @@ Leia:
 
 ### Verificação 1 — Links quebrados no MEMORY.md
 
-**Script:** a linha `memória:` do `check_vault.py` (links quebrados e órfãs). **Ação:** remover a entrada ou recriar o arquivo.
+**Script:** a linha `memória:` do `cemv check` (links quebrados e órfãs). **Ação:** remover a entrada ou recriar o arquivo.
 
 ---
 
 ### Verificação 2 — Memórias que referenciam caminhos inexistentes
 
-**Script:** `check_vault.py` lista os caminhos citados no `CLAUDE.md` e no `MEMORY.md` que não existem. Para os `feedback_*.md` e `project_*.md`, confira à mão só os caminhos que o script não cobre (`ls {caminho} 2>/dev/null`). **Ação:** atualizar a memória com o caminho novo ou remover se irrelevante.
+**Script:** `cemv check` lista os caminhos citados no `CLAUDE.md` e no `MEMORY.md` que não existem. Para os `feedback_*.md` e `project_*.md`, confira à mão só os caminhos que o script não cobre (`ls {caminho} 2>/dev/null`). **Ação:** atualizar a memória com o caminho novo ou remover se irrelevante.
 
 ---
 
 ### Verificação 3 — Tarefas abandonadas
 
-**Motor:** `xmem.py board summary` mostra, por projeto, quantos itens estão ocultos (ruído, repetido, sem-sinal) e `board show --ocultos` lista cada um com o motivo. Sem o motor, cruze os `- [ ]` dos devtracks antigos com os recentes: virou `[x]` = concluído; sumiu = **abandonado**; repete sem avançar = **bloqueado ou esquecido**. **Ação:** para cada abandonado, levar ao quadro, marcar `❌ Descartado` na feature ou registrar um `/cemv-decision` com o porquê.
+**Motor:** `cemv board summary` mostra, por projeto, quantos itens estão ocultos (ruído, repetido, sem-sinal) e `board show --ocultos` lista cada um com o motivo. Sem o motor, cruze os `- [ ]` dos devtracks antigos com os recentes: virou `[x]` = concluído; sumiu = **abandonado**; repete sem avançar = **bloqueado ou esquecido**. **Ação:** para cada abandonado, levar ao quadro, marcar `❌ Descartado` na feature ou registrar um `/cemv-decision` com o porquê.
 
 ---
 
@@ -89,7 +89,7 @@ Exemplos de conflito:
 
 ### Verificação 6 — Vault x manifesto
 
-**Script:** `check_vault.py` compara papéis e `extras` com as pastas reais. Pasta de papel que não existe = manifesto desatualizado; pasta no disco fora do manifesto **não é erro** (ofereça registrá-la em `extras`); módulo ligado sem nota há muito tempo: pergunte se desliga. **Nunca** sugira mover arquivos para uma estrutura padrão.
+**Script:** `cemv check` compara papéis e `extras` com as pastas reais. Pasta de papel que não existe = manifesto desatualizado; pasta no disco fora do manifesto **não é erro** (ofereça registrá-la em `extras`); módulo ligado sem nota há muito tempo: pergunte se desliga. **Nunca** sugira mover arquivos para uma estrutura padrão.
 
 ---
 
@@ -112,14 +112,14 @@ Compare o conteúdo do `README.md` com a stack registrada em `project_overview.m
 
 ### Verificação 8 — Limites do MEMORY.md
 
-**Script:** `check_vault.py` avisa quando o `MEMORY.md` passa de 200 linhas ou 25 KB (o resto não é carregado). Acima de 150 linhas ou 20 KB já vale avisar; cada linha deve ter ~150 caracteres. **Ação:** encurtar, fundir memórias parecidas, arquivar o obsoleto.
+**Script:** `cemv check` avisa quando o `MEMORY.md` passa de 200 linhas ou 25 KB (o resto não é carregado). Acima de 150 linhas ou 20 KB já vale avisar; cada linha deve ter ~150 caracteres. **Ação:** encurtar, fundir memórias parecidas, arquivar o obsoleto.
 
 ---
 
 ### Verificação 9 — Links e referências
 
 - `[[links]]` do vault e das memórias que apontam para nota inexistente.
-- `substitui:` / `substituida-por:` / `status: substituída por NNN` em decisões apontando para decisão inexistente, ou a antiga sem o status atualizado. O `check_vault.py` já lista: nota vigente que cita nota substituída, `revisar-em` ou `valido-ate` vencido, nota de conhecimento sem `resumo:`, ESTADO.md acima de 40 linhas e frontmatter lido diferente com e sem PyYAML.
+- `substitui:` / `substituida-por:` / `status: substituída por NNN` em decisões apontando para decisão inexistente, ou a antiga sem o status atualizado. O `cemv check` já lista: nota vigente que cita nota substituída, `revisar-em` ou `valido-ate` vencido, nota de conhecimento sem `resumo:`, ESTADO.md acima de 40 linhas e frontmatter lido diferente com e sem PyYAML.
 - Memórias sem entrada no `MEMORY.md` (órfãs).
 
 **Ação sugerida:** corrigir o link, criar a nota ou remover a referência.
@@ -169,7 +169,7 @@ Se a raiz não for um repositório, procure `.git` nas subpastas imediatas (mono
 
 ### Verificação 14 — Índice, estado e backup
 
-- `INDEX.md` mais antigo que a nota mais recente do vault → peça para rodar `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/build_index.py" {vault}`.
+- `INDEX.md` mais antigo que a nota mais recente do vault → peça para rodar `"${SB:-$HOME/.local/share/cemv/bin}/cemv" build-index {vault}`.
 - `ESTADO.md` com `origem: rascunho` ou mais antigo que o último devtrack → sugerir `/cemv-devtrack` para reescrevê-lo.
 - Vault com `backup: true` sem nenhum backup recente (`~/.local/state/cemv/backup.log`) → lembrar do `/cemv-backup` (só informe; não rode).
 
@@ -177,7 +177,7 @@ Se a raiz não for um repositório, procure `.git` nas subpastas imediatas (mono
 
 ### Verificação 15 — Integridade de caminhos (script)
 
-Rode `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" insights` e veja a seção **Quadro** (cartões órfãos e parados em Fazendo/Bloqueado). Rode também `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/check_vault.py" {vault}` (somente leitura). Ele confere: papéis e `extras` do manifesto x pastas reais, `[[links]]` quebrados, frontmatter sem fechamento, caminhos citados no `CLAUDE.md` do projeto que não existem e links/órfãs do `MEMORY.md`. O caso mais grave que ele pega: projeto movido de pasta cujo `CLAUDE.md` ainda manda ler a memória do caminho antigo (a memória nunca é carregada). Para corrigir, aponte o caminho para o diretório de memória atual (`../../references/vault-resolve.md`, seção 5) — confirme com o usuário se o `CLAUDE.md` for marcado como inviolável. Papel que aponta para arquivo ainda não criado (ex.: `prioridade/atual.md` antes do primeiro `/priority`) é só informativo.
+Rode `"${SB:-$HOME/.local/share/cemv/bin}/cemv" insights` e veja a seção **Quadro** (cartões órfãos e parados em Fazendo/Bloqueado). Rode também `"${SB:-$HOME/.local/share/cemv/bin}/cemv" check {vault}` (somente leitura). Ele confere: papéis e `extras` do manifesto x pastas reais, `[[links]]` quebrados, frontmatter sem fechamento, caminhos citados no `CLAUDE.md` do projeto que não existem e links/órfãs do `MEMORY.md`. O caso mais grave que ele pega: projeto movido de pasta cujo `CLAUDE.md` ainda manda ler a memória do caminho antigo (a memória nunca é carregada). Para corrigir, aponte o caminho para o diretório de memória atual (`../../references/vault-resolve.md`, seção 5) — confirme com o usuário se o `CLAUDE.md` for marcado como inviolável. Papel que aponta para arquivo ainda não criado (ex.: `prioridade/atual.md` antes do primeiro `/priority`) é só informativo.
 
 ---
 
@@ -186,11 +186,11 @@ Rode `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" insights` e veja a
 Com `$SB` definido, rode (somente leitura):
 
 ```bash
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" insights --period 30d
-python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" dups --min 0.80
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" insights --period 30d
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" dups --min 0.80
 ```
 
-Rode também `python3 -I "${SB:-$HOME/.local/share/cemv/bin}/xmem.py" reconcile <projeto> --json` por projeto com repositório e informe: propostas de fechamento com evidência do git (nível A) e **hashes citados nas notas que não existem em nenhum repositório** (nota errada ou repositório que saiu do disco). Repositório com `.git` que o git não reconhece vem em `avisos`.
+Rode também `"${SB:-$HOME/.local/share/cemv/bin}/cemv" reconcile <projeto> --json` por projeto com repositório e informe: propostas de fechamento com evidência do git (nível A) e **hashes citados nas notas que não existem em nenhum repositório** (nota errada ou repositório que saiu do disco). Repositório com `.git` que o git não reconhece vem em `avisos`.
 
 Informe: itens em aberto parados há mais de 14 dias por projeto, projetos sem devtrack há mais de 30 dias, **contradições declaradas e não resolvidas** (`contradiz:`) e **duplicatas prováveis** (inclusive entre projetos: pode ser cópia que deve virar padrão em `/cemv-patterns`). Nunca mescle nem apague por conta própria; proponha.
 

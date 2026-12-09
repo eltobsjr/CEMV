@@ -4,7 +4,7 @@ O estado de um projeto aparecia em sete lugares. Esta tabela diz qual é a **fon
 
 | Fato | Fonte (única) | Derivado ou visão |
 |---|---|---|
-| O que está aberto, em andamento, bloqueado, com prazo | o quadro: caixas `- [ ]` das notas + decisões em `quadro.md` (`xmem.py board show`) | `prioridade/atual.md` (visão sem caixas), `/cemv-resume`, `/cemv-standup`, `/cemv-context` |
+| O que está aberto, em andamento, bloqueado, com prazo | o quadro: caixas `- [ ]` das notas + decisões em `quadro.md` (`cemv board show`) | `prioridade/atual.md` (visão sem caixas), `/cemv-resume`, `/cemv-standup`, `/cemv-context` |
 | O que foi feito numa sessão | o devtrack do dia (nunca reescrito) | `ESTADO.md` ("Agora") |
 | Onde o projeto está e o próximo passo | `ESTADO.md` (reescrito a cada `/cemv-devtrack`) | o hook de sessão |
 | Por que uma escolha foi feita | a decisão em `decisions/` | índice, grafo |
