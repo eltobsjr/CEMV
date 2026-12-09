@@ -2,7 +2,7 @@
 # Copia as ferramentas do CEMV para um caminho estável (~/.local/share/cemv/bin), que as skills usam como $SB.
 # Rode de novo depois de atualizar o plugin. Até a 0.9 o caminho era ~/.local/share/secondbrain/bin: ele recebe a
 # mesma cópia, para as skills-alias e o backup antigo continuarem funcionando até a 1.0. Não altera nada fora dessas pastas.
-# Ponto de entrada único: `$SB/cemv` (lançador). Se houver um binário compilado (CEMV_BIN, o app em app/src-tauri/target/release
+# Ponto de entrada único: `$SB/cemv` (lançador). Se houver um binário compilado (CEMV_BIN, o app em app/src-tauri/target/release/cemv
 # ou core/target/release), ele é instalado como `$SB/cemv-bin` e o lançador passa a usá-lo; sem binário, o lançador usa o Python.
 # Uso: install-tools.sh [--check | --limpar-antigo]
 #   --check          só confere (nada é copiado) e sai com 1 se faltar ou estiver defasado
@@ -19,7 +19,7 @@ achar_binario() {   # o binário único: o app (roda comandos sem janela) ou, na
     if [ -n "$CEMV_BIN" ] && [ -x "$CEMV_BIN" ] && [ ! -d "$CEMV_BIN" ]; then echo "$CEMV_BIN"; return 0; fi
     return 1
   fi
-  for c in "$HERE/../app/src-tauri/target/release/opensidian" "$HERE/../core/target/release/cemv"; do
+  for c in "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
     if [ -n "$c" ] && [ -x "$c" ] && [ ! -d "$c" ]; then echo "$c"; return 0; fi
   done
   return 1
@@ -74,7 +74,7 @@ if [ -x "$SB/cemv-bin" ]; then echo "motor: binário ($SB/cemv-bin)"; else echo 
 APPS="$HOME/.local/share/applications"
 ICONS="$HOME/.local/share/icons/hicolor"
 # entrada no menu de aplicativos: o app (binário único) se estiver instalado, senão a interface em Python
-if [ -x "$SB/cemv-bin" ] && [ "$(basename "$BIN")" = "opensidian" ]; then
+if [ -x "$SB/cemv-bin" ] && { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */src-tauri/target/*) true;; *) false;; esac; }; then
   mkdir -p "$APPS"
   cat > "$APPS/$APP.desktop" <<DESK
 [Desktop Entry]

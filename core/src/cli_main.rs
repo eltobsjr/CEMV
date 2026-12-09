@@ -264,6 +264,12 @@ pub fn prefixo_do_executavel() -> Vec<&'static str> {
 pub fn argumentos_do_cemv(argv: &[String]) -> Option<Vec<String>> {
     let nome = std::path::Path::new(argv.first()?).file_stem()?.to_string_lossy().into_owned();
     if nome == "cemv" {
+        // o app também se chama `cemv`: sem argumentos, ou com uma pasta (um vault para abrir), é o app, não um comando
+        let primeiro = argv.get(1).map(String::as_str);
+        let e_pasta = primeiro.is_some_and(|a| (a == "." || a.contains('/')) && std::path::Path::new(a).is_dir());
+        if primeiro.is_none() || e_pasta {
+            return None;
+        }
         return Some(argv[1..].to_vec());
     }
     (argv.get(1).map(String::as_str) == Some("cemv")).then(|| argv[2..].to_vec())
@@ -283,6 +289,9 @@ mod testes {
         assert_eq!(argumentos_do_cemv(&v(&["/opt/app/opensidian", "cemv", "guard", "--staged"])), Some(v(&["guard", "--staged"])));
         assert_eq!(argumentos_do_cemv(&v(&["/opt/app/opensidian", "cemv"])), Some(v(&[])));
         assert_eq!(argumentos_do_cemv(&v(&["/opt/app/opensidian"])), None, "sem comando, o app abre normalmente");
+        assert_eq!(argumentos_do_cemv(&v(&["/opt/app/cemv"])), None, "o app também se chama cemv: sem comando abre a janela");
+        assert_eq!(argumentos_do_cemv(&v(&["/opt/app/cemv", "."])), None, "uma pasta é um vault para abrir");
+        assert_eq!(argumentos_do_cemv(&v(&["/opt/app/cemv", "/pasta/que/nao/existe"])), Some(v(&["/pasta/que/nao/existe"])), "caminho inexistente não é vault");
         assert_eq!(argumentos_do_cemv(&v(&["/opt/app/opensidian", "/home/usuario/notas"])), None, "abrir um vault não é comando");
         assert_eq!(argumentos_do_cemv(&[]), None);
     }

@@ -29,7 +29,7 @@
 /// tauri.conf.json `identifier`, the desktop-file id, the flatpak app id.
 pub const APP_ID: &str = "dev.koto.opensidian";
 /// What the user reads (g_get_application_name).
-pub const APP_NAME: &str = "opensidian";
+pub const APP_NAME: &str = "CEMV";
 
 /// Call before tauri/GTK starts. Idempotent (Once: GLib warns on a second
 /// g_set_application_name).
