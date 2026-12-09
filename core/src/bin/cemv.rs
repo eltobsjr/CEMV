@@ -60,6 +60,18 @@ fn json_bonito(v: &Value) -> String {
     String::from_utf8(buf).unwrap()
 }
 
+/// Texto de projeto restrito só sai quando se está na pasta dele (ou o dono pede `--sem-politica`).
+fn liberar(c: &rusqlite::Connection, projeto: &str, cwd: &std::path::Path, a: &Args) -> Result<(), String> {
+    if a.tem("--sem-politica") || s(busca::detectar_projeto(c, cwd))?.as_deref() == Some(projeto) {
+        return Ok(());
+    }
+    let restrito: bool = s(c.query_row("select exists(select 1 from notes where project=?1 and policy!='completo')", [projeto], |r| r.get(0)))?;
+    if restrito {
+        return Err(format!("`{projeto}` é um vault restrito: rode na pasta dele (ou, se for você, acrescente --sem-politica)"));
+    }
+    Ok(())
+}
+
 fn rodar() -> Result<(), String> {
     let a = Args::novo(std::env::args().skip(1));
     let amb = indice::Ambiente::do_sistema();
@@ -203,12 +215,14 @@ fn rodar() -> Result<(), String> {
             let onde = a.val("--cwd").map(PathBuf::from);
             let projeto = a.pos.get(1).cloned().or(s(busca::detectar_projeto(&c, onde.as_deref().unwrap_or(&cwd)))?)
                 .ok_or("painel: não sei qual é o projeto (rode na pasta dele ou passe o nome)")?;
+            liberar(&c, &projeto, onde.as_deref().unwrap_or(&cwd), &a)?;
             let d = painel::dados(&amb, &c, &projeto, onde.as_deref())?;
             println!("{}", if a.tem("--json") { json_bonito(&d) } else { painel::texto(&d) });
         }
         "reconcile" => {
             let proj = a.p(1, "o projeto")?;
             let vault = quadro::vault_de(&c, proj).ok_or_else(|| format!("reconcile: projeto desconhecido: {proj}"))?;
+            liberar(&c, proj, &cwd, &a)?;
             let todos = repos::ler(&vault);
             let validos: Vec<&repos::Repo> = todos.iter().filter(|r| r.valido).collect();
             let usar: Vec<&repos::Repo> = validos.iter().copied().filter(|r| r.papel == "ativo" || a.tem("--incluir-referencias")).collect();
@@ -256,6 +270,7 @@ fn rodar() -> Result<(), String> {
                 }
                 "propose" => {
                     let proj = a.p(2, "o projeto")?;
+                    liberar(&c, proj, &cwd, &a)?;
                     let dias = a.val("--dias").and_then(|v| v.parse().ok()).unwrap_or(quadro::PROPOR_DIAS);
                     let cand = quadro::propor(&amb, &c, proj, dias, quadro::PROPOR_MAX)?;
                     let t = |v: &Value| v.as_str().unwrap_or("").to_string();
