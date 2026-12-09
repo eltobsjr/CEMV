@@ -13,3 +13,4 @@ Código do CEMV dentro de `app/` deve ficar em arquivos próprios, para facilita
 
 - 2026-12-08: nome visível (título da janela e da tela inicial) e ícone trocados para os do CEMV (`src-tauri/tauri.conf.json`, `ui/index.html`, `src-tauri/icons/icon.png`, `ui/logo.svg`, títulos em `ui/main.js`).
 - 2026-12-08: telas do CEMV (Início, Quadro e Specs, só leitura): `ui/cemv.js`, `ui/cemv.css`, `src-tauri/src/cemvui.rs`; dependência `cemv-core` em `Cargo.toml`.
+- 2026-12-08: botão "Grafo dos projetos" (gera o mapa, uma cor por projeto, abre em janela nova).

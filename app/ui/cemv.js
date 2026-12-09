@@ -18,8 +18,9 @@
   const projeto = el("select");
   const abas = ["Início", "Quadro", "Specs"].map((n) => el("button", "", n));
   const fechar = el("button", "", "Fechar");
+  const grafo = el("button", "", "Grafo dos projetos");
   const corpo = el("div", "cemv-corpo");
-  barra.append(projeto, ...abas, fechar);
+  barra.append(projeto, ...abas, grafo, fechar);
   tela.append(barra, corpo);
   document.body.append(botao, tela);
 
@@ -65,6 +66,12 @@
       projeto.replaceChildren(...nomes.map((n) => el("option", "", n)));
       if (nomes.includes(antes)) projeto.value = antes;
       if (nomes.length) await carregar(); else erro("Nenhum vault encontrado.");
+    } catch (e) { erro(e); }
+  };
+  grafo.onclick = async () => {
+    try {
+      const path = await invoke("cemv_mapa");
+      await invoke("open_vault_window", { path, replace: false });
     } catch (e) { erro(e); }
   };
   fechar.onclick = () => { tela.hidden = true; };
