@@ -1,15 +1,18 @@
 //! O comando `cemv`. Por enquanto só os comandos já portados; os demais ainda são do `xmem.py`.
 
-use cemv_core::{busca, conciliar, indice, mapa, painel, quadro, repos, specs};
+use cemv_core::{busca, conciliar, indice, mapa, painel, quadro, repos, sessao, specs};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 const AJUDA: &str = "cemv (porte em andamento)
   index [--full] | search <consulta> [--project P] | recall <problema> [--todos-projetos]
   mapa [pasta]   (grafo entre projetos: só títulos e ligações)
   painel [projeto] [--json] | reconcile <projeto> [--json]
   board show [--project P] [--status a,b] | board ready | board move <projeto> <id> <coluna>
+  hook-context [--json] [--cwd D] | session-end [--cwd D] | hook-edicao (lê o JSON do hook) | proximo <papel> [--vault V]
+  board propose <projeto> [--dias N] [--json]
   spec status [--vault V] [--json] | spec verificar --spec NNN [--vault V] [--ca CA01] [--sim] | spec aprovar --vault V --comando C";
 
 struct Args {
@@ -71,6 +74,41 @@ fn rodar() -> Result<(), String> {
             println!("xmem: ⚠ dois vaults na mesma pasta-mãe; {} entrou como projeto `{n}`.", v.display());
         }
         return Ok(());
+    }
+    // hooks e `proximo`: não sincronizam o índice, e os hooks nunca falham alto
+    let onde = a.val("--cwd").map(PathBuf::from).unwrap_or_else(|| cwd.clone());
+    match cmd {
+        "hook-edicao" => {
+            let mut entrada = String::new();
+            if std::io::stdin().read_to_string(&mut entrada).is_ok() {
+                if let Some(saida) = sessao::hook_edicao(&amb, &entrada, &cwd) {
+                    println!("{saida}");
+                }
+            }
+            return Ok(());
+        }
+        "session-end" => {
+            sessao::fim_de_sessao(&amb, &onde);
+            return Ok(());
+        }
+        "proximo" => {
+            let papel = a.p(1, "o papel (decisoes, features, rfcs, postmortems)")?;
+            println!("{}", sessao::proximo(&amb, papel, a.val("--vault").map(Path::new), &onde)?);
+            return Ok(());
+        }
+        "hook-context" => {
+            let Some(c) = indice::conectar_leitura(&amb) else { return Ok(()) };
+            let max = a.val("--max-chars").and_then(|v| v.parse().ok()).unwrap_or(1500);
+            if let Some(texto) = sessao::contexto(&amb, &c, &onde, max)? {
+                if a.tem("--json") {
+                    println!("{}", sessao::saida_de_hook("SessionStart", &texto));
+                } else {
+                    println!("{texto}");
+                }
+            }
+            return Ok(());
+        }
+        _ => {}
     }
     let c = s(indice::conectar(&amb))?;
     match cmd {
@@ -163,6 +201,23 @@ fn rodar() -> Result<(), String> {
                     let g = quadro::aplicar(&amb, &c, proj, &[m], &op)?;
                     println!("{}1 cartão(ões) -> {}", if op.simular { "[simulação] " } else { "" }, g.path.display());
                     g.efeitos.iter().for_each(|e| println!("  {e}"));
+                }
+                "propose" => {
+                    let proj = a.p(2, "o projeto")?;
+                    let dias = a.val("--dias").and_then(|v| v.parse().ok()).unwrap_or(quadro::PROPOR_DIAS);
+                    let cand = quadro::propor(&amb, &c, proj, dias, quadro::PROPOR_MAX)?;
+                    let t = |v: &Value| v.as_str().unwrap_or("").to_string();
+                    if a.tem("--json") {
+                        let pergunta = if cand.is_empty() { "" } else { quadro::PERGUNTA };
+                        println!("{}", json!({"projeto": proj, "modo": quadro::modo(&c, proj), "candidatas": cand, "pergunta": pergunta}));
+                    } else if cand.is_empty() {
+                        println!("Nenhuma candidata nova para o quadro.");
+                    } else {
+                        for (i, x) in cand.iter().enumerate() {
+                            println!("{}. {}  ({})", i + 1, t(&x["titulo"]).chars().take(110).collect::<String>(), t(&x["origem"]));
+                        }
+                        println!("{} (só depois do sim: `board add`)", quadro::PERGUNTA);
+                    }
                 }
                 _ => return Err(format!("`board {sub}` ainda não foi portado; use `xmem.py board {sub}`")),
             }

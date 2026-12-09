@@ -794,3 +794,82 @@ pub fn formatar(k: &Cartao) -> String {
 pub fn projeto_atual(c: &Connection, cwd: &Path) -> String {
     detectar_projeto(c, cwd).ok().flatten().unwrap_or_else(|| "\0sem-projeto".into())
 }
+
+pub const PROPOR_DIAS: i64 = 14;
+pub const PROPOR_MAX: usize = 5;
+pub const PERGUNTA: &str = "Colocar no quadro: todas, escolher ou nenhuma?";
+
+/// Itens de uma seção `## <prefixo>...` do ESTADO; ignora "nenhum".
+fn itens_secao(corpo: &str, prefixo: &str) -> Vec<String> {
+    static MARCA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(?:[-*]\s*(?:\[[ xX-]\]\s*)?|\d+[.)]\s*)").unwrap());
+    static NADA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(nenhum|nada|—|-)").unwrap());
+    let (mut out, mut dentro) = (Vec::new(), false);
+    for ln in linhas(corpo) {
+        if let Some(t) = ln.strip_prefix("## ") {
+            dentro = sem_acento(&t.to_lowercase()).starts_with(prefixo);
+            continue;
+        }
+        if !dentro || ln.trim().is_empty() {
+            continue;
+        }
+        let t = MARCA.replace(ln, "");
+        let t = t.trim();
+        if !t.is_empty() && !NADA.is_match(t) {
+            out.push(t.chars().take(200).collect());
+        }
+    }
+    out
+}
+
+/// Candidatas ao quadro: Próximo passo e Bloqueios do ESTADO.md e as caixas abertas recentes que ainda não estão nele.
+/// Só lê; nunca grava.
+pub fn propor(a: &Ambiente, c: &Connection, projeto: &str, dias: i64, limite: usize) -> Result<Vec<Value>, Erro> {
+    let m = modo(c, projeto);
+    let Some(vault) = vault_de(c, projeto).filter(|_| m != "off") else { return Ok(Vec::new()) };
+    let ovs = ler_decisoes(&vault);
+    let mut ja_ids: HashSet<String> = ovs.iter().filter(|o| !o.id.is_empty()).map(|o| o.id.clone()).collect();
+    let mut ja_txt: HashSet<String> = ovs.iter().map(|o| norm_texto(&o.titulo)).collect();
+    if m == "derivado" {
+        for k in montar(a, c, Some(projeto), None, true)? {
+            ja_ids.insert(s(&k, "id").into());
+            ja_txt.insert(norm_texto(s(&k, "titulo")));
+        }
+    }
+    let mut cand: Vec<(String, String)> = Vec::new();
+    if let Some(t) = crate::painel::dentro_do_vault(&vault, "ESTADO.md").filter(|p| p.is_file()).and_then(|p| nota::ler_arquivo(&p).ok()) {
+        let (fm, corpo) = nota::ler(&t);
+        if !crate::painel::estado_rascunho(&fm) {
+            cand.extend(itens_secao(corpo, "proximo passo").into_iter().map(|t| (t, "ESTADO.md (Próximo passo)".into())));
+            cand.extend(itens_secao(corpo, "bloqueio").into_iter().map(|t| (t, "ESTADO.md (Bloqueios)".into())));
+        }
+    }
+    let corte = (Local::now().date_naive() - chrono::Duration::days(dias)).to_string();
+    let mut ult: IndexMap<String, Caixa> = IndexMap::new();
+    for (caixa, norm, ..) in caixas(c, Some(projeto))? {
+        if (caixa.kind == "devtrack" || caixa.kind == "checklist") && ult.get(&norm).is_none_or(|u| caixa.data >= u.data) {
+            ult.insert(norm, caixa);
+        }
+    }
+    let mut ult: Vec<Caixa> = ult.into_values().collect();
+    ult.sort_by(|x, y| y.data.cmp(&x.data));
+    for r in ult {
+        let dia: String = r.data.chars().take(10).collect();
+        if !r.checked && dia >= corte && pend::ruido(&r.text, &r.kind).is_empty() {
+            cand.push((pend::limpa_marcador(&r.text), r.rel));
+        }
+    }
+    let (mut out, mut vistos) = (Vec::new(), HashSet::new());
+    for (titulo, origem) in cand {
+        let n = norm_texto(&titulo);
+        let cid = id_cartao(projeto, &n);
+        if n.is_empty() || vistos.contains(&n) || ja_txt.contains(&n) || ja_ids.contains(&id_atual(&cid, ja_ids.iter())) || ja_ids.contains(&cid) {
+            continue;
+        }
+        vistos.insert(n);
+        out.push(json!({"id": cid, "titulo": titulo, "origem": origem}));
+        if out.len() >= limite {
+            break;
+        }
+    }
+    Ok(out)
+}

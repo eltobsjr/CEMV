@@ -274,7 +274,7 @@ pub fn achar(vault: &Path, spec: &str) -> Option<PathBuf> {
     todas.into_iter().find(|p| sem_acento(&nome(p)).contains(&alvo))
 }
 
-fn pasta_projeto(vault: &Path) -> PathBuf {
+pub fn pasta_projeto(vault: &Path) -> PathBuf {
     std::path::absolute(vault).ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default()
 }
 
@@ -731,4 +731,155 @@ pub fn verificar(a: &Ambiente, vault: &Path, spec_path: &Path, ca: Option<&str>,
         }
     }
     Ok(out)
+}
+
+const CODIGO: &[&str] = &[".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".dart", ".rs", ".java", ".kt", ".rb", ".swift", ".php",
+    ".cs", ".c", ".cc", ".cpp", ".h", ".ex", ".exs", ".scala", ".vue", ".svelte"];
+const PASTAS_TESTE: &[&str] = &["tests", "test", "spec", "__tests__", "testes"];
+const MAX_TESTES: usize = 5;
+
+/// (nome sem extensão, extensão com ponto), como o `os.path.splitext`.
+fn separar_ext(nome: &str) -> (&str, &str) {
+    match nome.rfind('.') {
+        Some(i) if nome[..i].bytes().any(|b| b != b'.') => nome.split_at(i),
+        _ => (nome, ""),
+    }
+}
+
+pub fn eh_teste(rel: &str) -> bool {
+    let (pasta, nome) = rel.rsplit_once('/').unwrap_or(("", rel));
+    let base = separar_ext(nome).0;
+    nome.starts_with("test_") || ["_test", "_spec", "Test", "Tests"].iter().any(|f| base.ends_with(f))
+        || nome.contains(".test.") || nome.contains(".spec.") || pasta.split('/').any(|p| PASTAS_TESTE.contains(&p))
+}
+
+/// Testes que a convenção da linguagem liga a um arquivo de código (só os que existem). Um teste aponta para si mesmo.
+fn testes_por_convencao(proj: &Path, rel: &str) -> Vec<String> {
+    if eh_teste(rel) {
+        return vec![rel.into()];
+    }
+    let (d, nome) = rel.rsplit_once('/').unwrap_or(("", rel));
+    let (base, ext) = separar_ext(nome);
+    let resto = d.split_once('/').map_or("", |x| x.1);
+    let j = |a: &str, b: &str| Path::new(a).join(b).to_string_lossy().into_owned();
+    let c: Vec<String> = match ext {
+        ".py" => vec![format!("tests/test_{base}.py"), format!("test/test_{base}.py"), j(d, &format!("test_{base}.py")),
+            format!("tests/{base}_test.py"), j(&j("tests", resto), &format!("test_{base}.py"))],
+        ".ts" | ".tsx" | ".js" | ".jsx" | ".mjs" | ".cjs" | ".vue" | ".svelte" => vec![j(d, &format!("{base}.test{ext}")),
+            j(d, &format!("{base}.spec{ext}")), j(&j(d, "__tests__"), &format!("{base}.test{ext}")),
+            format!("tests/{base}.test{ext}"), format!("test/{base}.test{ext}")],
+        ".go" => vec![j(d, &format!("{base}_test.go"))],
+        ".dart" => vec![j(&j("test", resto), &format!("{base}_test.dart")), format!("test/{base}_test.dart")],
+        ".java" | ".kt" => vec![rel.replace("src/main", "src/test").replace(nome, &format!("{base}Test{ext}"))],
+        ".rb" => vec![j(&j("spec", resto), &format!("{base}_spec.rb")), format!("test/{base}_test.rb")],
+        ".rs" => vec![format!("tests/{base}.rs")],
+        _ => vec![],
+    };
+    let mut achados: Vec<String> = c.iter().filter(|x| proj.join(x).is_file()).map(|x| normalizar(Path::new(x)).to_string_lossy().into_owned()).collect();
+    if achados.is_empty() && base.chars().count() >= 3 {
+        // procura curta nas pastas de teste comuns, pelo nome
+        fn anda(d: &Path, proj: &Path, base: &str, vistos: &mut usize, achados: &mut Vec<String>) -> bool {
+            let mut dirs = Vec::new();
+            for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+                let f = e.file_name().to_string_lossy().into_owned();
+                if e.path().is_dir() {
+                    if e.file_type().is_ok_and(|t| t.is_dir()) && !f.starts_with('.') && f != "node_modules" && f != "__pycache__" {
+                        dirs.push(e.path());
+                    }
+                    continue;
+                }
+                *vistos += 1;
+                let baixo = f.to_lowercase();
+                if baixo.contains(base) && (baixo.contains("test") || baixo.contains("spec")) {
+                    achados.push(e.path().strip_prefix(proj).unwrap_or(&e.path()).to_string_lossy().into_owned());
+                }
+            }
+            if *vistos > 3000 {
+                return false;
+            }
+            dirs.iter().all(|x| anda(x, proj, base, vistos, achados))
+        }
+        let (mut vistos, baixo) = (0, base.to_lowercase());
+        for pasta in PASTAS_TESTE {
+            anda(&proj.join(pasta), proj, &baixo, &mut vistos, &mut achados);
+        }
+    }
+    achados.sort();
+    achados.dedup();
+    achados.truncate(MAX_TESTES);
+    achados
+}
+
+pub type Ligacoes = IndexMap<String, Vec<Value>>;
+
+/// {arquivo relativo ao projeto: [critérios ligados]}, lido uma vez para várias consultas.
+pub fn mapa_ligacoes(vault: &Path) -> Ligacoes {
+    let proj = pasta_projeto(vault);
+    let mut mapa = Ligacoes::new();
+    for p in listar(vault) {
+        let Ok(spec) = ler_spec(&p) else { continue };
+        let rel = p.strip_prefix(vault).unwrap_or(&p).to_string_lossy().into_owned();
+        for c in spec.criterios.iter().filter(|c| c.status != "descartado") {
+            for f in arquivos_ligados(&proj, &spec, &c.ca) {
+                mapa.entry(f).or_default().push(json!({"spec": rel, "numero": spec.numero, "ca": c.ca, "comando": c.comando}));
+            }
+        }
+    }
+    mapa
+}
+
+/// Como o `os.path.realpath`: resolve links do trecho que existe e mantém o resto.
+fn caminho_real(p: &Path) -> PathBuf {
+    let p = normalizar(&std::path::absolute(p).unwrap_or_else(|_| p.into()));
+    for base in p.ancestors() {
+        if let Ok(r) = std::fs::canonicalize(base) {
+            let resto = p.strip_prefix(base).unwrap_or(Path::new(""));
+            return if resto.as_os_str().is_empty() { r } else { r.join(resto) };
+        }
+    }
+    p
+}
+
+/// Critérios e testes que um arquivo afeta. `None` se o arquivo é do vault ou de fora do projeto. Só lê.
+pub fn afetados(vault: &Path, arquivo: &Path, mapa: &Ligacoes) -> Option<Value> {
+    let proj = pasta_projeto(vault);
+    let (alvo, raiz) = (caminho_real(arquivo), caminho_real(&proj));
+    if alvo == raiz || !alvo.starts_with(&raiz) || (alvo.starts_with(caminho_real(vault)) && alvo != caminho_real(vault)) {
+        return None;
+    }
+    let rel = alvo.strip_prefix(&raiz).ok()?.to_string_lossy().into_owned();
+    Some(json!({"arquivo": rel, "criterios": mapa.get(&rel).cloned().unwrap_or_default(),
+                "testes": testes_por_convencao(&proj, &rel), "codigo": CODIGO.iter().any(|e| rel.ends_with(e))}))
+}
+
+/// Texto curto para o contexto (até 560 caracteres) ou vazio se não há o que dizer.
+pub fn aviso_edicao(d: &Value) -> String {
+    let t = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let arquivo = t(&d["arquivo"]);
+    let crit = d["criterios"].as_array().cloned().unwrap_or_default();
+    let testes: Vec<String> = d["testes"].as_array().into_iter().flatten().map(t).collect();
+    let mut partes = Vec::new();
+    if !crit.is_empty() {
+        let v: Vec<String> = crit.iter().take(3).map(|c| {
+            let spec = c["numero"].as_u64().map_or_else(|| t(&c["spec"]), |n| n.to_string());
+            let cmd: String = t(&c["comando"]).chars().take(80).collect();
+            let como = if cmd.is_empty() { " (passo manual)".into() } else { format!(" (`{cmd}`)") };
+            format!("{} da spec {spec}{como}", t(&c["ca"]))
+        }).collect();
+        partes.push(format!("afeta {}", v.join("; ")));
+    }
+    if !testes.is_empty() {
+        partes.push(format!("testes por convenção: {}", testes.join(", ")));
+    }
+    if partes.is_empty() {
+        if d["codigo"] != true || eh_teste(&arquivo) {
+            return String::new();
+        }
+        return format!("tdd-hook: {arquivo} está sem teste ligado (nenhum critério de spec nem teste por convenção). Nenhum teste foi rodado.");
+    }
+    let mut txt = format!("tdd-hook: {arquivo} {}. Nenhum teste foi rodado (o hook só aponta).", partes.join("; "));
+    if let Some((n, c)) = crit.first().and_then(|c| c["numero"].as_u64().map(|n| (n, c))) {
+        txt += &format!(" Para provar: `xmem.py spec verificar --spec {n:03} --ca {}`.", t(&c["ca"]));
+    }
+    txt.chars().take(560).collect()
 }
