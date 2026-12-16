@@ -248,6 +248,10 @@ fn recomendar(a: &Args, projeto: &Path) -> R<Recomendacao> {
 }
 
 pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
+    executar(amb, a, cwd, true).map(drop)
+}
+
+pub(crate) fn executar(amb: &Ambiente, a: &Args, cwd: &Path, mostrar: bool) -> R<serde_json::Value> {
     a.validar_opcoes(&[
         "--sim",
         "--json",
@@ -413,7 +417,8 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
         "alteracoes":mudancas,"backup":backup,"aplicado":sim && !mudancas.is_empty(),
         "aviso":aviso,"crossmem":vault::manifesto(&anterior).crossmem
     });
-    if a.tem("--json") {
+    if !mostrar {
+    } else if a.tem("--json") {
         println!("{}", json_bonito(&r))
     } else {
         println!(
@@ -443,7 +448,7 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
             println!("Cópia: {}", p.display())
         }
     }
-    Ok(())
+    Ok(r)
 }
 
 pub(crate) fn tamanho(risco: &str, tarefa: &str) -> (&'static str, &'static str) {

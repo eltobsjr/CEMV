@@ -108,7 +108,7 @@ fn pasta_cemv(v: &Path) -> R<PathBuf> {
     Ok(p)
 }
 
-fn eventos(v: &Path) -> Vec<Value> {
+pub(crate) fn eventos(v: &Path) -> Vec<Value> {
     fs::read_to_string(v.join(".cemv/historico.jsonl")).unwrap_or_default()
         .lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
 }
@@ -346,6 +346,15 @@ fn esquecer(v: &Path, rel: &str, gravar: bool) -> R<Value> {
 }
 
 pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> R<()> {
+    let r = executar(home, cwd, a)?;
+    if !a.tem("--json") && r["gravado"] == false {
+        println!("Prévia. Nada foi alterado; repita com --sim para gravar.");
+    }
+    println!("{}", json_bonito(&r));
+    Ok(())
+}
+
+pub(crate) fn executar(home: &Path, cwd: &Path, a: &Args) -> R<Value> {
     let comando = a.pos[0].as_str();
     let acao = a.p(1, if comando == "versao" { "a ação: registrar, substituir, historico ou esquecer" } else { "a nota principal (ou desfazer)" })?;
     a.validar_opcoes(&["--motivo", "--evidencia", "--revisao", "--sim", "--confirmo", "--json"])?;
@@ -428,11 +437,7 @@ pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> R<()> {
             _ => return Err("ações: registrar, substituir, historico, desfazer, esquecer".into()),
         }
     };
-    if !a.tem("--json") && r["gravado"] == false {
-        println!("Prévia. Nada foi alterado; repita com --sim para gravar.");
-    }
-    println!("{}", json_bonito(&r));
-    Ok(())
+    Ok(r)
 }
 
 #[cfg(test)]

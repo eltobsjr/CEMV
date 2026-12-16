@@ -236,7 +236,7 @@ fn lado(d: &Decisao) -> Value {
            "componente": d.componente, "trecho": texto::trecho(&d.frase, "", 200)})
 }
 
-fn analisar(v: &Path, hoje: NaiveDate) -> Result<Value, String> {
+pub(crate) fn analisar(v: &Path, hoje: NaiveDate) -> Result<Value, String> {
     let ds = carregar(v, hoje)?;
     let (mut conflitos, mut descartados) = (Vec::new(), Vec::new());
     for (i, a) in ds.iter().enumerate() {

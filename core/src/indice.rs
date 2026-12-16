@@ -169,7 +169,7 @@ fn pasta_mae(p: &Path) -> &Path {
 }
 
 /// Nome do projeto = pasta ao lado do vault; colisão vira `nome@pasta-avó`.
-fn nome_do_projeto(v: &Path, usados: &mut HashMap<String, PathBuf>, colisoes: &mut Vec<(PathBuf, String)>) -> String {
+pub(crate) fn nome_do_projeto(v: &Path, usados: &mut HashMap<String, PathBuf>, colisoes: &mut Vec<(PathBuf, String)>) -> String {
     let base = nome(pasta_mae(v));
     if usados.entry(base.clone()).or_insert_with(|| v.into()) == v {
         return base;

@@ -190,6 +190,25 @@ fn markdown(r: &Value) -> String {
 }
 
 pub fn rodar(amb: &Ambiente, cwd: &Path, a: &Args) -> R<()> {
+    let r = executar(amb, cwd, a)?;
+    let cliente = a.p(1, "codex, claude ou neutro")?;
+    let op = r["operacao"].as_str().unwrap_or_default().to_string();
+    if a.tem("--markdown") || cliente == "claude" && !a.tem("--json") {
+        println!(
+            "<!-- cemv.v1 {op} -->\n{}",
+            if op == "contexto" {
+                contexto::texto_de(&r)
+            } else {
+                markdown(&r)
+            }
+        );
+    } else {
+        println!("{}", crate::cli::json_bonito(&r))
+    }
+    Ok(())
+}
+
+pub(crate) fn executar(amb: &Ambiente, cwd: &Path, a: &Args) -> R<Value> {
     let cliente = a.p(1, "codex, claude ou neutro")?;
     if !matches!(cliente, "codex" | "claude" | "neutro")
         || a.pos.len() != 4
@@ -232,17 +251,5 @@ pub fn rodar(amb: &Ambiente, cwd: &Path, a: &Args) -> R<()> {
     };
     r["contrato"] = json!("cemv.v1");
     r["operacao"] = json!(op);
-    if a.tem("--markdown") || cliente == "claude" && !a.tem("--json") {
-        println!(
-            "<!-- cemv.v1 {op} -->\n{}",
-            if op == "contexto" {
-                contexto::texto_de(&r)
-            } else {
-                markdown(&r)
-            }
-        );
-    } else {
-        println!("{}", crate::cli::json_bonito(&r))
-    }
-    Ok(())
+    Ok(r)
 }

@@ -17,15 +17,30 @@ pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> Result<(), String> {
         return Err("--min deve estar entre 0 e 1".into());
     }
     let v = sessao::achar_vault(home, cwd).ok_or("projeto sem manifesto")?;
-    let mut fontes = solucoes::para_comparar(&v)?;
-    for p in vault::arquivos_md(&v) {
+    let resultados = analisar(&v, minimo, limite)?;
+    if a.tem("--json") {
+        println!("{}", json!(resultados))
+    } else if resultados.is_empty() {
+        println!("Nenhuma duplicata provável.")
+    } else {
+        for x in &resultados {
+            let t = |k: &str| x[k].as_str().unwrap_or_default();
+            println!("{:.2}  {} ≈ {}\n  {}", x["similaridade"].as_f64().unwrap_or(0.0), t("origem"), t("candidata"), t("sugestao"));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn analisar(v: &Path, minimo: f64, limite: usize) -> Result<Vec<serde_json::Value>, String> {
+    let mut fontes = solucoes::para_comparar(v)?;
+    for p in vault::arquivos_md(v) {
         if p.is_symlink() || !p.is_file() {
             continue;
         }
         let raw = nota::ler_arquivo(&p).map_err(|e| format!("{}: {e}", p.display()))?;
         let (_, corpo) = nota::ler(&raw);
         fontes.push((
-            format!("nota:{}", p.strip_prefix(&v).unwrap().display()),
+            format!("nota:{}", p.strip_prefix(v).unwrap().display()),
             corpo.trim().to_string(),
         ));
     }
@@ -58,15 +73,7 @@ pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> Result<(), String> {
     for (score, j, i, igual) in pares.into_iter().take(limite) {
         let (x, y) = (&fontes[j].0, &fontes[i].0);
         let sugestao="Conferir versões e restrições. Se equivalentes, manter uma referência principal e vincular a outra.";
-        if !a.tem("--json") {
-            println!("{score:.2}  {x} ≈ {y}\n  {sugestao}");
-        }
         resultados.push(json!({"origem":x,"candidata":y,"similaridade":score,"texto_igual":igual,"sugestao":sugestao}));
     }
-    if a.tem("--json") {
-        println!("{}", json!(resultados))
-    } else if resultados.is_empty() {
-        println!("Nenhuma duplicata provável.")
-    }
-    Ok(())
+    Ok(resultados)
 }

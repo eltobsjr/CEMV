@@ -549,6 +549,16 @@ fn alterar(a: &Args, fs: &mut [Fonte], cmd: &str) -> R<Value> {
 }
 
 pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
+    let saida = executar(amb, a, cwd)?;
+    let leitura = matches!(a.p(1, "a ação de solucao")?, "buscar" | "ver" | "historico");
+    if !a.tem("--json") && !leitura && !a.tem("--sim") {
+        println!("Prévia. Repita com --sim para gravar.")
+    }
+    println!("{}", json_bonito(&saida));
+    Ok(())
+}
+
+pub(crate) fn executar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<Value> {
     let cmd = a.p(1, "a ação de solucao")?;
     let opcoes: &[&str] = match cmd {
         "registrar" => &[
@@ -628,11 +638,14 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
             r
         }
     };
-    if !a.tem("--json") && !leitura && !sim {
-        println!("Prévia. Repita com --sim para gravar.")
-    }
-    println!("{}", json_bonito(&saida));
-    Ok(())
+    Ok(saida)
+}
+
+/// Biblioteca visível de um projeto: as próprias e as que outros autorizaram, pela mesma projeção da busca.
+pub(crate) fn listar(amb: &Ambiente, v: &Path) -> R<Vec<Value>> {
+    let fs = fontes(amb, v)?;
+    let a = Args::novo(std::iter::empty());
+    Ok(fs.iter().flat_map(|f| f.dados.solucoes.iter().filter_map(|s| s.projetar(f, &fs, &a))).collect())
 }
 
 pub(crate) fn para_comparar(v: &Path) -> R<Vec<(String, String)>> {

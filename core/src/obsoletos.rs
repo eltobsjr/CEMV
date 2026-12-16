@@ -73,7 +73,7 @@ fn dependencias(projeto: &Path) -> BTreeMap<String, String> {
     todas.into_iter().filter(|(_, v)| v.len() == 1).map(|(k, v)| (k, v.into_iter().next().unwrap())).collect()
 }
 
-fn analisar(v: &Path) -> Result<Vec<Value>, String> {
+pub(crate) fn analisar(v: &Path) -> Result<Vec<Value>, String> {
     static CAMINHO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"`((?:[\w.-]+/)+[\w.-]+\.(?:rs|py|js|ts|tsx|jsx|java|go|dart|rb|php|sql|sh|toml|yaml|yml))(?::\d+)?`").unwrap()
     });

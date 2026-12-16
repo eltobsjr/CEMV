@@ -47,4 +47,5 @@ mod contradicoes;
 mod obsoletos;
 mod versoes;
 pub mod vetores;
+pub mod tela;
 mod assistente;

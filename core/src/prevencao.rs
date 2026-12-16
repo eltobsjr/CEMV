@@ -22,6 +22,11 @@ fn texto(s: &str) -> Result<&str, String> {
 }
 
 pub fn rodar(amb: &Ambiente, cwd: &Path, a: &Args) -> Result<(), String> {
+    println!("{}", serde_json::to_string_pretty(&executar(amb, cwd, a)?).unwrap());
+    Ok(())
+}
+
+pub(crate) fn executar(amb: &Ambiente, cwd: &Path, a: &Args) -> Result<Value, String> {
     let v =
         sessao::achar_vault(&amb.home, cwd).ok_or("execute na raiz do projeto com manifesto")?;
     if v.is_symlink() || v.join("_secondbrain.md").is_symlink() {
@@ -125,6 +130,5 @@ pub fn rodar(amb: &Ambiente, cwd: &Path, a: &Args) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     }
     r["gravado"] = json!(sim);
-    println!("{}", serde_json::to_string_pretty(&r).unwrap());
-    Ok(())
+    Ok(r)
 }
