@@ -175,6 +175,32 @@ fn compatibilidade_e_aprovacao() {
     m.recusa("a", promover);
     m.sol("a", &[promover, &["--confirmo"]].concat());
     assert_eq!(m.sol("c", &["ver", &id])["estado"], "padronizada");
+    let plano = [
+        "prevenir",
+        "idempotente",
+        "--padrao",
+        &id,
+        "--excecao",
+        "contrato legado",
+        "--json",
+    ];
+    for sim in [false, true] {
+        let opcoes: &[&str] = if sim { &["--sim"] } else { &[] };
+        let out = m.cli("c", &[&plano[..], AMB, opcoes].concat());
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(r["gravado"], sim);
+        assert_eq!(r["padroes"][0]["compatibilidade"], "compativel");
+        assert!(!r.to_string().contains("testeprivado"));
+    }
+    let out = m.cli("c", &["prevenir", "idempotente", "--versao", "outra"]);
+    let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(r["alertas"][0]["compatibilidade"], "incompativel");
+    assert_eq!(r["historico_local"][0]["motivo"], "contrato legado");
     m.sol(
         "b",
         &[

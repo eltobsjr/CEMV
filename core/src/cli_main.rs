@@ -13,6 +13,8 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
+  prevenir <tema> [--risco baixo|medio|alto] [--tarefa ajuste|feature|arquitetura] [--stack N --versao V --condicao P] [--padrao ID --excecao MOTIVO --sim]
+  aprendizado <spec> <CA> <texto> [--sim] [--json]
   duplicatas [--min 0.75] [--limit 20] [--json] (notas e soluções locais)
   contexto <pergunta> [--orcamento N] [--limit K] [--json] (trechos citados, omissões e suficiência)
   contradicoes [--json] (decisões em conflito no projeto atual)
@@ -144,6 +146,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
     }
     // Comandos que não sincronizam o índice geral.
     match cmd {
+        "prevenir" | "aprendizado" => return crate::prevencao::rodar(&amb, &cwd, &a),
         "duplicatas" => return crate::duplicatas::rodar(&amb.home, &cwd, &a),
         "versao" | "consolidar" => return crate::versoes::rodar(&amb.home, &cwd, &a),
         "obsoletos" => return crate::obsoletos::rodar(&amb.home, &cwd, &a),

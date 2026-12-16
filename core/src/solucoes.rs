@@ -407,7 +407,8 @@ pub(crate) fn recall(
     let Some(v) = sessao::achar_vault(&amb.home, cwd) else {
         return Ok(vec![]);
     };
-    let mut itens = consultar(&fontes(amb, &v)?, a, qs, !a.tem("--todos-projetos"), k)?;
+    let externas = a.pos[0] != "prevenir" && !a.tem("--todos-projetos");
+    let mut itens = consultar(&fontes(amb, &v)?, a, qs, externas, k)?;
     for item in &mut itens {
         // Recall não transporta provas locais nem o motivo confidencial de uma falha.
         item.as_object_mut().unwrap().retain(|chave, _| {

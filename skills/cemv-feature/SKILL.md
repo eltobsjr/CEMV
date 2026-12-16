@@ -10,7 +10,7 @@ argument-hint: "[nome da feature] | verificar [NNN]"
 # CEMV — Feature
 
 > **Perfil:** siga `../../references/perfis.md`. Use o risco como piso do tamanho da spec. No Essencial, uma verificação mini pode ficar no estado. Preserve specs formais existentes.
-> Consulte também `cemv recall` com o sintoma e a stack. Siga `../../references/solucoes.md`.
+> Antes da spec, use `cemv prevenir` com tema, risco e stack. Siga `../../references/solucoes.md`.
 
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
@@ -42,7 +42,7 @@ A spec é proporcional à tarefa. Uma spec maior que o trabalho só dá o que re
 | **Padrão** | funcionalidade nova ou mudança que toca vários arquivos | O modelo completo do Passo 5 |
 | **Grande** | muda arquitetura, afeta mais de uma pessoa ou há alternativas reais | Proponha um `/cemv-rfc` antes da spec; a spec vem depois da decisão |
 
-Em dúvida, confirme o impacto. Alto risco exige tamanho grande, mesmo em um único arquivo. O teste vem antes do código na mesma medida (mini: 1 verificação; padrão: mostrar o teste falhando antes; grande: RFC, contrato e fatias): `../../references/tdd-proporcional.md`.
+Siga `../../references/tdd-proporcional.md` para prevenção, teste antes do código e aprendizado. Risco alto exige spec grande.
 
 ---
 

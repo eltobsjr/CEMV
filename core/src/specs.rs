@@ -52,7 +52,7 @@ fn status_texto(s: &str) -> &'static str {
     }
 }
 
-fn dados(a: &Ambiente) -> PathBuf {
+pub(crate) fn dados(a: &Ambiente) -> PathBuf {
     env("DADOS").map(PathBuf::from).unwrap_or_else(|| a.dado("aprovacoes.json").parent().unwrap().to_path_buf())
 }
 
@@ -68,7 +68,7 @@ fn limpo(s: &str) -> String {
     s.chars().map(|c| if c.is_ascii_alphanumeric() || "_.-".contains(c) { c } else { '_' }).collect()
 }
 
-fn slug(vault: &Path) -> String {
+pub(crate) fn slug(vault: &Path) -> String {
     let v = real(vault);
     let nome: String = limpo(&v.file_name().unwrap_or_default().to_string_lossy()).chars().take(40).collect();
     format!("{nome}-{}", &hexa(&Sha1::digest(v.to_string_lossy().as_bytes()))[..10])
@@ -452,6 +452,7 @@ pub fn aprovar(a: &Ambiente, vault: &Path, comando: &str) -> Result<String, Stri
     if versionado(vault) {
         return Err(msg("nao_aprova_versionado").into());
     }
+    if crate::prevencao::sensivel(comando) {return Err("comando sensível".into());}
     let k = chave(vault, comando);
     let item = json!({"vault": real(vault), "comando": comando, "aprovado_em": agora()});
     mudar_aprovacoes(a, |m| {
@@ -490,7 +491,7 @@ fn guardar_prova(a: &Ambiente, vault: &Path, rel: &str, rec: &Value) -> std::io:
     let mut hist = item["historico"].as_array().cloned().unwrap_or_default();
     let sobra = hist.len().saturating_sub(HISTORICO - 1);
     hist.drain(..sobra);
-    hist.push(json!({"resultado": rec["resultado"], "data": rec["data"], "commit": rec["commit"], "comando": rec["comando"]}));
+    hist.push(json!({"criterio": rec["criterio"], "revisao":rec["revisao"], "resultado": rec["resultado"], "data": rec["data"], "commit": rec["commit"], "comando": rec["comando"]}));
     *item = json!({"historico": hist, "ultima": rec});
     gravar_json(&p, &d)
 }
@@ -509,7 +510,7 @@ fn situacao_criterio(proj: &Path, c: &Criterio, prova: &Value) -> (&'static str,
     if c.tipo != "comando" || ult["resultado"] != "passou" {
         return ("sem-prova", vec![]);
     }
-    if ult["comando"] != c.comando.as_str() {
+    if ult["criterio"] != c.criterio.as_str() || ult["comando"] != c.comando.as_str() {
         return ("reconferir", vec![]);
     }
     let mudaram: Vec<String> = ult["arquivos"].as_object().into_iter().flatten()
@@ -528,9 +529,19 @@ pub fn situacao(a: &Ambiente, vault: &Path, spec: Option<&Path>) -> Vec<Value> {
         let rel = p.strip_prefix(vault).unwrap_or(&p).to_string_lossy().into_owned();
         let cr: Vec<Value> = s.criterios.iter().map(|c| {
             let prova = &pv[&rel][&c.ca];
-            let (sit, mud) = situacao_criterio(&proj, c, prova);
+            let (mut sit, mud) = situacao_criterio(&proj, c, prova);
+            let ult = &prova["ultima"];
+            let ligados = arquivos_ligados(&proj, &s, &c.ca);
+            if sit == "provado" && (ult["arquivos"].as_object().map(|m| m.len()) != Some(ligados.len())
+                || ligados.iter().any(|f| ult["arquivos"].get(f).is_none())) {
+                sit = "reconferir";
+            }
+            let tdd = sit == "provado" && prova["historico"].as_array().into_iter().flatten().rev()
+                .take_while(|h| h["revisao"].is_string() && h["revisao"] == ult["revisao"])
+                .any(|h| h["resultado"] == "falhou");
             let motivo = match (sit, mud.is_empty()) {
-                ("reconferir", true) => "comando mudou",
+                ("reconferir", true) if ult["comando"] != c.comando => "comando mudou",
+                ("reconferir", true) => "critério ou vínculos mudaram",
                 ("reconferir", false) => "arquivo mudou",
                 _ => "",
             };
@@ -539,7 +550,7 @@ pub fn situacao(a: &Ambiente, vault: &Path, spec: Option<&Path>) -> Vec<Value> {
                 o.shift_remove("arquivos");
             }
             let aprov = if c.tipo == "comando" { precisa_aprovacao(a, vault, &c.comando) } else { "" };
-            json!({"ca": c.ca, "criterio": c.criterio, "verificacao": c.verificacao, "comando": c.comando, "tipo": c.tipo,
+            json!({"tdd":tdd, "ca": c.ca, "criterio": c.criterio, "verificacao": c.verificacao, "comando": c.comando, "tipo": c.tipo,
                    "status": c.status, "linha": c.linha, "situacao": sit, "mudaram": mud, "motivo": motivo, "prova": ult, "aprovacao": aprov})
         }).collect();
         let resumo: Map<String, Value> = SITUACOES.iter().map(|s| (s.to_string(), json!(cr.iter().filter(|c| c["situacao"] == *s).count()))).collect();
@@ -558,7 +569,7 @@ fn codigo_de(st: std::process::ExitStatus) -> Option<i32> {
     st.code().or_else(|| std::os::unix::process::ExitStatusExt::signal(&st).map(|s| -s))
 }
 
-/// Roda um comando já liberado na pasta do projeto. A saída completa vai para o log.
+/// Roda um comando já liberado na pasta do projeto. Linhas sensíveis são omitidas antes do log e da saída ao vivo.
 fn rodar(comando: &str, proj: &Path, log: &Path, timeout: u64, ao_vivo: &mut dyn FnMut(&str)) -> std::io::Result<(&'static str, Option<i32>, Vec<String>)> {
     disco::criar_pasta(log.parent().unwrap())?;
     let mut f = std::fs::File::create(log)?;
@@ -590,6 +601,7 @@ fn rodar(comando: &str, proj: &Path, log: &Path, timeout: u64, ao_vivo: &mut dyn
     let mut ls = Vec::new();
     let fim = Instant::now() + Duration::from_secs(timeout);
     let mut receber = |l: String, ls: &mut Vec<String>, f: &mut std::fs::File| {
+        let l = if crate::prevencao::sensivel(&l) { "[saída omitida]".to_owned() } else { l };
         let _ = writeln!(f, "{l}");
         ao_vivo(&l);
         ls.push(l);
@@ -666,6 +678,9 @@ pub fn verificar(a: &Ambiente, vault: &Path, spec_path: &Path, ca: Option<&str>,
     let mut out = Vec::new();
     let mut mudancas: IndexMap<String, (String, &'static str)> = IndexMap::new();
     for c in spec.criterios.iter().filter(|c| ca.is_none_or(|x| x == c.ca)) {
+        if crate::prevencao::sensivel(&c.comando) || crate::prevencao::sensivel(&c.criterio) {
+            return Err("remova dados sensíveis do critério e do comando".into());
+        }
         let mut base = json!({"ca": c.ca, "criterio": c.criterio, "comando": c.comando, "status_antes": c.status});
         let pronto = if c.status == "descartado" {
             Some(("descartado", msg("descartado")))
@@ -691,6 +706,7 @@ pub fn verificar(a: &Ambiente, vault: &Path, spec_path: &Path, ca: Option<&str>,
         let (resultado, codigo, ls) = rodar(&c.comando, &proj, &log, timeout, &mut |l| ao_vivo(&c.ca, l)).map_err(io)?;
         let cheias: Vec<&String> = ls.iter().filter(|l| !l.trim().is_empty()).collect();
         let trecho = cheias.iter().skip(cheias.len().saturating_sub(TRECHO_LINHAS)).map(|l| l.chars().take(TRECHO_LARGURA).collect::<String>()).collect::<Vec<_>>().join("\n");
+        base["revisao"] = json!(hexa(&Sha256::digest(format!("{}\0{}\0{}", c.criterio, c.comando, ligados.join("\0")).as_bytes())));
         base["resultado"] = json!(resultado);
         base["codigo"] = json!(codigo);
         base["data"] = json!(ts.format("%Y-%m-%dT%H:%M:%S").to_string());

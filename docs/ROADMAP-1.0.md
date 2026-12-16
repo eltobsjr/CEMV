@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Fases 0 a 3 validadas localmente
+## Progresso local até a fase 5
 
-43 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A próxima é a fase 5, SDD, TDD e prevenção.
+55 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A próxima fase é a 6.
 
 ## Persistência e recuperação
 
@@ -110,18 +110,18 @@ Resultado: 92/100 com vetores contra 76/100 sem. Como o custo passa da linha de 
 
 ### Fase 5 · 0.16 — SDD, TDD e prevenção
 
-- [ ] Alertar sobre riscos conhecidos antes da mudança
-- [ ] Comparar o projeto com padrões aprovados e registrar exceções
-- [ ] Consultar precedentes antes de criar uma funcionalidade
-- [ ] Escolher spec mini, padrão ou grande
-- [ ] Relacionar requisito, critério e teste
-- [ ] Reproduzir a falha antes de implementar a correção
-- [ ] Executar somente verificações autorizadas
-- [ ] Registrar revisão, comando, resultado sanitizado e data
-- [ ] Vincular commits às specs
-- [ ] Derivar estado do quadro das evidências
-- [ ] Registrar aprendizados após validação
-- [ ] Realimentar a biblioteca com o resultado da reutilização
+- [x] Alertar sobre riscos conhecidos antes da mudança
+- [x] Comparar o projeto com padrões aprovados e registrar exceções
+- [x] Consultar precedentes antes de criar uma funcionalidade
+- [x] Escolher spec mini, padrão ou grande
+- [x] Relacionar requisito, critério e teste
+- [x] Reproduzir a falha antes de implementar a correção
+- [x] Executar somente verificações autorizadas
+- [x] Registrar revisão, comando, resultado sanitizado e data
+- [x] Vincular commits às specs
+- [x] Derivar estado do quadro das evidências
+- [x] Registrar aprendizados após validação
+- [x] Realimentar a biblioteca com o resultado da reutilização
 
 **Aceite.** Um requisito percorre teste inicialmente falho, correção e evidência. Mudança relevante pede nova verificação. Exceções justificadas ficam rastreáveis.
 

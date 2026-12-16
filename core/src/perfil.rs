@@ -238,17 +238,7 @@ fn recomendar(a: &Args, projeto: &Path) -> R<Recomendacao> {
         motivos.push("sem sinais de complexidade informados ou detectados")
     }
     let sugerido = PERFIS[nivel];
-    let (spec, prova) = match (risco, tarefa) {
-        ("alto", _) | (_, "arquitetura") => (
-            "grande",
-            "RFC, contrato, teste de regressão, evidência e plano de reversão",
-        ),
-        ("medio", _) | (_, "feature") => (
-            "padrao",
-            "critério de aceite e teste falhando antes da correção",
-        ),
-        _ => ("mini", "objetivo e uma verificação reproduzível"),
-    };
+    let (spec, prova) = tamanho(risco, tarefa);
     Ok(Recomendacao {
         sugerido,
         motivos,
@@ -454,4 +444,18 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
         }
     }
     Ok(())
+}
+
+pub(crate) fn tamanho(risco: &str, tarefa: &str) -> (&'static str, &'static str) {
+    match (risco, tarefa) {
+        ("alto", _) | (_, "arquitetura") => (
+            "grande",
+            "RFC, contrato, teste de regressão, evidência e plano de reversão",
+        ),
+        ("medio", _) | (_, "feature") => (
+            "padrao",
+            "critério de aceite e teste falhando antes da correção",
+        ),
+        _ => ("mini", "objetivo e uma verificação reproduzível"),
+    }
 }

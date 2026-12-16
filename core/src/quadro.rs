@@ -212,8 +212,8 @@ fn derivar_criterios(a: &Ambiente, c: &Connection, projeto: Option<&str>, hoje: 
                 let prova = &cr["prova"];
                 let quando: String = prova["data"].as_str().unwrap_or("").chars().take(10).collect();
                 let etiq: Vec<&str> = ["reconferir", "sem-prova"].iter().filter(|x| **x == sit).copied().collect();
-                let feito = ["provado", "manual", "sem-prova"].contains(&sit.as_str());
-                let col = match sit.as_str() { "pendente" => "a-fazer", "em-progresso" => "fazendo", "reconferir" => "revisao", "descartado" => "descartado", _ => "feito" };
+                let feito = ["provado", "manual"].contains(&sit.as_str());
+                let col = match sit.as_str() { "pendente" => "a-fazer", "em-progresso" => "fazendo", "reconferir" | "sem-prova" => "revisao", "descartado" => "descartado", _ => "feito" };
                 let titulo: String = format!("{ca} {}", t("criterio")).chars().take(200).collect();
                 let verificado = if prova["resultado"] == "passou" && (sit == "provado" || sit == "reconferir") {
                     let commit = prova["commit"].as_str().filter(|x| !x.is_empty()).map(|x| format!(" ({x})")).unwrap_or_default();
