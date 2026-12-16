@@ -158,7 +158,9 @@ TELAS.notas = async (params) => {
   let base = n.revisao, original = n.texto;
   const ler = () => {
     S.sujo = null;
-    artigo.replaceChildren(h('span', { class: 'cap meta' }, `${n.rel} · @${base.slice(0, 8)}`), acoes(botao('Editar', editar, 'primario'),
+    const topo = h('span', { class: 'cap meta' }, `${n.rel} · @${base.slice(0, 8)}`);
+    if (n.somente_leitura) return artigo.replaceChildren(topo, h('div', { class: 'card alerta-warn' }, meta('Somente leitura. ' + n.motivo_leitura)), markdown(n.corpo, resolver));
+    artigo.replaceChildren(topo, acoes(botao('Editar', editar, 'primario'),
       acao('Registrar versão', async () => {
         const v = await formulario('Registrar esta versão', [{ id: 'motivo', rotulo: 'Por que este marco' }, { id: 'evidencia', rotulo: 'Evidência (opcional)' }], 'Registrar');
         if (v) { await ch('versao', { acao: 'registrar', nota: n.rel, ...v, sim: true }); avisar('Versão guardada.', 'ok'); await desenhar(); }
@@ -191,7 +193,7 @@ TELAS.notas = async (params) => {
     artigo.replaceChildren(h('span', { class: 'cap meta' }, `${n.rel} · editando · Ctrl S salva`), acoes(acao('Salvar', salvar, 'primario'), botao('Cancelar', async () => { if (await podeSair()) ler(); })), area);
     area.focus();
   }
-  if (params.editar) { params.editar = false; editar(); } else ler();
+  if (params.editar && !n.somente_leitura) { params.editar = false; editar(); } else ler();
   const ligacoes = painel('Ligações', null,
     card(sec('Cita', n.cita.length), n.cita.length ? n.cita.map((x) => linha({ titulo: x.titulo, sub: x.rel ? x.tipo : 'sem nota neste projeto', cor: false, onclick: x.rel ? () => ir('notas', { rel: x.rel }) : null })) : meta('Nenhuma.')),
     card(sec('Citada por', n.citada_por.length), n.citada_por.length ? n.citada_por.map((x) => linha({ titulo: x.titulo, sub: x.tipo, cor: false, onclick: () => ir('notas', { rel: x.rel }) })) : meta('Nenhuma.')),

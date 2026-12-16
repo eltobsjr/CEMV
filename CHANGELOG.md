@@ -4,6 +4,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [1.0.0-rc.1] — candidata local, sem publicação
 
+- Janela: fechar ou reindexar não descarta texto não salvo; nota fora do UTF-8 não perde caracteres ao salvar; fim de linha do Windows preservado; `CLAUDE.md` e memória abrem só para leitura; Enter confirma formulários.
 - [Fase 9](docs/FASE-9.md) · validação integrada, instalação da janela nova e reversão de atualização.
 
 - [Fase 8](docs/FASE-8.md) · janela nova em `desktop/`, sem código do Opensidian: 11 telas sobre o motor, grafo como fundo, paleta de comandos e prévia antes de gravar. O app anterior continua em `app/`.

@@ -118,3 +118,37 @@ fn a_tela_nao_grava_em_outro_projeto_nem_aceita_operacao_inventada() {
     assert_eq!(chamar(&a, "quadro", json!({"projeto": "app-reservas"})).unwrap()["desligado"], true);
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn salvar_preserva_o_arquivo_e_recusa_o_que_nao_le_por_inteiro() {
+    let (a, base, loja) = cenario("bytes");
+    fs::write(loja.join("win.md"), "# Win\r\n\r\num\r\n").unwrap();
+    let n = chamar(&a, "nota", json!({"rel": "win.md"})).unwrap();
+    chamar(&a, "nota_salvar", json!({"rel": "win.md", "texto": "# Win\n\ndois\n", "base": n["revisao"]})).unwrap();
+    assert_eq!(fs::read(loja.join("win.md")).unwrap(), b"# Win\r\n\r\ndois\r\n");
+
+    let latin1 = b"# Pre\xe7o\n\nedi\xe7\xe3o\n";
+    fs::write(loja.join("velha.md"), latin1).unwrap();
+    let n = chamar(&a, "nota", json!({"rel": "velha.md"})).unwrap();
+    assert_eq!(n["somente_leitura"], true);
+    assert!(chamar(&a, "nota_salvar", json!({"rel": "velha.md", "texto": "x", "base": n["revisao"]})).is_err());
+    assert_eq!(fs::read(loja.join("velha.md")).unwrap(), latin1, "nenhum byte perdido");
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn fontes_de_fora_do_vault_abrem_so_para_leitura() {
+    let (a, base, loja) = cenario("fora");
+    let projeto = loja.parent().unwrap();
+    escrever(&projeto.join("CLAUDE.md"), "# Regras da loja\n");
+    escrever(&cemv_core::indice::pasta_memoria(&a, projeto).join("cupom.md"), "# Memoria do cupom\n");
+    for rel in ["CLAUDE.md", "memory/cupom.md"] {
+        let n = chamar(&a, "nota", json!({"rel": rel})).unwrap();
+        assert_eq!(n["somente_leitura"], true, "{rel}");
+        assert!(n["corpo"].as_str().unwrap().contains('#'), "{rel}");
+        assert!(chamar(&a, "nota_salvar", json!({"rel": rel, "texto": "x", "base": n["revisao"]})).is_err(), "{rel}");
+    }
+    assert!(chamar(&a, "nota", json!({"rel": "memory/../../x.md"})).is_err());
+    assert!(chamar(&a, "fonte", json!({"projeto": "api-entregas", "ref": "app-loja:CLAUDE"})).unwrap()["corpo"].as_str().unwrap().contains("Regras"));
+    fs::remove_dir_all(base).unwrap();
+}

@@ -21,6 +21,12 @@ Os dois precisam de GTK3 e WebKitGTK 4.1. O pacote com vetores não inclui pesos
 
 A reversão cobre executável, versão, scripts gerenciados, ícones e atalho. Não altera notas, banco, configuração do assistente ou modelos. A primeira instalação não tem versão anterior. O app legado permanece em `app/`. Mantenha-o se depender do editor avançado ou de plugins do Obsidian. Consulte as [diferenças da janela](FASE-8.md).
 
+### O que muda ao atualizar
+
+- A janela nova ocupa o lugar do app anterior, no mesmo executável e no mesmo atalho. O editor avançado, os plugins e o canvas deixam de abrir por ali até você reverter.
+- Vault sem `_secondbrain.md` continua fora do índice, como na 0.10.2. A janela lista esses vaults em Projetos com a prévia de migração, mas não abre as notas deles. Edite-as por outro programa até a fase 10.
+- O índice é o mesmo nas duas versões. Um ensaio com vaults fictícios alternou 0.10.2 e rc.1 sobre o mesmo banco sem erro.
+
 ## Operação por perfil
 
 | Perfil | Começo | Quando ampliar |
@@ -61,10 +67,25 @@ Para incluir provas, logs e prevenção nas pastas padrão, use `CEMV_BACKUP_PRO
 
 Resultados locais em dados sintéticos
 
-- 66 testes do motor por configuração, com e sem vetores, 1.077 do app legado e 47 Python. A suíte Python inclui cópia adulterada, atualização, reversão e backup.
+- 68 testes do motor sem vetores, 1.077 do app legado e 47 Python. A rodada com vetores e modelo foi feita antes das correções de revisão, com 66. A suíte Python inclui cópia adulterada, atualização, reversão e backup.
 - Referência de busca nos binários desktop com 76/100 por palavras e 93/100 com MiniLM. Isolamento de 15/15 nas duas variantes. As 25 perguntas semânticas passaram de 2 para 18 acertos.
 - Chrome com ponte Rust nas 11 áreas em 1920×1080, 1366×768 e 900×600, incluindo zoom de 150% na menor janela. Verificados carregamento, erros de página, nomes de controles, foco, paleta e navegação. Wayland virtual com Mutter e Orca em 1366×768. AT-SPI enumerou as 11 áreas, seletor de projeto e cabeçalhos. Qualidade da fala e usabilidade com pessoas ainda não foram avaliadas.
 - Codex local detectou 38 entradas ativas, verificadas pelo destino dos links. Claude reconheceu as 19 skills, 19 aliases e três hooks na validação do plugin. A descoberta e o contrato da CLI não demonstram a execução completa de cada roteiro por um modelo em sessão autenticada.
+
+### Revisão posterior da janela
+
+Corrigido e conferido na janela nativa em tela virtual:
+
+- fechar a janela com texto não salvo agora pergunta antes;
+- reindexar pela paleta não descarta mais a edição aberta;
+- arrastar cartões grava a nova coluna;
+- Enter confirma os formulários e o quadro vazio explica como começar.
+
+Corrigido no motor, com testes em `core/tests/tela.rs`:
+
+- salvar uma nota que não está em UTF-8 apagava caracteres. Agora ela abre só para leitura;
+- salvar preserva o fim de linha do Windows;
+- `CLAUDE.md` e memória do assistente citados na busca ou no grafo agora abrem, só para leitura.
 
 ### Repetir no checkout de desenvolvimento
 

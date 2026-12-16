@@ -237,5 +237,6 @@ TELAS.quadro = async () => {
       if (v && v.titulo.trim()) await quadroAcao({ op: 'add', ...v }).catch(falhou);
     }, 'primario'));
   pintar();
-  return h('div', { class: 'pilha', style: { height: '100%' } }, barra, corpo);
+  return h('div', { class: 'pilha', style: { height: '100%' } }, barra,
+    d.cartoes.some((k) => !k.oculto) ? null : meta('Nenhum cartão ainda. Crie um em Novo cartão, ou marque uma pendência (- [ ]) numa nota.'), corpo);
 };

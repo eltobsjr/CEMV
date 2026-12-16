@@ -187,8 +187,30 @@ fn perguntar(amb: &Ambiente, pr: &Projeto, p: &Value) -> R<Value> {
     Ok(r)
 }
 
-fn nota_aberta(pr: &Projeto, rel: &str) -> R<Value> {
-    let arq = caminho(&pr.vault, rel)?;
+/// Fontes indexadas que moram fora do vault (`CLAUDE.md` e memória do assistente): só leitura.
+fn fora_do_vault(amb: &Ambiente, pr: &Projeto, rel: &str) -> Option<PathBuf> {
+    let arq = match rel.strip_prefix("memory/") {
+        Some(f) if !f.contains('/') && !f.starts_with('.') => indice::pasta_memoria(amb, pr.pasta()).join(f),
+        None if rel == "CLAUDE.md" => pr.pasta().join(rel),
+        _ => return None,
+    };
+    (arq.is_file() && !arq.is_symlink()).then_some(arq)
+}
+
+/// Quem grava devolve o texto inteiro: arquivo que não é UTF-8 perderia bytes.
+fn utf8(p: &Path) -> bool {
+    fs::read(p).is_ok_and(|b| std::str::from_utf8(&b).is_ok())
+}
+
+fn nota_aberta(amb: &Ambiente, pr: &Projeto, rel: &str) -> R<Value> {
+    let mut arq = caminho(&pr.vault, rel)?;
+    let externa = if arq.exists() { None } else { fora_do_vault(amb, pr, rel) };
+    let motivo = if let Some(x) = externa {
+        arq = x;
+        Some("Fica fora do vault: edite pelo programa que a mantém.")
+    } else {
+        (!utf8(&arq)).then_some("O arquivo não está em UTF-8: salvar aqui apagaria caracteres.")
+    };
     let raw = ler_texto(&arq)?;
     let (fm, corpo) = nota::ler(&raw);
     let todas = notas_do_projeto(pr);
@@ -200,7 +222,7 @@ fn nota_aberta(pr: &Projeto, rel: &str) -> R<Value> {
     let meta: Vec<Value> = fm.iter().map(|(k, v)| json!([k, v.plano()])).collect();
     let historico = crate::versoes::eventos(&pr.vault).into_iter().filter(|e| e.to_string().contains(&format!("\"{rel}\""))).collect::<Vec<_>>();
     Ok(json!({"rel": rel, "texto": raw, "corpo": corpo, "revisao": crate::versoes::hash(&raw), "meta": meta,
-        "cita": cita, "citada_por": citada_por, "historico": historico, "somente_leitura": false}))
+        "cita": cita, "citada_por": citada_por, "historico": historico, "somente_leitura": motivo.is_some(), "motivo_leitura": motivo}))
 }
 
 /// Grava uma nota do projeto ativo. A revisão que a tela abriu precisa ser a atual (edição externa não se perde).
@@ -214,11 +236,18 @@ fn nota_salvar(pr: &Projeto, p: &Value) -> R<Value> {
     let trava = fs::File::open(&pr.vault).map_err(erro)?;
     trava.lock().map_err(erro)?;
     let atual = ler_texto(&arq)?;
+    if !utf8(&arq) {
+        return Err("o arquivo não está em UTF-8: converta antes de editar aqui".into());
+    }
     if opcional(p, "base") != Some(crate::versoes::hash(&atual).as_str()) {
         return Ok(json!({"conflito": true, "atual": atual, "revisao": crate::versoes::hash(&atual)}));
     }
-    disco::gravar_atomico(&arq, novo, disco::modo_de(&arq, 0o600)).map_err(erro)?;
-    Ok(json!({"gravado": true, "revisao": crate::versoes::hash(novo)}))
+    // a leitura troca o fim de linha por \n: quem usava \r\n continua usando
+    let novo = novo.replace("\r\n", "\n");
+    let windows = fs::read(&arq).map_err(erro)?.windows(2).any(|x| x == b"\r\n");
+    let bruto = if windows { novo.replace('\n', "\r\n") } else { novo.clone() };
+    disco::gravar_atomico(&arq, &bruto, disco::modo_de(&arq, 0o600)).map_err(erro)?;
+    Ok(json!({"gravado": true, "revisao": crate::versoes::hash(&novo)}))
 }
 
 fn nota_nova(pr: &Projeto, p: &Value) -> R<Value> {
@@ -248,12 +277,16 @@ fn fonte(amb: &Ambiente, pr: &Projeto, p: &Value) -> R<Value> {
     let rel = if rel.ends_with(".md") { rel.to_string() } else { format!("{rel}.md") };
     let alvo = projetos(amb).into_iter().find(|x| x.nome == nome).ok_or("fonte indisponível")?;
     if alvo.nome == pr.nome {
-        return nota_aberta(&alvo, &rel);
+        return nota_aberta(amb, &alvo, &rel);
     }
     if alvo.politica != "completo" {
         return Err("conteúdo restrito: troque o projeto ativo para abri-lo".into());
     }
-    let raw = ler_texto(&caminho(&alvo.vault, &rel)?)?;
+    let mut arq = caminho(&alvo.vault, &rel)?;
+    if !arq.exists() {
+        arq = fora_do_vault(amb, &alvo, &rel).unwrap_or(arq);
+    }
+    let raw = ler_texto(&arq)?;
     let (_, corpo) = nota::ler(&raw);
     Ok(json!({"rel": rel, "projeto": alvo.nome, "corpo": corpo, "somente_leitura": true}))
 }
@@ -519,7 +552,7 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
                 || texto::sem_acento(&format!("{} {} {corpo}", n["titulo"], n["rel"]).to_lowercase()).contains(&q)).map(|x| x.0).collect();
             Ok(json!({"notas": itens}))
         }
-        "nota" => nota_aberta(&pr, campo(p, "rel")?),
+        "nota" => nota_aberta(amb, &pr, campo(p, "rel")?),
         "nota_salvar" => nota_salvar(&pr, p),
         "nota_nova" => nota_nova(&pr, p),
         "quadro" => {

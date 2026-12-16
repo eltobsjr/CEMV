@@ -88,6 +88,7 @@ function dialogo(titulo, corpo, botoes, opcoes = {}) {
       h('div', { class: 'acoes', style: { justifyContent: 'flex-end' } }, botoes.map((b) => botao(b.t, () => fechar(typeof b.v === 'function' ? b.v() : b.v), b.cls))));
     const fundo = h('div', { class: 'fundo', onclick: (e) => { if (e.target === fundo) fechar(null); }, onkeydown: (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); fechar(null); }
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); caixa.querySelector('.acoes .primario')?.click(); }
       if (e.key === 'Tab') {
         const f = [...caixa.querySelectorAll('button,input,select,textarea,[tabindex="0"]')].filter((x) => !x.disabled);
         const i = f.indexOf(document.activeElement);
@@ -246,7 +247,7 @@ function paleta() {
     { n: 'Perguntar à memória', s: 'trechos com fonte', f: () => ir('perguntar') },
     { n: 'Nova nota', s: S.projeto, f: () => ir('notas', { nova: true }) },
     { n: 'Verificar riscos antes de começar', s: 'precedentes e alertas', f: () => preventiva() },
-    { n: 'Reindexar a memória', s: 'reconstrói a partir das notas', f: async () => { await api('reindexar', { completo: true }); await carregarProjetos(); avisar('Índice reconstruído.', 'ok'); desenhar(); } },
+    { n: 'Reindexar a memória', s: 'reconstrói a partir das notas', f: async () => { await api('reindexar', { completo: true }); await carregarProjetos(); avisar('Índice reconstruído.', 'ok'); if (!(S.sujo && S.sujo())) desenhar(); } },
     ...S.projetos.filter((p) => p.nome !== S.projeto).map((p) => ({ n: 'Trocar para ' + p.nome, s: p.perfil, f: () => trocarProjeto(p.nome, 'inicio') })),
   ];
   let filtrados = itens, i = 0;
@@ -281,6 +282,8 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('beforeunload', (e) => { if (S.sujo && S.sujo()) e.preventDefault(); });
 
 window.addEventListener('DOMContentLoaded', async () => {
+  // na janela nativa o beforeunload não segura o fechamento: quem segura é o evento da própria janela
+  if (window.__TAURI__) window.__TAURI__.window.getCurrentWindow().onCloseRequested(async (e) => { if (!(await podeSair())) e.preventDefault(); });
   document.getElementById('nav').append(...AREAS.map(([t, n]) => h('button', { type: 'button', 'data-tela': t, onclick: () => ir(t) }, icone(t), h('span', { class: 'cap' }, n))));
   try {
     await carregarProjetos();
