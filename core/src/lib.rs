@@ -47,3 +47,4 @@ mod contradicoes;
 mod obsoletos;
 mod versoes;
 pub mod vetores;
+mod assistente;

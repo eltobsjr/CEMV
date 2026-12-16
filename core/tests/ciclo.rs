@@ -115,6 +115,11 @@ fn ciclo() {
     assert_eq!(teste()[0]["resultado"], "passou");
     let status = || specs::situacao(&a, &v, Some(&p))[0]["criterios"][0].clone();
     assert_eq!(status()["tdd"], true);
+    let linha = run(&["assistente", "codex", "linha", "001 - Soma"]);
+    assert_eq!(linha["eventos"][0]["resultado"], "falhou");
+    assert_eq!(linha["eventos"][1]["resultado"], "passou");
+    assert_eq!(linha["eventos"][1]["ca"], "CA01");
+    assert!(!linha.to_string().contains("teste.sh"));
     assert!(!status()["prova"]["commit"].as_str().unwrap().is_empty());
     assert_eq!(coluna(), "feito");
     let original = fs::read_to_string(&p).unwrap();

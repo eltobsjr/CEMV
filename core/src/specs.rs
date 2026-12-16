@@ -491,7 +491,7 @@ fn guardar_prova(a: &Ambiente, vault: &Path, rel: &str, rec: &Value) -> std::io:
     let mut hist = item["historico"].as_array().cloned().unwrap_or_default();
     let sobra = hist.len().saturating_sub(HISTORICO - 1);
     hist.drain(..sobra);
-    hist.push(json!({"criterio": rec["criterio"], "revisao":rec["revisao"], "resultado": rec["resultado"], "data": rec["data"], "commit": rec["commit"], "comando": rec["comando"]}));
+    hist.push(json!({"instante":rec["instante"], "criterio": rec["criterio"], "revisao":rec["revisao"], "resultado": rec["resultado"], "data": rec["data"], "commit": rec["commit"], "comando": rec["comando"]}));
     *item = json!({"historico": hist, "ultima": rec});
     gravar_json(&p, &d)
 }
@@ -709,6 +709,7 @@ pub fn verificar(a: &Ambiente, vault: &Path, spec_path: &Path, ca: Option<&str>,
         base["revisao"] = json!(hexa(&Sha256::digest(format!("{}\0{}\0{}", c.criterio, c.comando, ligados.join("\0")).as_bytes())));
         base["resultado"] = json!(resultado);
         base["codigo"] = json!(codigo);
+        base["instante"] = json!(ts.to_rfc3339());
         base["data"] = json!(ts.format("%Y-%m-%dT%H:%M:%S").to_string());
         base["commit"] = json!(commit);
         base["sujo"] = json!(sujo);

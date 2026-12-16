@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Progresso local até a fase 5
+## Progresso local até a fase 6
 
-55 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A próxima fase é a 6.
+58 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A próxima é a fase 7.
 
 ## Persistência e recuperação
 
@@ -127,9 +127,9 @@ Resultado: 92/100 com vetores contra 76/100 sem. Como o custo passa da linha de 
 
 ### Fase 6 · 0.17 — Assistentes e evolução temporal
 
-- [ ] Definir contrato Markdown e JSON independente de assistente
-- [ ] Validar adaptadores para Codex e Claude e documentar extensão para outros agentes
-- [ ] Reconstruir a linha do tempo de decisões, substituições e provas
+- [x] Definir contrato Markdown e JSON independente de assistente
+- [x] Validar adaptadores para Codex e Claude e documentar extensão para outros agentes
+- [x] Reconstruir a linha do tempo de decisões, substituições e provas
 
 **Aceite.** Dois adaptadores recuperam as mesmas referências autorizadas. Uma consulta histórica distingue a decisão antiga da vigente.
 

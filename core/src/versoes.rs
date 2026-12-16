@@ -17,12 +17,12 @@ type R<T> = Result<T, String>;
 fn erro(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-fn hash(t: &str) -> String {
+pub(crate) fn hash(t: &str) -> String {
     format!("{:x}", Sha256::digest(t.as_bytes()))[..16].to_string()
 }
 
 /// Caminho relativo de uma nota do vault, por caminho ou nome. Nada fora do vault nem por link simbólico.
-fn resolver(v: &Path, pedido: &str) -> R<String> {
+pub(crate) fn resolver(v: &Path, pedido: &str) -> R<String> {
     let notas: Vec<String> = vault::arquivos_md(v).into_iter().filter(|p| !p.is_symlink() && p.is_file())
         .map(|p| p.strip_prefix(v).unwrap().to_string_lossy().into_owned()).collect();
     let alvo = pedido.trim().trim_start_matches("[[").trim_end_matches("]]");
@@ -238,8 +238,7 @@ fn consolidar(v: &Path, principal: &str, outra: &str) -> R<(Value, Vec<Mudanca>)
 }
 
 /// Notas ligadas por substituição, com os eventos do diário.
-fn historico(v: &Path, rel: &str) -> R<Value> {
-    static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\]|#]+)[^\]]*\]\]").unwrap());
+pub(crate) fn historico(v: &Path, rel: &str) -> R<Value> {
     let mut notas = BTreeMap::new();
     for p in vault::arquivos_md(v) {
         if p.is_symlink() || !p.is_file() {
@@ -249,9 +248,22 @@ fn historico(v: &Path, rel: &str) -> R<Value> {
         let t = nota::ler_arquivo(&p).map_err(erro)?;
         notas.insert(r, t);
     }
+    let mut resultado = cadeia_de(&notas, rel);
+    resultado["eventos"] = json!(eventos_da_cadeia(&resultado, eventos(v)));
+    Ok(resultado)
+}
+
+pub(crate) fn eventos_da_cadeia(r: &Value, eventos: Vec<Value>) -> Vec<Value> {
+    let pertence = |n: &Value| r["cadeia"].as_array().into_iter().flatten().any(|i| &i["nota"] == n);
+    eventos.into_iter().filter(|e| pertence(&e["nota"]) ||
+        e["arquivos"].as_array().is_some_and(|a| a.iter().any(|x| pertence(&x["nota"])))).collect()
+}
+
+pub(crate) fn cadeia_de(notas: &BTreeMap<String,String>, rel: &str) -> Value {
+    static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\]|#]+)[^\]]*\]\]").unwrap());
     // (antiga, nova)
     let mut pares = BTreeSet::new();
-    for (r, t) in &notas {
+    for (r, t) in notas {
         let fm = nota::ler(t).0;
         for (chave, e_antiga) in [("substitui", true), ("substituida-por", false)] {
             let valor = fm.get(chave).map(Valor::plano).unwrap_or_default();
@@ -300,11 +312,7 @@ fn historico(v: &Path, rel: &str) -> R<Value> {
         vistos.len()
     };
     itens.sort_by_key(|i| (profundidade(i["nota"].as_str().unwrap_or_default()), i["data"].as_str().unwrap_or_default().to_string()));
-    let revisoes: Vec<Value> = eventos(v).into_iter().filter(|e| {
-        e["arquivos"].as_array().is_some_and(|a| a.iter().any(|x| cadeia.contains(x["nota"].as_str().unwrap_or_default())))
-            || e["nota"].as_str().is_some_and(|n| cadeia.contains(n))
-    }).collect();
-    Ok(json!({"cadeia": itens, "eventos": revisoes}))
+    json!({"cadeia": itens})
 }
 
 /// Apaga as cópias guardadas de uma nota. Os eventos continuam, sem o conteúdo.

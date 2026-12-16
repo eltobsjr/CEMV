@@ -3,7 +3,7 @@
 use indexmap::IndexMap;
 use std::str::FromStr;
 
-const SEM_VALOR: &[&str] = &["--full", "--json", "--sim", "--todos", "--todos-projetos", "--all", "--confirmo", "--dry-run", "--sem-politica",
+const SEM_VALOR: &[&str] = &["--markdown", "--full", "--json", "--sim", "--todos", "--todos-projetos", "--all", "--confirmo", "--dry-run", "--sem-politica",
     "--incluir-referencias", "--ocultos", "--aplicar", "--limpar", "--sem-propagar", "--gravar", "--sem-gravar", "--layout", "--recompute", "--tarefas", "--todas", "--write", "--stdout", "--documentos"];
 
 pub struct Args {

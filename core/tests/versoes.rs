@@ -110,3 +110,32 @@ fn recusa_restaurar_copia_adulterada() {
     }
     assert!(m.cli(&["consolidar","desfazer",feito["id"].as_str().unwrap(),"--sim"]).is_err());
 }
+
+#[test]
+fn linha_distingue_substituicao_e_data_sem_inventar_prova() {
+    let m=Mundo::novo("linha");
+    m.cli(&["versao","registrar","001 - Base","--motivo","primeira","--evidencia","prova inicial","--sim"]).unwrap();
+    m.cli(&["versao","substituir","001 - Base","002 - Extra","--motivo","atualização","--sim"]).unwrap();
+    let diario=m.v().join(".cemv/historico.jsonl");
+    let mut linhas=vec![];
+    for (i,l) in fs::read_to_string(&diario).unwrap().lines().enumerate(){
+        let mut ev:Value=serde_json::from_str(l).unwrap();
+        ev["data"]=Value::String(format!("2026-0{}-01T12:00:00Z",i+1));
+        linhas.push(ev.to_string());
+    }
+    fs::write(&diario,linhas.join("\n")+"\n").unwrap();
+    let antes=m.cli(&["assistente","codex","linha","001 - Base","--em","2026-01-20"]).unwrap();
+    assert_eq!(antes["vigentes"][0],"decisions/001 - Base.md");
+    assert_eq!(antes["eventos"][0]["evidencia"],"prova inicial");
+    assert!(!antes.to_string().contains("Extra"));
+    let atual=m.cli(&["assistente","claude","linha","001 - Base"]).unwrap();
+    assert_eq!(atual["vigentes"][0],"decisions/002 - Extra.md");
+    let vazio=m.cli(&["assistente","claude","linha","001 - Base","--em","2025-01-01"]).unwrap();
+    assert_eq!(vazio["evidencia"],"insuficiente");
+    let h=antes["eventos"][0]["revisao"].as_str().unwrap();
+    fs::rename(m.v().join(format!(".cemv/revisoes/{h}.md")),m.v().join("copia.bak")).unwrap();
+    let sem=m.cli(&["assistente","neutro","linha","001 - Base","--em","2026-01-20"]).unwrap();
+    assert_eq!(sem["evidencia"],"insuficiente");
+    assert_eq!(sem["incompleto"],true);
+    assert!(m.cli(&["assistente","claude","linha","001 - Base","--em","2026-02-31"]).is_err());
+}

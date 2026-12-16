@@ -75,6 +75,8 @@ O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${S
 
 O Claude explora o repositório, faz perguntas e gera a estrutura. Em vaults que já existem nada é refeito: a primeira skill que rodar adapta o vault ao manifesto.
 
+**Assistentes e histórico.** Consulte fontes com `cemv assistente codex contexto "tema"` ou reconstrua uma decisão com `cemv assistente claude linha "001 - Pagamento" --em 2026-01-31`. Veja o [contrato Markdown e JSON](docs/FASE-6.md).
+
 **Memória coletiva.** Consulte precedentes com `cemv solucao buscar "sintoma"`. Cada ficha começa privada. O [guia da fase 2](docs/FASE-2.md) mostra como validar, autorizar um resumo e revisar a reutilização em outro projeto.
 
 **Perfis do vault.** O Essencial começa com dois arquivos. O Estruturado cria pastas quando necessário. O Completo organiza contratos, incidentes e provas. Consulte a [prévia e a migração](docs/FASE-1.md) com `cemv perfil ProjetoSecondBrain --json`. Vaults sem perfil continuam no fluxo legado.

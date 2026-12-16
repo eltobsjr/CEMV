@@ -71,3 +71,20 @@ fn com_modelo_acha_parafrase_sem_cruzar_o_vault_restrito() {
     assert!(!rodar(&home, "dev/loja", &["search", pergunta], m).contains("loja:acesso"));
     fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn adaptadores_compartilham_fontes_sem_elevar_permissoes() {
+    let h = montar("adaptadores");
+    fs::write(h.join("dev/loja/lojaSecondBrain/base.md"), "# Cupom\n\nCupom fiscal para compras").unwrap();
+    fs::write(h.join("dev/cofre/cofreSecondBrain/privada.md"), "# Cupom interno\n\nmarcadorprivado").unwrap();
+    let c = json(&h, &["assistente","codex","contexto","cupom"], None);
+    assert_eq!(c, json(&h, &["assistente","claude","contexto","cupom"], None));
+    assert_eq!(c["contrato"],"cemv.v1");
+    let md=rodar(&h,"dev/loja",&["assistente","claude","contexto","cupom"],None);
+    assert!(!md.contains("marcadorprivado") && !c.to_string().contains("marcadorprivado"));
+    assert!(c["trechos"].as_array().unwrap().iter().any(|t|t["restrito"]==true));
+    for t in c["trechos"].as_array().unwrap(){assert!(md.contains(t["ref"].as_str().unwrap()));}
+    let o=Command::new(env!("CARGO_BIN_EXE_cemv")).env_clear().env("HOME",&h).current_dir(h.join("dev/loja"))
+        .args(["assistente","codex","contexto","cupom","--sem-politica"]).output().unwrap();
+    assert!(!o.status.success());
+}

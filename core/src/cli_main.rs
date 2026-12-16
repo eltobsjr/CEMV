@@ -16,6 +16,8 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   prevenir <tema> [--risco baixo|medio|alto] [--tarefa ajuste|feature|arquitetura] [--stack N --versao V --condicao P] [--padrao ID --excecao MOTIVO --sim]
   aprendizado <spec> <CA> <texto> [--sim] [--json]
   duplicatas [--min 0.75] [--limit 20] [--json] (notas e soluções locais)
+  assistente codex|claude|neutro contexto <pergunta> [--orcamento N] [--json|--markdown]
+  assistente codex|claude|neutro linha <nota> [--em AAAA-MM-DD] [--json|--markdown]
   contexto <pergunta> [--orcamento N] [--limit K] [--json] (trechos citados, omissões e suficiência)
   contradicoes [--json] (decisões em conflito no projeto atual)
   obsoletos [--json] (o que pede revisão, com a evidência)
@@ -116,6 +118,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
         println!("{AJUDA}");
         return Ok(());
     }
+    if cmd == "assistente" { return crate::assistente::rodar(&amb, &cwd, &a); }
     if cmd == "index" {
         let (c, r) = s(indice::indexar(&amb, a.tem("--full")))?;
         // com modelo instalado, `index` adianta os vetores para a primeira busca não esperar

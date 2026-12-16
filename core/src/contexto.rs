@@ -87,7 +87,7 @@ fn montar(c: &Connection, consulta: &str, hits: &[Achado], quem: Quem, orcamento
         "trechos": trechos, "relacionadas": relacionadas(c, quem, &ids)?, "omitidos": omitidos}))
 }
 
-fn texto_de(v: &Value) -> String {
+pub(crate) fn texto_de(v: &Value) -> String {
     let s = |v: &Value| v.as_str().unwrap_or("").to_string();
     let mut o = format!("## Contexto para: {}\nEvidência: {} · ~{} de {} tokens\n", s(&v["consulta"]), s(&v["evidencia"]), v["tokens"], v["orcamento"]);
     if v["evidencia"] == "insuficiente" {
@@ -111,7 +111,7 @@ fn texto_de(v: &Value) -> String {
     o
 }
 
-pub fn rodar(amb: &indice::Ambiente, cwd: &Path, a: &Args) -> Result<(), String> {
+pub(crate) fn consultar(amb: &indice::Ambiente, cwd: &Path, a: &Args) -> Result<Value, String> {
     let e = |x: rusqlite::Error| x.to_string();
     let consulta = a.p(1, "a pergunta")?;
     let (c, _) = indice::indexar(amb, false).map_err(e)?;
@@ -123,6 +123,11 @@ pub fn rodar(amb: &indice::Ambiente, cwd: &Path, a: &Args) -> Result<(), String>
     let consultas: Vec<String> = std::iter::once(consulta.to_string()).chain(a.varios("--tambem")).collect();
     let hits = busca::hibrida_multi(&c, &consultas, k, &f).map_err(e)?;
     let v = montar(&c, consulta, &hits, Quem { atual: dentro.as_deref(), sem_politica: sem }, orcamento).map_err(e)?;
+    Ok(v)
+}
+
+pub fn rodar(amb: &indice::Ambiente, cwd: &Path, a: &Args) -> Result<(), String> {
+    let v = consultar(amb,cwd,a)?;
     if a.tem("--json") {
         println!("{}", serde_json::to_string_pretty(&v).map_err(|x| x.to_string())?);
     } else {

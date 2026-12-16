@@ -4,6 +4,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+- [Fase 6](docs/FASE-6.md) · contrato local cemv.v1 para Codex, Claude e outros clientes, com contexto autorizado e histórico de decisões e provas.
+
 - [Fase 5](docs/FASE-5.md) · prevenção, exceções justificadas, prova por revisão, histórico de TDD e aprendizado local. O quadro sinaliza critérios sem prova. A restauração recusa cópias adulteradas.
 
 - Fase 4 · busca por significado local e opcional (feature `vetores`, `scripts/install-modelo.sh`) e `cemv contexto`, com citação por seção e revisão, orçamento de tokens e omissões explicadas. Veja o [guia](docs/FASE-4.md).
