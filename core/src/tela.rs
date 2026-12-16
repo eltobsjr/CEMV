@@ -559,6 +559,12 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
     if op == "projetos" {
         return Ok(lista_projetos(amb));
     }
+    if op == "boas_vindas" {
+        return crate::boasvindas::dados(amb);
+    }
+    if op == "boas_vindas_concluir" {
+        return crate::boasvindas::concluir(amb);
+    }
     if op == "regras" {
         let mut r = crate::regras::estado(amb)?;
         r["candidatas"] = crate::regras::candidatas(amb, 30)?;

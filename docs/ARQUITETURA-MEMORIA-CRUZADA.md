@@ -107,13 +107,17 @@ Segredos: os 10 padrões do Memora mais `sk-…` são checados no `absorb-check`
 
 Desde a 1.0 a janela é a de `desktop/` (Tauri, JavaScript sem build, sem código do Opensidian), sobre o contrato de telas em `core/src/tela.rs`; veja a [fase 8](FASE-8.md). O que segue nesta seção e em "Grafo" descreve o app anterior, que continua em `app/`.
 
-### App anterior em `app/`
-
-App Tauri para Linux, fork do Opensidian (GPL-3.0-or-later; origem e modificações em `app/UPSTREAM.md`), com as telas do CEMV por cima: Início, Quadro, Specs, Insights, Notas e o grafo dos projetos. A interface fala com o motor por comandos Tauri (`app/src-tauri/src/cemvui.rs`) que chamam `core/src/*_ui.rs`; nada passa por rede. O mesmo binário atende `cemv <comando>` sem abrir janela (`core/src/cli_main.rs`). Escrita: só o Quadro grava, e só `quadro.md` (com backup fora do vault); em vault sensível ou versionado, pede confirmação. O leitor de notas escapa HTML cru e a CSP do app proíbe script inline.
-
 ### Grafo
 
-`cemv mapa` gera uma pasta derivada com uma nota por nota do índice, **só título e ligações** (nenhum corpo é copiado; vault com `crossmem: nenhum` nem está no índice; a pasta fica fechada ao dono), com tags `tipo-*`, `projeto-*` e `entre-projetos`. O app abre essa pasta como vault, grava uma cor por projeto em `.obsidian/graph.json` (se você já ajustou o grafo, o seu arquivo é mantido) e usa o grafo do Opensidian (compatível com o do Obsidian): busca por `path:` e `tag:`, órfãs, grafo local com profundidade. O layout pré-calculado do antigo grafo em GTK (`cemv graph --layout`, `~/.local/share/cemv/graph_layout.json`) continua no motor, mas o app não o usa.
+A tela Grafo tem duas visões, ambas com a privacidade do projeto ativo: o **mapa de projetos** (um nó por projeto; a linha engrossa com o número de ligações entre notas dos dois) e as **notas**. `cemv mapa` continua gerando uma pasta derivada só com títulos e ligações, que o Obsidian abre.
+
+### Regras para todos os projetos (`core/src/regras.rs`)
+
+A fonte é `regras.md` (no vault global, se existir; senão na pasta de dados). O CEMV a copia para um bloco marcado de `~/.claude/CLAUDE.md` e `~/.codex/AGENTS.md`, sem alterar o resto e com cópia do arquivo anterior. Gravar exige `sim` com o texto exato; texto com cara de segredo é recusado. Candidatas vêm só de projetos com política `completo`.
+
+### Boas-vindas (`core/src/boasvindas.rs`)
+
+A janela pergunta `boas_vindas`; sem a marca `boas-vindas.json` na pasta de dados, abre o passo a passo. As escritas usam as mesmas operações das outras telas, com as mesmas confirmações.
 
 ## 8.1 Quadro kanban (decisão 009, `core/src/quadro.rs`)
 
@@ -191,11 +195,8 @@ Funções puras com `hoje` injetável. Semana ISO; `surgiu` só de devtrack (doc
 ## 10. Operação
 
 ```bash
-(cd app/src-tauri && cargo build --release)      # compila o binário (ou, só os comandos: cd core)
-scripts/install-tools.sh                         # instala o cemv e cria o atalho do app
-cemv index [--full]                              # (re)indexa; os comandos já sincronizam sozinhos
+(cd desktop && cargo build --release)            # compila o binário (ou, só os comandos: cd core)
 (cd core && cargo test)                          # testes do motor
-(cd app/src-tauri && cargo test)                 # testes do app
 ```
 
 O índice sincroniza por data e tamanho do arquivo; `index --full` reconstrói do zero (~10 s para ~930 notas). Backup: `backup.sh` já inclui `~/GlobalSecondBrain`.

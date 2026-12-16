@@ -17,17 +17,11 @@ class Distribuicao(unittest.TestCase):
         pasta = ROOT / "skills"
         nomes = {d.name.removeprefix("cemv-") for d in pasta.glob("cemv-*")}
         self.assertEqual(len(nomes), 20)
-        self.assertEqual(nomes, {d.name.removeprefix("secondbrain-") for d in pasta.glob("secondbrain-*")})
         for nome in sorted(nomes):
-            for prefixo in ("cemv-", "secondbrain-"):
-                chave = prefixo + nome
-                texto = (pasta / chave / "SKILL.md").read_text()
-                self.assertIn(f"\nname: {chave}\n", texto)
-                self.assertNotIn("xmem.py", texto)
-                self.assertNotRegex(texto, r"/bin\}/[a-z_]+\.py")
-                if prefixo == "secondbrain-":
-                    self.assertIn(f"../cemv-{nome}/SKILL.md", texto)
-                    self.assertIn("$ARGUMENTS", texto)
+            texto = (pasta / f"cemv-{nome}" / "SKILL.md").read_text()
+            self.assertIn(f"\nname: cemv-{nome}\n", texto)
+            self.assertNotIn("xmem.py", texto)
+            self.assertNotRegex(texto, r"/bin\}/[a-z_]+\.py")
 
     def test_referencias_e_hooks(self):
         for pasta in ("references", "hooks"):

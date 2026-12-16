@@ -18,6 +18,12 @@ def validar(page, url):
     page.set_default_timeout(8000)
     page.goto(url)
     page.wait_for_selector("#topo select")
+    for passo in range(1, 6):  # primeira abertura: percorre os passos sem marcar nada
+        page.wait_for_selector(f"text=Passo {passo} de 6")
+        page.get_by_role("button", name="Continuar").click()
+    page.wait_for_selector("text=Passo 6 de 6")
+    page.get_by_role("button", name="Começar a usar").click()
+    page.wait_for_selector('[data-tela="inicio"][aria-current="page"]')
     nav = page.locator("#nav button")
     assert nav.count() == 12
     for largura, altura, escala in [(1920, 1080, 1), (1366, 768, 1), (900, 600, 1), (900, 600, 1.5)]:

@@ -24,13 +24,10 @@ class Integracao(unittest.TestCase):
             (destino / skill.name).symlink_to(skill)
         for raiz in (ROOT / "skills", destino):
             arquivos = list(raiz.glob("*/SKILL.md"))
-            self.assertEqual(len(arquivos), 40)
+            self.assertEqual(len(arquivos), 20)
             for arquivo in arquivos:
                 real = arquivo.resolve(strict=True)
                 texto = real.read_text()
-                if arquivo.parent.name.startswith("secondbrain-"):
-                    alvo = arquivo.parent.name.replace("secondbrain-", "cemv-", 1)
-                    self.assertIn(f"../{alvo}/SKILL.md", texto)
                 for rel in re.findall(r'(?:\.\./)+[\w./-]+\.md', texto):
                     with self.subTest(arquivo=arquivo, rel=rel):
                         caminho = (real.parent / rel).resolve()

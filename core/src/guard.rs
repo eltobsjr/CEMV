@@ -21,7 +21,7 @@ const ARVORE_VAZIA: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const BINARIOS: &[&str] = &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".db", ".gz", ".woff", ".woff2", ".ttf"];
 /// Código de terceiros: nestas categorias, é tolerado o arquivo IDÊNTICO ao original (mesmo blob do git) e, num arquivo que
 /// mudou, a linha que existe palavra por palavra no original. Linha nova ou alterada é checada por inteiro.
-const LISTA_TERCEIROS: &str = "app/upstream-blobs.txt";
+const LISTA_TERCEIROS: &str = "scripts/upstream-blobs.txt";
 const TOLERADAS: &[&str] = &["e-mail", "caminho de pasta pessoal"];
 const EXEMPLOS: &[&str] = &["user", "usuario", "nome", "name", "username", "you", "me", "seu-usuario", "seu_usuario"];
 const USO: &str = "guarda de publicação: nada dos seus projetos vai para o repositório público.

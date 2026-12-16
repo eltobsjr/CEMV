@@ -5,6 +5,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 ## [1.1.0] — 2026-12-16
 
 - **Regras para todos os projetos**: `cemv regras`, tela Regras e skill `/cemv-regras`. Uma fonte só, copiada para o Claude Code e o Codex; candidatas vêm dos projetos que abrem o conteúdo.
+- **Removidos**: o app anterior em `app/` (fork do Opensidian; continua na tag `v1.0.0`) e os aliases `/secondbrain-*`.
+- **Binários publicados** no release, com e sem busca por significado; capturas do README refeitas.
+- **Boas-vindas** na primeira abertura da janela: projetos, privacidade, regras para todos, assistentes e busca; refazível em Ajustes.
 - **Mapa de projetos** no Grafo: um nó por projeto, linhas pela quantidade de ligações entre notas, com os pares ao clicar.
 - [Fase 10](docs/FASE-10.md) · procedimento de adaptação de vaults existentes, com backup, simulação em cópia, lotes e reversão; roadmap da 1.0 concluído.
 

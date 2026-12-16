@@ -18,7 +18,7 @@ vault=$(dirname "$manifest")
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # o `cemv` instalado (scripts/install-tools.sh); na falta dele, o compilado neste repositório
 CEMV=""
-for c in "$HOME/.local/share/cemv/bin/cemv" "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
+for c in "$HOME/.local/share/cemv/bin/cemv" "$HERE/../core/target/release/cemv"; do
   [ -x "$c" ] && { CEMV="$c"; break; }
 done
 # `--json`: o contexto sai como additionalContext (o Claude Code o embrulha e escapa as tags do sistema)

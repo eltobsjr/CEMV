@@ -57,17 +57,34 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 /plugin install cemv@cemv
 ```
 
-**2. Compile e instale o `cemv`** (um binário só: os comandos que as skills e os hooks chamam, o índice e o app), uma vez. Precisa do [Rust](https://rustup.rs). Não há mais motor em Python:
+**2. Instale o `cemv`** (um binário só: os comandos, o índice e a janela), uma vez. Não há mais motor em Python.
+
+Sem compilar (Linux x86_64 com glibc 2.39 ou mais nova, GTK3 e WebKitGTK 4.1), baixe da [versão mais recente](https://github.com/eltobsjr/cemv/releases/latest):
 
 ```bash
-cd <pasta-do-plugin>/desktop && cargo build --release   # app + comandos (no Linux precisa de WebKitGTK e GTK3 de desenvolvimento)
-# ou, só os comandos, sem janela e sem essas bibliotecas:
+curl -fLO https://github.com/eltobsjr/cemv/releases/latest/download/cemv-padrao.tar.gz
+curl -fLO https://github.com/eltobsjr/cemv/releases/latest/download/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS && tar -xzf cemv-padrao.tar.gz
+bash cemv-padrao/scripts/install-tools.sh
+```
+
+Para a busca por significado (opcional), use `cemv-vetores` no lugar de `cemv-padrao`, depois rode `bash cemv-vetores/scripts/install-modelo.sh` (cerca de 160 MB) e `cemv index --full`.
+
+Compilando (precisa do [Rust](https://rustup.rs)):
+
+```bash
+cd <pasta-do-plugin>/desktop && cargo build --release   # janela + comandos (precisa dos pacotes de desenvolvimento do WebKitGTK e GTK3); acrescente --features vetores para a busca por significado
+# ou, só os comandos, sem essas bibliotecas:
 # cd <pasta-do-plugin>/core && cargo build --release
 bash <pasta-do-plugin>/scripts/install-tools.sh
 bash <pasta-do-plugin>/scripts/install-tools.sh --check    # confere: tem de terminar com "ferramentas em dia"
 ```
 
-O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`) e, quando o binário é o app, o atalho "CEMV" no menu e os ícones. `cemv` sem argumentos abre o app; `cemv <comando>` roda o comando sem abrir janela; no binário só de comandos, `cemv` sem argumentos lista os comandos.
+O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`) e, quando o binário é o da janela, o atalho "CEMV" no menu e os ícones. `cemv` sem argumentos abre a janela; `cemv <comando>` roda o comando sem abrir nada.
+
+**Na primeira abertura**, a janela mostra as boas-vindas em seis passos: o que o CEMV faz, os projetos encontrados, o que cada um mostra aos outros, as regras para todos, os assistentes e a busca por significado. Nada é gravado sem confirmação, dá para pular e refazer em Ajustes.
+
+<p align="center"><img src="assets/screenshots/boas-vindas.png" alt="Boas-vindas, passo das regras para todos os projetos" width="70%"></p>
 
 **3. Num projeto qualquer**, no Claude Code:
 
@@ -88,7 +105,7 @@ O Claude explora o repositório, faz perguntas e gera a estrutura. Em projetos e
 <details>
 <summary><b>O ícone do menu de aplicativos não abre o app</b></summary>
 
-Depois de trocar o atalho (por exemplo, ao sair da interface antiga em Python), o menu do GNOME pode continuar com o **atalho velho em memória** e chamar um comando que não existe mais; como o atalho não mostra erro, o clique parece não fazer nada. Para ver o que ele tenta rodar: `journalctl --user --since "-10min" | grep -i cemv`. O instalador já atualiza os caches de ícones e de atalhos; se o menu ainda estiver velho, **saia e entre na sessão**. Enquanto isso, `cemv` no terminal abre o app. Sem Rust nem binário instalado, o atalho não existe: rode o passo 2 do início rápido.
+Depois de trocar o atalho, o menu do GNOME pode continuar com o **atalho velho em memória** e chamar um comando que não existe mais; como o atalho não mostra erro, o clique parece não fazer nada. Para ver o que ele tenta rodar: `journalctl --user --since "-10min" | grep -i cemv`. O instalador já atualiza os caches de ícones e de atalhos; se o menu ainda estiver velho, **saia e entre na sessão**. Enquanto isso, `cemv` no terminal abre o app. Sem Rust nem binário instalado, o atalho não existe: rode o passo 2 do início rápido.
 </details>
 
 ### Rotina sugerida
@@ -127,7 +144,7 @@ Não. Nada é movido, renomeado ou apagado. Num vault sem manifesto, `cemv auto 
 Instale o plugin novo (`/plugin marketplace add eltobsjr/cemv` e `/plugin install cemv@cemv`; o GitHub redireciona `eltobsjr/secondbrain`) e compile o binário e rode o instalador: ele grava em `~/.local/share/cemv/bin` e deixa em `~/.local/share/secondbrain/bin` um link para o mesmo binário. O motor em Python (até a 0.10) que estiver nessas pastas é **movido** para `~/.local/share/cemv/backups/python-<data>/`, nunca apagado.
 
 - **Dados:** continuam sendo lidos da pasta antiga até você copiá-los. `cemv auto migrar-dados` mostra o plano e, com `--sim`, copia (nunca apaga a antiga).
-- **Comandos:** os `/secondbrain-*` são aliases finos (não ocupam contexto) que levam aos `/cemv-*`. As variáveis `SECONDBRAIN_*` valem como reserva das `CEMV_*`.
+- **Comandos:** use `/cemv-*`; os aliases `/secondbrain-*` saíram na 1.1. As variáveis `SECONDBRAIN_*` valem como reserva das `CEMV_*`.
 - **Limpeza:** atalho e ícones antigos saem com `install-tools.sh --limpar-antigo`; as unidades antigas do backup, com `install-backup.sh --limpar-antigo`.
 - **Guarda de publicação:** se o hook foi instalado antes (ele chamava o Python), reinstale com `"$HOME/.local/share/cemv/bin/cemv" guard --instalar-hook --force`, dentro do repositório.
 </details>
@@ -330,28 +347,13 @@ Detalhes: [`references/vault-resolve.md`](references/vault-resolve.md) e [`refer
 
 Escrito em Rust, com busca local por palavras e [vetores opcionais](docs/FASE-4.md). Mantém um índice derivado (SQLite + FTS5) sobre todos os vaults, a memória do Claude Code e os `CLAUDE.md`. Busca híbrida (RRF), arestas tipadas, linhagem de substituição e os comandos `recall`, `digest`, `absorb-check`, `patterns`, `dups` e `insights`; mais o quadro (`board`), as specs (`spec`), o painel, a conciliação com o git, os hooks, o `check` de integridade do vault e a guarda de publicação. O índice pode ser apagado e reconstruído a qualquer momento: **os `.md` continuam sendo a fonte da verdade.**
 
-### Janela da versão 1.0
+### A janela
 
-A pasta `desktop/` contém a janela nova, com 11 áreas sobre o motor Rust. [Guia da interface e dos atalhos](docs/FASE-9.md). Sem argumentos, o binário abre a janela. Com argumentos, executa a CLI.
+`cemv` sem argumentos abre a janela (`desktop/`), com 12 áreas sobre o motor, além das boas-vindas. [Guia da interface e dos atalhos](docs/FASE-9.md).
 
-### App anterior em app/
-
-Um app nativo (Tauri, para Linux) que é o **mesmo binário** do motor. É um fork do [Opensidian](https://github.com/jpzk/opensidian) (editor de notas compatível com Obsidian, GPL-3.0-or-later; veja [`app/UPSTREAM.md`](app/UPSTREAM.md)) com as telas do CEMV por cima. Abra pelo atalho "CEMV" no menu ou com `cemv`; cada vault abre em outra janela. As telas do CEMV ficam no botão **CEMV** e têm seletor de projeto (inclui "Todos os projetos"):
-
-<p align="center"><img src="assets/screenshots/app-quadro.png" alt="Quadro do app: semanas, abertas, em andamento e feitas" width="49%"> <img src="assets/screenshots/app-specs.png" alt="Specs: critérios, comando a aprovar e situação" width="49%"></p>
-<p align="center"><img src="assets/screenshots/app-inicio.png" alt="Início: o que fazer agora e onde o projeto está" width="49%"> <img src="assets/screenshots/app-insights.png" alt="Insights: atividade, prazos, itens parados e saúde do quadro" width="49%"></p>
-<p align="center"><sub>Telas do CEMV renderizadas com o JSON real do motor sobre um vault fictício (dois projetos inventados), nunca sobre dados reais.</sub></p>
-
-| Tela | O que tem |
-|---|---|
-| **Início** | Onde o projeto parou, a próxima ação, o que está parado e o que precisa de atenção. |
-| **Quadro** | Calendário por semana, agenda por prazo, kanban, lista e visão por projetos. Mover (também arrastando), planejar semana, prazo, criar cartão, descartar em lote; filtros e atalhos (`n` novo, `l c a` troca a visão). Gravar em vault sensível ou versionado pede confirmação. |
-| **Specs** | Critérios de cada spec e o estado da prova. Aprovar mostra o **texto exato** do comando; verificar roda só o aprovado, com a saída ao vivo. |
-| **Insights** | Atividade por projeto, itens parados, projetos sem devtrack, contradições e a saúde do quadro. |
-| **Notas** | Busca com escopo (este projeto, todos, outros) e leitor com os links entre notas. |
-| **Grafo dos projetos** | Gera o mapa entre projetos (só títulos e ligações) e abre no grafo do app, uma cor por projeto, com filtros por tipo, projeto e "entre projetos". |
-
-Só o Quadro grava, e só `quadro.md` (com backup fora do vault). Limitações: "Abrir nota" abre o vault do projeto em outra janela, sem ir direto à nota; o identificador do app e os arquivos de configuração (`~/.opensidian.json`) ainda são os do upstream.
+<p align="center"><img src="assets/screenshots/inicio.png" alt="Início: a próxima ação, pendências, decisões e projetos" width="49%"> <img src="assets/screenshots/mapa.png" alt="Grafo: mapa de projetos e os pares de notas de uma ligação" width="49%"></p>
+<p align="center"><img src="assets/screenshots/regras.png" alt="Regras para todos os projetos e sugestões vindas deles" width="49%"> <img src="assets/screenshots/specs.png" alt="Specs: critérios e a prova de cada um" width="49%"></p>
+<p align="center"><sub>Capturas com projetos inventados, nunca com dados reais.</sub></p>
 
 ### Vault global
 
@@ -389,7 +391,8 @@ A **guarda de publicação** usa essa lista, mais os nomes dos projetos que o í
 
 ```bash
 (cd core && cargo test)                           # motor: privacidade, quadro, specs, mapa, orçamento das skills
-(cd app/src-tauri && cargo test)                  # app (testes do upstream mais os do CEMV)
+(cd core && cargo test --features vetores)        # inclui a busca por significado
+python3 desktop/dev/validar.py                    # as telas no navegador (precisa de Playwright)
 python3 -I -m unittest discover -s tests          # documentação (números, versões, skills) e backup; só a biblioteca padrão do Python
 cemv orcamento                                    # quanto cada skill custa de contexto (caracteres e tokens estimados)
 cemv check <pasta-do-vault>                       # integridade de um vault (e do ciclo de vida das notas)
@@ -398,7 +401,7 @@ cemv proximo decisoes                             # próximo número sequencial 
 claude plugin eval . --tag free --runs 1 --no-publish --allow-tools Write   # evals/: a skill certa dispara e nada grava antes do sim (gasta chamadas do modelo)
 ```
 
-O motor tem poucos testes (19: comandos principais, privacidade entre projetos, quadro, specs, mapa, guarda, eval e orçamento das skills); o app roda os do upstream mais os do CEMV (mais de mil). Até a 0.10 o motor era verificado contra o Python (375 testes e 14 comparações de saída); esse conjunto saiu junto com o Python e está na tag git `python-final`. Ampliar a cobertura do motor é trabalho que ficou por fazer.
+O motor tem testes de privacidade entre projetos, telas, regras, quadro, specs, mapa, guarda e orçamento das skills. Até a 0.10 ele era verificado contra o Python (375 testes e 14 comparações de saída); esse conjunto saiu junto com o Python e está na tag git `python-final`.
 
 Casos que tocam vault sensível ficam fora do repositório, em `~/.local/share/cemv/eval_local.json` (carregado sozinho).
 
@@ -409,10 +412,10 @@ cemv/
 ├── .claude-plugin/                    ← plugin.json e marketplace.json
 ├── CLAUDE.md                          ← instruções do próprio repositório
 ├── LICENSE                            ← MIT
-├── skills/                            ← as 20 skills (uma pasta por skill) e os aliases secondbrain-*
+├── skills/                            ← as 20 skills, uma pasta por skill
 ├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
 ├── core/                              ← motor em Rust (`cemv-core`, MIT): todos os comandos; o binário só de linha de comando
-├── app/                               ← app (fork do Opensidian, GPL-3.0-or-later); o binário `cemv` com janela e comandos
+├── desktop/                           ← janela (Tauri, JavaScript sem build); o binário `cemv` com janela e comandos
 ├── scripts/
 │   ├── install-tools.sh               ← instala o binário em ~/.local/share/cemv/bin, ícones e atalho
 │   └── backup.sh / install-backup.sh  ← backup em HD externo (só copia) e gatilho ao conectar o HD
@@ -434,4 +437,4 @@ Antes de propor commit, rode a suíte de testes acima. O repositório é públic
 
 O desenho da memória cruzada (busca híbrida, linhagem de substituição, checagem de absorção, digest) foi **inspirado no [Memora](https://github.com/agentic-box/memora)** (MIT), analisado direto no código-fonte. Aqui foi adaptado a vaults em Markdown, sem banco como fonte da verdade e com o Claude da sessão como classificador. Os padrões de detecção de segredos seguem os do Memora.
 
-Licença [MIT](LICENSE), exceto a pasta `app/`: é um fork do [Opensidian](https://github.com/jpzk/opensidian) sob [GPL-3.0-or-later](app/LICENSE) (origem em [app/UPSTREAM.md](app/UPSTREAM.md)).
+Licença [MIT](LICENSE). Até a 1.0 o repositório trazia também um fork do [Opensidian](https://github.com/jpzk/opensidian) sob GPL-3.0-or-later; ele foi removido na 1.1 e continua na tag `v1.0.0`, com a licença dele.

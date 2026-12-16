@@ -172,3 +172,15 @@ fn mapa_junta_por_projeto_sem_expor_o_que_e_restrito() {
     }
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn boas_vindas_aparece_so_ate_concluir_e_nao_grava_regra() {
+    let (a, base, _) = cenario("boas-vindas");
+    let d = chamar(&a, "boas_vindas", json!({})).unwrap();
+    assert_eq!(d["feito"], false);
+    assert!(d["sugeridas"].as_array().unwrap().len() >= 3);
+    assert!(d["regras"].as_array().unwrap().is_empty(), "sugestão não vira regra sozinha");
+    chamar(&a, "boas_vindas_concluir", json!({})).unwrap();
+    assert_eq!(chamar(&a, "boas_vindas", json!({})).unwrap()["feito"], true);
+    fs::remove_dir_all(base).unwrap();
+}

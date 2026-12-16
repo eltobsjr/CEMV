@@ -166,6 +166,7 @@ function markdown(texto, aoLigar) {
 /* navegação */
 const AREAS = [['inicio', 'Início'], ['perguntar', 'Buscar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['specs', 'Specs'], ['biblioteca', 'Soluções'], ['regras', 'Regras'],
   ['notas', 'Notas'], ['grafo', 'Grafo'], ['insights', 'Insights'], ['saude', 'Saúde'], ['ajustes', 'Ajustes']];
+const nomeTela = (t) => AREAS.find((a) => a[0] === t)?.[1] || 'Boas-vindas';
 async function podeSair() {
   if (!S.sujo || !S.sujo()) return true;
   return confirmar('Descartar alterações?', meta('Há texto não salvo nesta nota.'), 'Descartar', 'perigo');
@@ -187,7 +188,7 @@ async function desenhar() {
   const vez = ++S.vez, main = document.getElementById('principal'), t = TELAS[S.tela];
   document.getElementById('camadas').replaceChildren();
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-current', b.dataset.tela === S.tela ? 'page' : 'false');
-  document.title = `CEMV · ${AREAS.find((a) => a[0] === S.tela)[1]} · ${S.projeto || ''}`;
+  document.title = `CEMV · ${nomeTela(S.tela)} · ${S.projeto || ''}`;
   desenharTopo();
   G.margem(S.tela === 'grafo' && innerWidth > 1100 ? 320 : 0);
   if (S.tela !== 'grafo' && G.mapa) grafoFundo(); // fora do Grafo, o fundo volta a ser o das notas
@@ -196,7 +197,7 @@ async function desenhar() {
   main.setAttribute('aria-busy', 'true');
   const espera = setTimeout(() => { if (vez === S.vez) main.replaceChildren(h('div', { class: 'pilha', 'aria-label': 'Carregando' }, h('div', { class: 'esqueleto' }), h('div', { class: 'esqueleto' }))); }, 150);
   try {
-    const corpo = S.projeto ? await t(S.params) : painel('Nenhum projeto encontrado', 'O CEMV procura pastas *SecondBrain com manifesto dentro da sua pasta pessoal.', meta('Crie um com: cemv perfil NomeSecondBrain --definir essencial --sim'));
+    const corpo = S.projeto || S.tela === 'boasvindas' ? await t(S.params) : painel('Nenhum projeto encontrado', 'O CEMV procura pastas *SecondBrain com manifesto dentro da sua pasta pessoal.', meta('Crie um com: cemv perfil NomeSecondBrain --definir essencial --sim'));
     if (vez !== S.vez) return;
     main.replaceChildren(corpo);
     main.scrollTop = 0;
@@ -216,7 +217,7 @@ function desenharTopo() {
   document.getElementById('topo').replaceChildren(
     S.volta.length ? h('button', { type: 'button', class: 'isl atalho', onclick: voltar, 'aria-label': 'Voltar (Alt + seta para a esquerda)' }, icone('voltar')) : '',
     h('div', { class: 'isl seletor' }, h('span', { class: 'dot accent' }), h('div', { class: 'grow' }, sel,
-      meta(`${AREAS.find((a) => a[0] === S.tela)[1]}${p ? ` · ${p.perfil} · outros veem ${{ completo: 'tudo', titulos: 'só títulos', nenhum: 'nada' }[p.politica]}` : ''}`))),
+      meta(`${nomeTela(S.tela)}${p ? ` · ${p.perfil} · outros veem ${{ completo: 'tudo', titulos: 'só títulos', nenhum: 'nada' }[p.politica]}` : ''}`))),
     h('span', { class: 'vao' }),
     h('button', { type: 'button', class: 'isl atalho', onclick: paleta }, icone('perguntar'), 'Comandos', h('span', { class: 'cap meta' }, 'Ctrl K')));
 }
@@ -246,6 +247,7 @@ function paleta() {
   const itens = [
     ...AREAS.map(([t, n], i) => ({ n: 'Ir para ' + n, s: i < 9 ? 'Alt ' + (i + 1) : '', f: () => ir(t) })),
     { n: 'Retomar no terminal', s: S.projeto, f: () => retomar(S.projeto) },
+    { n: 'Refazer as boas-vindas', s: 'configuração inicial', f: () => ir('boasvindas') },
     { n: 'Perguntar à memória', s: 'trechos com fonte', f: () => ir('perguntar') },
     { n: 'Nova nota', s: S.projeto, f: () => ir('notas', { nova: true }) },
     { n: 'Verificar riscos antes de começar', s: 'precedentes e alertas', f: () => preventiva() },
@@ -289,6 +291,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('nav').append(...AREAS.map(([t, n]) => h('button', { type: 'button', 'data-tela': t, onclick: () => ir(t) }, icone(t), h('span', { class: 'cap' }, n))));
   try {
     await carregarProjetos();
+    if (!(await api('boas_vindas', {})).feito) S.tela = 'boasvindas';
     grafoFundo();
     await desenhar();
   } catch (e) {

@@ -50,4 +50,5 @@ pub mod vetores;
 pub mod tela;
 pub mod retomar;
 pub mod regras;
+pub mod boasvindas;
 mod assistente;

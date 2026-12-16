@@ -27,7 +27,7 @@ achar_binario() {
     if [ -n "$CEMV_BIN" ] && [ -x "$CEMV_BIN" ] && [ ! -d "$CEMV_BIN" ]; then echo "$CEMV_BIN"; return 0; fi
     return 1
   fi
-  for c in "$HERE/../desktop/target/release/cemv" "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
+  for c in "$HERE/../desktop/target/release/cemv" "$HERE/../core/target/release/cemv"; do
     if [ -x "$c" ] && [ ! -d "$c" ]; then echo "$c"; return 0; fi
   done
   return 1
@@ -35,7 +35,7 @@ achar_binario() {
 BIN="$(achar_binario || true)"
 VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HERE/../.claude-plugin/plugin.json" 2>/dev/null | head -n1)"
 VER="${VER:-desconhecida}"
-e_app() { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */desktop/target/*|*/src-tauri/target/*) true;; *) false;; esac; }
+e_app() { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */desktop/target/*) true;; *) false;; esac; }
 
 sobras() {   # imprime o que sobrou do motor em Python em $1
   local f
@@ -176,7 +176,6 @@ ICONS="$HOME/.local/share/icons/hicolor"
 if e_app; then
   mkdir -p "$APPS"
   CLASSE=dev.cemv.desktop
-  case "$BIN" in */app/src-tauri/*) CLASSE=dev.koto.opensidian;; esac
   cat > "$APPS/$APP.desktop" <<DESK
 [Desktop Entry]
 Type=Application

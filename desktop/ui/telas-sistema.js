@@ -79,7 +79,7 @@ TELAS.ajustes = async () => {
     painel('Backup e recuperação', 'Os vaults são arquivos Markdown: a fonte é você quem guarda',
       info('Vault deste projeto', d.vault), info('Índice (pode ser refeito)', d.banco),
       meta('Cópia dos vaults: scripts/backup.sh no repositório do CEMV. Recuperar o índice: Saúde › Reindexar. Esta janela não agenda nem restaura cópias.')),
-    painel('Sobre', `CEMV ${d.versao}`, meta('Ctrl K abre os comandos. Alt 1 a 9 trocam de área. Alt ← volta.'), meta('Nada é enviado para fora da máquina.')),
+    painel('Sobre', `CEMV ${d.versao}`, meta('Ctrl K abre os comandos. Alt 1 a 9 trocam de área. Alt ← volta.'), meta('Nada é enviado para fora da máquina.'), acoes(botao('Refazer as boas-vindas', () => ir('boasvindas')))),
   ];
   for (const c of colunas) c.style.flex = '1 1 380px';
   return h('div', { class: 'cols' }, colunas);
