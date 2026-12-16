@@ -8,7 +8,7 @@ Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-c
 
 ## Fases 0 a 2 validadas localmente
 
-26 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. Os [dois primeiros itens da fase 3](FASE-3.md) estão implementados. A referência registrou cinco falhas de isolamento por título.
+27 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. Os [três primeiros itens da fase 3](FASE-3.md) estão implementados. As cinco falhas de isolamento por título foram corrigidas; o item de isolamento segue aberto pelos canais residuais.
 
 ## Persistência e recuperação
 
@@ -80,7 +80,7 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 
 - [x] Ampliar de 14 para 100 casos de referência
 - [x] Encontrar duplicatas
-- [ ] Sinalizar decisões contraditórias
+- [x] Sinalizar decisões contraditórias
 - [ ] Detectar conteúdo obsoleto
 - [ ] Consolidar por prévia aprovada com originais preservados
 - [ ] Versionar conhecimento e registrar substituições

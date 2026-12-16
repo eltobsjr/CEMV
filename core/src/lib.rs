@@ -41,3 +41,4 @@ pub mod avaliar;
 pub mod solucoes;
 
 mod duplicatas;
+mod contradicoes;

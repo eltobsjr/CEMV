@@ -63,6 +63,8 @@ Com `$SB` definido (`../../references/vault-resolve.md`, seção 0):
 - Se contradiz outra decisão, use `contradiz:` e avise o usuário.
 - Mostre ao usuário os precedentes de outros projetos (🔒 só pelo título) antes de decidir; se a decisão repete um padrão, cite `origem: projeto:nota`.
 
+- Campos opcionais e conferência de conflitos: `../../references/decisao-conflitos.md`.
+
 ---
 
 ## Passo 3 — Gerar o número da decisão

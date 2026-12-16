@@ -4,6 +4,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+- Fase 3 (parcial) · 100 casos sintéticos, `cemv duplicatas` e `cemv contradicoes`. Veja o [guia](docs/FASE-3.md).
+- Correção de privacidade: o corpo de nota restrita a títulos deixa de ser usado para encontrá-la a partir de outro projeto.
 - Fase 2 · Biblioteca privada de soluções, busca autorizada entre projetos via recall, histórico de aplicações e revisão para padronizar correções. Veja o [guia](docs/FASE-2.md).
 
 ### Vaults adaptativos da fase 1

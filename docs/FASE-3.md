@@ -1,4 +1,4 @@
-# Fase 3 — base de avaliação e duplicatas
+# Fase 3 — avaliação, duplicatas e contradições
 
 ## Referência reproduzível
 
@@ -37,3 +37,26 @@ Execute `cemv duplicatas` na pasta de um projeto com manifesto. Use `--json` par
 A similaridade de Jaccard divide a quantidade de termos comuns pelo total de termos distintos dos dois textos. Textos diferentes precisam compartilhar pelo menos quatro termos (cada palavra conta uma vez). Textos sem termos indexáveis ficam fora. Para soluções, a comparação usa título, sintoma, causa, correção e restrições. O resultado sugere conferir versões e condições antes de escolher a referência principal. Não há fusão ou exclusão automática.
 
 O registro de uma solução com todos os mesmos campos de entrada é recusado com o ID existente. Uma solução com ambiente ou tentativa diferente pode ser cadastrada. A verificação de duplicatas é lexical e pode perder paráfrases ou sinalizar textos com sentidos opostos.
+
+## Decisões contraditórias no projeto atual
+
+Execute `cemv contradicoes` na pasta do projeto, com `--json` para integração. Lê as notas `tipo: decisao` (e as sem tipo na pasta de decisões) do vault atual, sem índice, sem modelo e sem gravar. Decisões de projetos diferentes não são comparadas.
+
+| Nível | Origem |
+|---|---|
+| `declarada` | `contradiz:` entre duas decisões ativas |
+| `divergente` | mesma chave em `escolhas:` com valores incompatíveis |
+| `possivel` | texto da decisão com tecnologias excludentes ou versões diferentes, ou faixa de versões |
+
+```yaml
+componente: api
+escolhas:
+  banco: sqlite
+excecao-de: "[[001 - Título]]"
+```
+
+O texto lido é o negrito da seção `## Decisão`; na falta, o primeiro parágrafo dela ou o `resumo`. Contexto e alternativas ficam de fora. O que vem depois de "não", "sem", "em vez de", "migrar de" e semelhantes é descartado. Os grupos excludentes são banco de dados e gerenciador de pacotes. Quando as duas decisões têm `escolhas`, o texto não é comparado por grupo nem versão.
+
+Não são contradição, e aparecem em `descartados` com o motivo: decisão substituída ou inativa, proposta, validade encerrada, exceção declarada, componentes ou temas diferentes e períodos de validade separados. Só decisão aceita substitui outra. `contradiz:` declarado vale mesmo entre componentes diferentes. Data não define a vencedora.
+
+Limitações: não entende paráfrases nem escolhas fora dos vocabulários (use `escolhas:`); negação e frases com várias tecnologias podem esconder um conflito; evidências não são avaliadas; decisões registradas fora de notas próprias (perfil Essencial) não entram. No vault deste projeto, com 20 decisões, não houve apontamento; isso não mede a taxa de conflitos perdidos.
