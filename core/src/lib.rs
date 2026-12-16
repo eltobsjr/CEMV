@@ -43,3 +43,4 @@ pub mod solucoes;
 mod duplicatas;
 mod contradicoes;
 mod obsoletos;
+mod versoes;

@@ -16,6 +16,9 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   duplicatas [--min 0.75] [--limit 20] [--json] (notas e soluções locais)
   contradicoes [--json] (decisões em conflito no projeto atual)
   obsoletos [--json] (o que pede revisão, com a evidência)
+  consolidar <principal> <redundante> [--revisao HASH --motivo M --sim] | consolidar desfazer <id> --sim
+  versao registrar <nota> --motivo M [--evidencia E] | versao substituir <antiga> <nova> --motivo M | versao historico <nota>
+  versao desfazer <id> | versao esquecer <nota> --confirmo (escritas exigem --sim, sem ele sai a prévia)
   solucao registrar --titulo T --sintoma S --causa C --correcao X --restricoes R --stack N --versao V --condicao P [--descartada D --motivo M]
   solucao validar ID --evidencia E | solucao compartilhar ID --escopo privado|titulo|resumo [--resumo TEXTO] [--confirmo]
   solucao buscar <sintoma> | solucao ver ID [--stack N --versao V --condicao P] | solucao historico ID
@@ -136,6 +139,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
     // Comandos que não sincronizam o índice geral.
     match cmd {
         "duplicatas" => return crate::duplicatas::rodar(&amb.home, &cwd, &a),
+        "versao" | "consolidar" => return crate::versoes::rodar(&amb.home, &cwd, &a),
         "obsoletos" => return crate::obsoletos::rodar(&amb.home, &cwd, &a),
         "contradicoes" => return crate::contradicoes::rodar(&amb.home, &cwd, &a),
         "solucao" => return crate::solucoes::rodar(&amb, &a, &cwd),

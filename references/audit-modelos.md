@@ -42,3 +42,7 @@ Texto longo tirado de `skills/cemv-audit/SKILL.md` para economizar contexto: a s
 **O que está errado:** {descrição clara}
 **Ação sugerida:** {o que fazer para corrigir}
 ```
+
+## Comandos de governança
+
+Se o binário instalado os tiver, use `cemv obsoletos`, `cemv contradicoes` e `cemv duplicatas`. Para unificar ou substituir, mostre a prévia de `cemv consolidar` ou `cemv versao substituir` e só grave com o sim do usuário.

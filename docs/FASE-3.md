@@ -74,3 +74,25 @@ Limitações: não entende paráfrases nem escolhas fora dos vocabulários (use 
 | `versao` | `escolhas` ou solução local com versão diferente da declarada em package.json, Cargo.toml, requirements.txt (`==`) ou pubspec.yaml |
 
 Devtracks e commits descrevem o passado e não são avaliados. Validade e citação superada dependem do papel da pasta no manifesto. Versões são lidas da raiz e um nível abaixo; arquivos de lock, faixas compostas e dependências com versões diferentes entre pacotes ficam de fora. No vault deste projeto apontou referências a scripts Python removidos no porte, que são reais.
+
+## Consolidação assistida
+
+`cemv consolidar <principal> <redundante>` mostra os parágrafos que a principal ainda não tem e um código de revisão. Sem `--sim`, nada é gravado: rejeitar é não repetir o comando. Para aprovar:
+
+```sh
+cemv consolidar "001 - Base" "002 - Extra" --revisao <código> --motivo "mesmo assunto" --sim
+```
+
+A principal ganha a seção `Consolidado de [[...]]` e `substitui`. A redundante mantém o texto e recebe `status: substituida`. Se uma das notas mudou depois da prévia, o código deixa de valer. A comparação é por parágrafo idêntico (sem caixa e acentos): paráfrases entram repetidas e precisam de revisão humana.
+
+## Versões e substituições
+
+```sh
+cemv versao registrar <nota> --motivo M [--evidencia E] --sim   # guarda a revisão atual antes de editar
+cemv versao substituir <antiga> <nova> --motivo M --sim
+cemv versao historico <nota>                                    # cadeia, vigente e eventos
+cemv versao desfazer <id> --sim                                 # também `consolidar desfazer`
+cemv versao esquecer <nota> --sim --confirmo                    # apaga as cópias guardadas
+```
+
+O conteúdo anterior fica em `.cemv/revisoes/` e o diário em `.cemv/historico.jsonl`, fora do git do vault. O diário é escrito antes das notas; se uma gravação falha, as anteriores voltam, e `desfazer` completa a restauração após interrupção. `desfazer` recusa notas editadas depois. Edições manuais só entram no histórico se registradas antes com `versao registrar`.

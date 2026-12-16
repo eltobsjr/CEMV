@@ -82,8 +82,8 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 - [x] Encontrar duplicatas
 - [x] Sinalizar decisões contraditórias
 - [x] Detectar conteúdo obsoleto
-- [ ] Consolidar por prévia aprovada com originais preservados
-- [ ] Versionar conhecimento e registrar substituições
+- [x] Consolidar por prévia aprovada com originais preservados
+- [x] Versionar conhecimento e registrar substituições
 - [ ] Propagar exclusão e revogação a índices, vetores e caches
 - [ ] Medir acerto entre os primeiros resultados, MRR, abstenção e latência p95
 - [ ] Testar isolamento em busca, grafo, citações e sugestões
