@@ -265,6 +265,7 @@ create table if not exists notes(id integer primary key, project text, vault tex
     mtime real, hash text, inactive integer default 0, size integer);
 create table if not exists chunks(id integer primary key, note_id integer, ord integer, heading text, text text, tf text);
 create virtual table if not exists chunks_fts using fts5(text, heading, ctx, tokenize='unicode61 remove_diacritics 2');
+create virtual table if not exists chunks_fts_r using fts5(text, heading, ctx, tokenize='unicode61 remove_diacritics 2');
 create table if not exists post(term text, chunk_id integer, w real);
 create index if not exists post_term on post(term);
 create table if not exists idf(term text primary key, v real);
@@ -291,7 +292,17 @@ pub fn conectar_leitura(a: &Ambiente) -> Option<Connection> {
     (v == ESQUEMA).then_some(c)
 }
 
+/// Versão das regras de isolamento dos derivados: ao mudar, eles são refeitos a partir das notas.
+const ISOLAMENTO: &str = "1";
+
+/// Abre o índice e tira dele o que foi apagado ou teve o acesso revogado desde a última vez.
 pub fn conectar(a: &Ambiente) -> Result<Connection> {
+    let c = abrir(a)?;
+    purgar(a, &c)?;
+    Ok(c)
+}
+
+fn abrir(a: &Ambiente) -> Result<Connection> {
     if let Some(pai) = a.banco.parent() {
         let _ = std::fs::create_dir_all(pai);
         so_dono(pai, 0o700); // o índice guarda o texto de todos os vaults
@@ -308,10 +319,20 @@ pub fn conectar(a: &Ambiente) -> Result<Connection> {
         for s in ["-wal", "-shm"] {
             let _ = std::fs::remove_file(com_sufixo(&a.banco, s));
         }
-        return conectar(a);
+        return abrir(a);
     }
+    // apagado é apagado: o SQLite zera as páginas liberadas
+    c.query_row("pragma secure_delete=on", [], |_| Ok(()))?;
     c.execute("insert or replace into meta values('schema',?)", [ESQUEMA])?;
-    let _ = sincronizar_politicas(&c);
+    c.execute_batch("begin immediate")?;
+    let mudou = sincronizar_politicas(&c)?;
+    let regras: Option<String> = c.query_row("select v from meta where k='isolamento'", [], |r| r.get(0)).optional()?;
+    if mudou || regras.as_deref() != Some(ISOLAMENTO) {
+        refazer_vetores(&c)?;
+        refazer_arestas(&c)?;
+        c.execute("insert or replace into meta values('isolamento',?)", [ISOLAMENTO])?;
+    }
+    c.execute_batch("commit")?;
     for s in ["", ".bak", "-wal", "-shm"] {
         let p = com_sufixo(&a.banco, s);
         if p.exists() {
@@ -321,8 +342,44 @@ pub fn conectar(a: &Ambiente) -> Result<Connection> {
     Ok(c)
 }
 
+/// Exclusão feita fora de uma indexação (arquivo ou manifesto que sumiu) sai de todos os derivados.
+fn purgar(a: &Ambiente, c: &Connection) -> Result<()> {
+    let sumidas: Vec<i64> = c.prepare("select id,path,vault from notes")?
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?
+        .filter_map(|r| match r {
+            Ok((id, Some(p), Some(v))) if !Path::new(&p).is_file() || !Path::new(&v).join("_secondbrain.md").is_file() => Some(Ok(id)),
+            Ok(_) => None,
+            Err(e) => Some(Err(e)),
+        })
+        .collect::<Result<_>>()?;
+    if !sumidas.is_empty() {
+        c.execute_batch("begin immediate")?;
+        for id in &sumidas {
+            soltar_nota(c, *id)?;
+        }
+        refazer_vetores(c)?;
+        refazer_arestas(c)?;
+        c.execute_batch("commit")?;
+        c.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))?;
+    }
+    // o mapa em disco guarda títulos: refaz se já existia
+    let mapa = a.dado("mapa");
+    if !sumidas.is_empty() && mapa.join(".cemv-mapa").is_file() {
+        let _ = crate::mapa::exportar(c, &mapa);
+    }
+    Ok(())
+}
+
+/// A política que vale agora, direto do manifesto. `None`: nada deste vault pode sair.
+pub fn politica_viva(vault: &str) -> Option<&'static str> {
+    let ms = ler_manifesto(Path::new(vault)).ok()?;
+    (ms.crossmem != "nenhum").then(|| vault::politica(&ms.sens, &ms.crossmem))
+}
+
 fn soltar_nota(c: &Connection, id: i64) -> Result<()> {
     c.execute("delete from chunks_fts where rowid in (select id from chunks where note_id=?)", [id])?;
+    c.execute("delete from chunks_fts_r where rowid in (select id from chunks where note_id=?)", [id])?;
+    c.execute("delete from meta where k=?", [format!("fm:{id}")])?;
     c.execute("delete from post where chunk_id in (select id from chunks where note_id=?)", [id])?;
     c.execute("delete from chunks where note_id=?", [id])?;
     c.execute("delete from todos where note_id=?", [id])?;
@@ -336,19 +393,25 @@ fn coluna<T: rusqlite::types::FromSql>(c: &Connection, sql: &str, p: impl rusqli
 }
 
 /// A política vem do manifesto VIVO: vale na hora, sem reindexar.
-fn sincronizar_politicas(c: &Connection) -> Result<()> {
+fn sincronizar_politicas(c: &Connection) -> Result<bool> {
+    let mut mudou = false;
     for v in coluna::<String>(c, "select distinct vault from notes", [])? {
-        let Ok(ms) = ler_manifesto(Path::new(&v)) else { continue };
+        let Ok(ms) = ler_manifesto(Path::new(&v)) else {
+            // manifesto ilegível falha fechada; ausente é tratado por `purgar`
+            mudou |= c.execute("update notes set policy='titulos' where vault=?1 and policy='completo'", [&v])? > 0;
+            continue;
+        };
         if ms.crossmem == "nenhum" {
             for id in coluna::<i64>(c, "select id from notes where vault=?", [&v])? {
                 soltar_nota(c, id)?;
+                mudou = true;
             }
             continue;
         }
         let pol = vault::politica(&ms.sens, &ms.crossmem);
-        c.execute("update notes set sens=?1,policy=?2 where vault=?3 and (sens is not ?1 or policy is not ?2)", params![ms.sens, pol, v])?;
+        mudou |= c.execute("update notes set sens=?1,policy=?2 where vault=?3 and (sens is not ?1 or policy is not ?2)", params![ms.sens, pol, v])? > 0;
     }
-    Ok(())
+    Ok(mudou)
 }
 
 #[derive(Default)]
@@ -374,12 +437,12 @@ pub fn indexar(a: &Ambiente, completo: bool) -> Result<(Connection, Relatorio)> 
     static DATA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{4}-\d{2}-\d{2})").unwrap());
     static CAIXA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*[-*]\s*\[( |x|X|-)\]\s*(.+)$").unwrap());
     static NAO_PALAVRA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\W+").unwrap());
-    let c = conectar(a)?;
+    let c = abrir(a)?;
     c.execute_batch("begin immediate")?; // pega a escrita já: dois index juntos não dão `database is locked`
     let ev: Option<String> = c.query_row("select v from meta where k='edges-version'", [], |r| r.get(0)).optional()?;
     let arestas_velhas = ev.as_deref() != Some(VERSAO_ARESTAS);
     if completo {
-        for t in ["notes", "chunks", "chunks_fts", "post", "idf", "edges", "todos"] {
+        for t in ["notes", "chunks", "chunks_fts", "chunks_fts_r", "post", "idf", "edges", "todos"] {
             c.execute(&format!("delete from {t}"), [])?;
         }
     }
@@ -454,7 +517,6 @@ pub fn indexar(a: &Ambiente, completo: bool) -> Result<(Connection, Relatorio)> 
         let id = match velha {
             Some(v) => {
                 let id = v.3;
-                c.execute("delete from chunks_fts where rowid in (select id from chunks where note_id=?)", [id])?;
                 c.execute("delete from chunks where note_id=?", [id])?;
                 c.execute("delete from todos where note_id=?", [id])?;
                 c.execute("delete from edges where src=? and origin!='auto'", [id])?;
@@ -468,11 +530,9 @@ pub fn indexar(a: &Ambiente, completo: bool) -> Result<(Connection, Relatorio)> 
                 c.last_insert_rowid()
             }
         };
-        let ctx = [titulo.as_str(), s.project.as_str(), tipo.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" ");
         for (i, (cab, t)) in texto::partir_corpo(&titulo, &corpo).iter().enumerate() {
             let tf = serde_json::to_string(&texto::tf(&format!("{cab}\n{t}"))).unwrap();
             c.execute("insert into chunks(note_id,ord,heading,text,tf) values(?,?,?,?,?)", params![id, i as i64, cab, t, tf])?;
-            c.execute("insert into chunks_fts(rowid,text,heading,ctx) values(?,?,?,?)", params![c.last_insert_rowid(), t, cab, ctx])?;
         }
         if ["devtrack", "estado", "prioridade", "feature", "checklist", "analise"].contains(&s.kind.as_str()) {
             for (n, ln) in texto::linhas(&corpo).iter().enumerate() {
@@ -523,14 +583,24 @@ fn topo(w: IndexMap<String, f64>, n: usize) -> Vec<(String, f64)> {
     v
 }
 
+/// Refaz o texto buscável e os pesos. As estatísticas vêm só do conteúdo aberto, para que o restrito não
+/// desloque a ordem do que outro projeto vê. Termo exclusivo do restrito leva o peso de termo raro.
 fn refazer_vetores(c: &Connection) -> Result<()> {
-    let linhas: Vec<(i64, String)> = c.prepare("select id,tf from chunks")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_>>()?;
-    let n = linhas.len().max(1) as f64;
+    const ABERTO: &str = "coalesce(n.policy,'completo') in ('','completo')";
+    for (tabela, onde) in [("chunks_fts", ABERTO.to_string()), ("chunks_fts_r", format!("not ({ABERTO})"))] {
+        c.execute(&format!("delete from {tabela}"), [])?;
+        c.execute(&format!("insert into {tabela}(rowid,text,heading,ctx) select ch.id, ch.text, ch.heading, \
+            case when n.project is null then '' else trim(coalesce(n.title,'')||' '||n.project||' '||coalesce(n.tipo,'')) end \
+            from chunks ch join notes n on n.id=ch.note_id where {onde}"), [])?;
+    }
+    let linhas: Vec<(i64, String, bool)> = c.prepare(&format!("select ch.id, ch.tf, {ABERTO} from chunks ch join notes n on n.id=ch.note_id order by ch.id"))?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_>>()?;
+    let n = linhas.iter().filter(|x| x.2).count() as f64;
     let mut df: IndexMap<String, u32> = IndexMap::new();
-    let tfs: Vec<(i64, IndexMap<String, u32>)> = linhas.into_iter().map(|(id, j)| {
+    let tfs: Vec<(i64, IndexMap<String, u32>)> = linhas.into_iter().map(|(id, j, aberto)| {
         let d: IndexMap<String, u32> = serde_json::from_str(&j).unwrap_or_default();
         for t in d.keys() {
-            *df.entry(t.clone()).or_insert(0) += 1;
+            *df.entry(t.clone()).or_insert(0) += aberto as u32;
         }
         (id, d)
     }).collect();
@@ -591,6 +661,7 @@ struct Nota {
     project: String,
     kind: String,
     status: String,
+    aberta: bool,
 }
 
 fn refazer_arestas(c: &Connection) -> Result<()> {
@@ -601,8 +672,8 @@ fn refazer_arestas(c: &Connection) -> Result<()> {
     static SEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[,;]\s*").unwrap());
     static SUBST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)substitu[ií]da por\s+(\d{3,4})").unwrap());
     c.execute("delete from edges", [])?;
-    let notas: Vec<Nota> = c.prepare("select id,vault,rel,path,project,kind,status from notes")?
-        .query_map([], |r| Ok(Nota { id: r.get(0)?, vault: r.get(1)?, rel: r.get(2)?, path: r.get(3)?, project: r.get(4)?, kind: r.get(5)?, status: r.get::<_, Option<String>>(6)?.unwrap_or_default() }))?
+    let notas: Vec<Nota> = c.prepare("select id,vault,rel,path,project,kind,status,coalesce(policy,'') in ('','completo') from notes")?
+        .query_map([], |r| Ok(Nota { id: r.get(0)?, vault: r.get(1)?, rel: r.get(2)?, path: r.get(3)?, project: r.get(4)?, kind: r.get(5)?, status: r.get::<_, Option<String>>(6)?.unwrap_or_default(), aberta: r.get(7)? }))?
         .collect::<Result<_>>()?;
     let mut por_vault: HashMap<&str, IndiceVault> = HashMap::new();
     let mut por_ref: HashMap<(String, String), i64> = HashMap::new();
@@ -681,6 +752,8 @@ fn refazer_arestas(c: &Connection) -> Result<()> {
         .collect::<Result<_>>()?;
     let ids: IndexSet<i64> = nv.keys().filter(|i| tipos.get(i).is_some_and(|k| CONHECIMENTO.contains(k))).copied().collect();
     let total = ids.len().max(1) as f64;
+    let alcance: HashMap<i64, (&str, bool)> = notas.iter().map(|n| (n.id, (n.project.as_str(), n.aberta))).collect();
+    let pode = |a: i64, b: i64| alcance[&a].0 == alcance[&b].0 || (alcance[&a].1 && alcance[&b].1);
     let mut post: HashMap<&str, Vec<(i64, f64)>> = HashMap::new();
     for id in &ids {
         for (t, w) in &nv[id] {
@@ -696,7 +769,7 @@ fn refazer_arestas(c: &Connection) -> Result<()> {
                 continue;
             }
             for (o, ow) in lista {
-                if o != id {
+                if o != id && pode(*id, *o) {
                     *acc.entry(*o).or_insert(0.0) += w * ow;
                 }
             }
@@ -733,7 +806,6 @@ pub(crate) fn indice_de_solucoes(itens: &[serde_json::Value]) -> Result<Connecti
         let id = c.last_insert_rowid();
         let tf = serde_json::to_string(&texto::tf(&format!("{titulo}\n{texto}"))).unwrap();
         c.execute("insert into chunks(note_id,ord,heading,text,tf) values(?,0,?,?,?)", params![id, titulo, texto, tf])?;
-        c.execute("insert into chunks_fts(rowid,text,heading,ctx) values(?,?,?,'')", params![c.last_insert_rowid(), texto, titulo])?;
     }
     refazer_vetores(&c)?;
     Ok(c)

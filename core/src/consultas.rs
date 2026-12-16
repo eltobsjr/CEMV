@@ -28,6 +28,23 @@ pub struct Quem<'a> {
     pub sem_politica: bool,
 }
 
+impl Quem<'_> {
+    /// Uma ligação nasce do texto ou do frontmatter das notas: só aparece se as duas pontas forem legíveis.
+    pub fn ve_ligacao(&self, a: (&str, &str), b: (&str, &str)) -> bool {
+        let le = |(projeto, politica): (&str, &str)| politica == "completo" || self.atual == Some(projeto);
+        self.sem_politica || (le(a) && le(b))
+    }
+}
+
+fn dono_e_politica(c: &Connection, id: i64) -> R<(String, String)> {
+    c.query_row("select coalesce(project,''),coalesce(policy,'') from notes where id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(e)
+}
+
+fn ligacao_visivel(c: &Connection, quem: Quem, a: i64, b: i64) -> R<bool> {
+    let (x, y) = (dono_e_politica(c, a)?, dono_e_politica(c, b)?);
+    Ok(quem.ve_ligacao((&x.0, &x.1), (&y.0, &y.1)))
+}
+
 /// O texto do cartão é o corpo da nota: de vault restrito, só o próprio projeto vê. Vale a política do projeto,
 /// porque cartão escrito só no `quadro.md` não traz a sua.
 fn mascarar(c: &Connection, cards: &mut [Cartao], quem: Quem) {
@@ -58,13 +75,19 @@ fn sem_ext(rel: &str) -> String {
 }
 
 /// A cadeia de substituições a que a nota pertence, da mais antiga à atual.
-fn linhagem(c: &Connection, id: i64) -> R<Vec<(i64, Linha)>> {
+fn linhagem(c: &Connection, id: i64, quem: Quem) -> R<Vec<(i64, Linha)>> {
     let mut vistos: IndexSet<i64> = IndexSet::from([id]);
     let mut fronteira = vec![id];
     while let Some(x) = fronteira.pop() {
         let mut st = c.prepare("select src,dst from edges where type='supersedes' and (src=?1 or dst=?1)").map_err(e)?;
         let pares: Vec<(i64, i64)> = st.query_map([x], |r| Ok((r.get(0)?, r.get(1)?))).map_err(e)?.collect::<rusqlite::Result<_>>().map_err(e)?;
-        for y in pares.into_iter().flat_map(|(a, b)| [a, b]) {
+        let mut visiveis = Vec::new();
+        for (a, b) in pares {
+            if ligacao_visivel(c, quem, a, b)? {
+                visiveis.extend([a, b]);
+            }
+        }
+        for y in visiveis {
             if vistos.insert(y) {
                 fronteira.push(y);
             }
@@ -101,7 +124,7 @@ pub fn digest(a: &Ambiente, c: &Connection, tema: &str, projeto: Option<&str>, k
     out.extend(hits.iter().enumerate().map(|(i, h)| busca::formatar(h, tema, quem.atual, quem.sem_politica, false, i + 1)));
     let mut cadeias: HashSet<Vec<i64>> = HashSet::new();
     for id in &ids {
-        let ch = linhagem(c, *id)?;
+        let ch = linhagem(c, *id, quem)?;
         if !ch.is_empty() && cadeias.insert(ch.iter().map(|x| x.0).collect()) {
             let v: Vec<String> = ch.iter().map(|(_, r)| format!("`{}`{}", busca::referencia(r), if r.inactive { " (inativa)" } else { "" })).collect();
             out.push(String::new());
@@ -122,7 +145,7 @@ pub fn digest(a: &Ambiente, c: &Connection, tema: &str, projeto: Option<&str>, k
                 Ok(Aresta { id: r.get(0)?, tipo: t(1)?, projeto: t(3)?, rel: t(4)?, titulo: t(5)?, inativa: r.get::<_, i64>(6)? != 0, sens: t(7)? })
             }).map_err(e)?.collect::<rusqlite::Result<_>>().map_err(e)?;
             for x in arestas {
-                if !x.inativa && vistos.insert(x.id) {
+                if !x.inativa && ligacao_visivel(c, quem, *origem, x.id)? && vistos.insert(x.id) {
                     proxima.push(x.id);
                     rel.push((salto, x));
                 }
@@ -157,23 +180,26 @@ pub fn digest(a: &Ambiente, c: &Connection, tema: &str, projeto: Option<&str>, k
     Ok(out.join("\n"))
 }
 
-pub fn relacionadas(c: &Connection, nota: &str) -> R<String> {
+pub fn relacionadas(c: &Connection, nota: &str, quem: Quem) -> R<String> {
     let achada: Option<(i64, String, String)> = c.query_row(
         "select id,project,rel from notes where path=?1 or (project||':'||rel)=?1 or (project||':'||substr(rel,1,length(rel)-3))=?1",
         [nota], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional().map_err(e)?;
     let (id, project, rel) = achada.ok_or("nota não encontrada: use o caminho ou projeto:caminho-sem-.md")?;
     let mut out = vec![format!("# Relacionadas a {}\n", busca::referencia(&Linha { project, rel, ..Default::default() }))];
-    let mut st = c.prepare("select e.type,e.score,e.origin,n.project,n.rel,n.title,n.inactive,n.sens from edges e join notes n on n.id=e.dst where e.src=?1 \
-        union all select 'recebe_'||e.type,e.score,e.origin,n.project,n.rel,n.title,n.inactive,n.sens from edges e join notes n on n.id=e.src \
+    let mut st = c.prepare("select e.type,e.score,e.origin,n.project,n.rel,n.title,n.inactive,n.sens,n.id from edges e join notes n on n.id=e.dst where e.src=?1 \
+        union all select 'recebe_'||e.type,e.score,e.origin,n.project,n.rel,n.title,n.inactive,n.sens,n.id from edges e join notes n on n.id=e.src \
         where e.dst=?1 and (e.origin!='auto' or e.type='related_to') order by 2 desc").map_err(e)?;
     let linhas = st.query_map(params![id], |r| {
         let t = |i| -> rusqlite::Result<String> { Ok(r.get::<_, Option<String>>(i)?.unwrap_or_default()) };
         let inativa = if r.get::<_, i64>(6)? != 0 { " (inativa)" } else { "" };
         let cadeado = if t(7)? == "alta" { " 🔒" } else { "" };
-        Ok(format!("- [{} {:.2}] {} `{}:{}`{inativa}{cadeado}", t(0)?, r.get::<_, f64>(1)?, t(5)?, t(3)?, sem_ext(&t(4)?)))
+        Ok((r.get::<_, i64>(8)?, format!("- [{} {:.2}] {} `{}:{}`{inativa}{cadeado}", t(0)?, r.get::<_, f64>(1)?, t(5)?, t(3)?, sem_ext(&t(4)?))))
     }).map_err(e)?;
     for l in linhas {
-        out.push(l.map_err(e)?);
+        let (outra, linha) = l.map_err(e)?;
+        if ligacao_visivel(c, quem, id, outra)? {
+            out.push(linha);
+        }
     }
     Ok(out.join("\n"))
 }
@@ -317,8 +343,8 @@ pub fn insights(a: &Ambiente, c: &Connection, periodo: &str, parado: i64, quem: 
     let mut quietos: Vec<[String; 2]> = textos::<2>(c, "select project, max(data) from notes where kind='devtrack' group by project", [])?
         .into_iter().filter(|r| parse_data(&r[1]).is_some_and(|d| (hoje - d).num_days() > 30)).collect();
     quietos.sort_by(|x, y| x[1].cmp(&y[1]));
-    let contra: Vec<Value> = textos::<4>(c, "select a.project,a.rel,b.project,b.rel from edges e join notes a on a.id=e.src join notes b on b.id=e.dst where e.type='contradicts' and a.inactive=0 and b.inactive=0", [])?
-        .into_iter().map(|[pa, ra, pb, rb]| json!({"de": format!("{pa}:{}", sem_ext(&ra)), "para": format!("{pb}:{}", sem_ext(&rb))})).collect();
+    let contra: Vec<Value> = textos::<6>(c, "select a.project,a.rel,b.project,b.rel,a.policy,b.policy from edges e join notes a on a.id=e.src join notes b on b.id=e.dst where e.type='contradicts' and a.inactive=0 and b.inactive=0", [])?
+        .into_iter().filter(|[pa, _, pb, _, qa, qb]| quem.ve_ligacao((pa, qa), (pb, qb))).map(|[pa, ra, pb, rb, _, _]| json!({"de": format!("{pa}:{}", sem_ext(&ra)), "para": format!("{pb}:{}", sem_ext(&rb))})).collect();
 
     let mut ocultos: BTreeMap<String, IndexMap<String, u64>> = BTreeMap::new();
     for k in cards.iter().filter(|k| oculto(k) && aberto(k)) {

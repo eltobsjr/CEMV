@@ -1,6 +1,7 @@
 //! Padrões entre projetos, duplicatas e o grafo (dados e layout). Porte das partes correspondentes de `scripts/xmem.py`.
 //! Diferença de propósito: de vault restrito, o grafo não leva `status`, etiquetas nem título de cartão para fora dele.
 
+use crate::consultas::Quem;
 use crate::indice::{self, Ambiente};
 use crate::quadro::{self, s};
 use indexmap::{IndexMap, IndexSet};
@@ -86,8 +87,10 @@ fn por_id(v: Vec<Map<String, Value>>) -> IndexMap<i64, Map<String, Value>> {
 }
 
 /// Grupos de notas de vários projetos que se parecem. "Termos em comum" saem só de notas com política `completo`.
-pub fn padroes(c: &Connection, min_projetos: usize, min_score: f64, limite: usize) -> R<String> {
-    let notas = por_id(linhas(c, "select * from notes where inactive=0 and kind in ('decisao','postmortem','memory','rfc','analise','feature')", [])?);
+pub fn padroes(c: &Connection, min_projetos: usize, min_score: f64, limite: usize, quem: Quem) -> R<String> {
+    let mut notas = linhas(c, "select * from notes where inactive=0 and kind in ('decisao','postmortem','memory','rfc','analise','feature')", [])?;
+    notas.retain(|n| legivel(quem, n));
+    let notas = por_id(notas);
     let nv = indice::vetores_das_notas(c).map_err(e)?;
     let mut pai: HashMap<i64, i64> = notas.keys().map(|k| (*k, *k)).collect();
     for (v, a, b) in semelhantes(&notas, &nv, 0.25, true) {
@@ -135,8 +138,16 @@ pub fn padroes(c: &Connection, min_projetos: usize, min_score: f64, limite: usiz
     Ok(out.join("\n"))
 }
 
-pub fn duplicatas(c: &Connection, minimo: f64, limite: usize) -> R<String> {
-    let notas = por_id(linhas(c, "select * from notes where inactive=0 and kind not in ('estado','commit','claude-md')", [])?);
+/// Comparar por conteúdo revela conteúdo: nota restrita de outro projeto fica fora.
+fn legivel(quem: Quem, n: &Map<String, Value>) -> bool {
+    let ponta = (s(n, "project"), s(n, "policy"));
+    quem.ve_ligacao(ponta, ponta)
+}
+
+pub fn duplicatas(c: &Connection, minimo: f64, limite: usize, quem: Quem) -> R<String> {
+    let mut notas = linhas(c, "select * from notes where inactive=0 and kind not in ('estado','commit','claude-md')", [])?;
+    notas.retain(|n| legivel(quem, n));
+    let notas = por_id(notas);
     let nv = indice::vetores_das_notas(c).map_err(e)?;
     let mut pares: Vec<(f64, i64, i64)> = semelhantes(&notas, &nv, 0.3, false).into_iter().filter(|x| x.0 >= minimo).collect();
     pares.sort_by(|a, b| b.0.total_cmp(&a.0).then((b.1, b.2).cmp(&(a.1, a.2))));
@@ -169,11 +180,16 @@ pub fn grafo(a: &Ambiente, c: &Connection, o: &Opcoes) -> R<Value> {
         if o.projeto.is_some() { "project=?1" } else { "1=1" });
     let mut nos = linhas(c, &sql, rusqlite::params_from_iter(o.projeto))?;
     let proj: HashMap<i64, String> = nos.iter().map(|n| (id(n), s(n, "project").to_string())).collect();
+    let pol: HashMap<i64, String> = nos.iter().map(|n| (id(n), s(n, "policy").to_string())).collect();
+    let quem = Quem { atual: o.atual, sem_politica: o.sem_politica };
     let mut grau: HashMap<i64, u64> = HashMap::new();
     let mut arestas = Vec::new();
     for mut x in linhas(c, "select src,dst,type,score,origin from edges where origin!='auto' or score>=?1", [o.min_score])? {
         let (src, dst) = (x["src"].as_i64().unwrap_or(0), x["dst"].as_i64().unwrap_or(0));
         if let (Some(ps), Some(pd)) = (proj.get(&src), proj.get(&dst)) {
+            if !quem.ve_ligacao((ps, &pol[&src]), (pd, &pol[&dst])) {
+                continue;
+            }
             x.insert("cross".into(), json!(ps != pd));
             arestas.push(x);
             *grau.entry(src).or_default() += 1;

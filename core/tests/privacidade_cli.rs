@@ -62,3 +62,56 @@ fn corpo_restrito_nao_seleciona_resultado_em_outro_projeto() {
     assert!(rodar(&dentro, &["search", "girassol"]).contains("girassol"), "o dono busca no próprio corpo");
     fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn nenhuma_superficie_cruza_para_o_vault_restrito_e_revogar_vale_na_hora() {
+    let home = std::env::temp_dir().join(format!("cemv-priv-tudo-{}", std::process::id()));
+    let vault = |p: &str| home.join(format!("dev/{p}/{p}SecondBrain"));
+    let politica = |p: &str, n: &str| fs::write(vault(p).join("_secondbrain.md"), format!("---\ncrossmem: {n}\npapeis:\n  decisoes: decisions/\n---\n")).unwrap();
+    for p in ["aberto", "reservado", "terceiro"] {
+        fs::create_dir_all(vault(p).join("decisions")).unwrap();
+        politica(p, if p == "reservado" { "titulos" } else { "completo" });
+    }
+    let comum = "idempotencia reenvio pedidos duplicados reconexao fila pagamento girassol orquidea";
+    let nota = |p: &str, n: &str, fm: &str| fs::write(vault(p).join(format!("decisions/{n}.md")), format!("---\ntipo: decisao\n{fm}---\n# {n}\n\n{comum}\n")).unwrap();
+    nota("aberto", "001 - Publica", "");
+    nota("terceiro", "001 - Vizinha", "contradiz: \"reservado:decisions/001 - Zebra\"\n");
+    nota("reservado", "001 - Zebra", "");
+    nota("reservado", "002 - Girafa", "contradiz: \"[[001 - Zebra]]\"\n");
+    let rodar = |p: &str, args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_cemv")).args(args).current_dir(home.join("dev").join(p)).env_clear()
+            .env("PATH", std::env::var("PATH").unwrap()).env("HOME", &home).env("CEMV_XMEM_DB", home.join("x.db")).env("CEMV_SEM_USO", "1")
+            .output().unwrap();
+        assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    rodar("aberto", &["index"]);
+    let restritas = ["Zebra", "Girafa"];
+    let limpo = |out: &str| !restritas.iter().any(|x| out.contains(x));
+    for args in [&["related", "terceiro:decisions/001 - Vizinha"][..], &["patterns"], &["dups", "--min", "0.1"], &["digest", "idempotencia"],
+        &["insights", "--period", "3650d", "--json"], &["search", "girassol"], &["recall", "girassol"], &["precedentes", "girassol"]] {
+        let out = rodar("aberto", args);
+        assert!(limpo(&out), "{args:?}: {out}");
+    }
+    let grafo: serde_json::Value = serde_json::from_str(&rodar("aberto", &["graph"])).unwrap();
+    let projeto = |id: &serde_json::Value| grafo["nodes"].as_array().unwrap().iter().find(|n| n["id"] == *id).unwrap()["project"].as_str().unwrap().to_string();
+    for a in grafo["edges"].as_array().unwrap() {
+        assert!(projeto(&a["src"]) != "reservado" && projeto(&a["dst"]) != "reservado", "{a}");
+    }
+    assert!(rodar("reservado", &["related", "reservado:decisions/001 - Zebra"]).contains("Girafa"), "o dono vê as próprias ligações");
+    assert!(rodar("reservado", &["search", "girassol"]).contains("Zebra"));
+
+    // revogar vale sem indexar de novo, inclusive no hook que só lê o banco
+    assert!(rodar("aberto", &["precedentes", "idempotencia"]).contains("Vizinha"));
+    politica("terceiro", "nenhum");
+    assert!(!rodar("aberto", &["hook-context"]).contains("Vizinha"));
+    assert!(!rodar("aberto", &["precedentes", "idempotencia"]).contains("Vizinha"));
+
+    // apagar o arquivo tira do índice mesmo em comando que não reindexa
+    fs::remove_file(vault("reservado").join("decisions/002 - Girafa.md")).unwrap();
+    rodar("aberto", &["mapa", home.join("mapa").to_str().unwrap()]);
+    let bytes = |p: &Path| fs::read(p).unwrap_or_default();
+    let banco = bytes(&home.join("x.db"));
+    assert!(!banco.windows(6).any(|w| w == b"Girafa"), "nem nas páginas liberadas");
+    fs::remove_dir_all(home).unwrap();
+}

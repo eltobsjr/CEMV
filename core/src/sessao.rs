@@ -310,7 +310,9 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
         }
     }
     let mut hits = busca::hibrida(c, &q, 6, &Filtro { projeto: Some(cur.clone()), leitor: Some(cur.clone()), ..Default::default() }).map_err(e)?;
-    hits.retain(|h| h.row.kind != "quadro");
+    // o banco aberto só para leitura pode estar atrasado: o que sumiu ou mudou de política fica de fora
+    let atual = |h: &Achado| Path::new(&h.row.path).is_file() && indice::politica_viva(&h.row.vault) == Some(h.row.policy.as_str());
+    hits.retain(|h| h.row.kind != "quadro" && atual(h));
     hits.truncate(4);
     registrar_uso(a, "hook", &cur, &hits.iter().map(|h| json!(h.row.id)).collect::<Vec<_>>());
     if !hits.is_empty() {
@@ -320,7 +322,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
     // precedentes: só título e link, de qualquer vault; `nenhum` nunca aparece
     let f = Filtro { menos_projeto: Some(cur.clone()), cobertura_minima: 0.34, leitor: Some(cur.clone()), ..Default::default() };
     if let Ok(mut prec) = busca::hibrida(c, &q, 2, &f) {
-        prec.retain(|h| h.row.policy != "nenhum");
+        prec.retain(|h| atual(h));
         registrar_uso(a, "precedentes", &cur, &prec.iter().map(|h| json!(busca::referencia(&h.row))).collect::<Vec<_>>());
         if !prec.is_empty() {
             let v: Vec<String> = prec.iter().map(|h| format!("{} `{}`", cortar(&h.row.title, 60), busca::referencia(&h.row))).collect();

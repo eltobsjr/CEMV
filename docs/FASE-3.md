@@ -28,7 +28,7 @@ Nos cinco casos de notas com permissão de títulos, um termo exclusivo do corpo
 
 Consequência: `absorb-check` deixa de listar notas restritas de outros projetos, porque não há similaridade de conteúdo a calcular.
 
-Canais residuais, a tratar no item 3.9: os pesos IDF e as estatísticas BM25 continuam calculados sobre o índice inteiro (podem deslocar levemente a ordenação); as arestas automáticas `related_to` usam o texto completo; `mapa`, `related`, `insights`, `patterns`, `dups` e `continuidade` não foram auditados.
+Os canais residuais foram fechados depois, na seção de isolamento.
 
 ## Duplicatas no projeto atual
 
@@ -96,3 +96,25 @@ cemv versao esquecer <nota> --sim --confirmo                    # apaga as cópi
 ```
 
 O conteúdo anterior fica em `.cemv/revisoes/` e o diário em `.cemv/historico.jsonl`, fora do git do vault. O diário é escrito antes das notas; se uma gravação falha, as anteriores voltam, e `desfazer` completa a restauração após interrupção. `desfazer` recusa notas editadas depois. Edições manuais só entram no histórico se registradas antes com `versao registrar`.
+
+## Exclusão e revogação
+
+| Mudança | Quando vale | O que sai |
+|---|---|---|
+| `crossmem: nenhum` | próximo comando que abre o índice; no hook de sessão, na hora | notas, trechos, FTS, pesos, IDF, arestas, caixas e metadados |
+| `completo` para `titulos` | idem | corpo deixa de selecionar; pesos e arestas automáticas são refeitos |
+| arquivo ou manifesto apagado | idem, mesmo em comandos que não reindexam | tudo da nota; o mapa padrão é regerado, se existir |
+
+O SQLite passa a zerar páginas liberadas (`secure_delete`). Soluções são consultadas em memória a partir da fonte e não têm derivado persistente. `cemv versao esquecer` apaga as cópias do histórico.
+
+Fica de fora: `uso.jsonl` guarda referências (`projeto:caminho`, sem conteúdo); um `xmem.db.bak` criado por troca de esquema antiga não é apagado; mapa exportado para outra pasta só muda no próximo `cemv mapa`; backups e histórico git dos vaults são do dono. Ainda não há vetores.
+
+## Isolamento
+
+- Corpo restrito tem FTS próprio; IDF e BM25 do conteúdo aberto são calculados sem ele.
+- Arestas automáticas não atravessam projetos quando um lado é restrito.
+- `related`, `digest`, `insights` e `graph` escondem de outros projetos qualquer ligação com ponta restrita.
+- `patterns` e `dups` não comparam notas restritas de outro projeto.
+- `--sem-politica` segue sendo a liberação explícita do dono.
+
+`cemv mapa` e a tela de notas do app continuam mostrando o acervo inteiro, por serem visões locais do dono. O mapa tem títulos e ligações declaradas, em pasta 0700. Na primeira abertura, o índice existente é recalculado uma vez. Testes em `core/tests/privacidade_cli.rs`.

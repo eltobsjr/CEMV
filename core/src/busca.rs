@@ -151,11 +151,15 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
     }
     let q = texto::consulta_fts(consulta);
     if !q.is_empty() {
-        let kw: Vec<i64> = c.prepare(&format!("select chunks_fts.rowid from chunks_fts join chunks ch on ch.id=chunks_fts.rowid \
-                join notes n on n.id=ch.note_id where chunks_fts match ?3 and {aberto} order by bm25(chunks_fts, 1.0, 1.5, 1.2) limit ?4"))
-            .and_then(|mut st| st.query_map(rusqlite::params![f.sem_politica, leitor, q, limite], |r| r.get(0))?.collect()).unwrap_or_default();
-        for (pos, id) in kw.into_iter().enumerate() {
-            *notas.entry(id).or_insert(0.0) += (1.0 - W_SEM) / (RRF_K + pos as f64);
+        // duas listas: o BM25 do que é aberto não conta o restrito, que só entra para quem pode lê-lo
+        for tabela in ["chunks_fts", "chunks_fts_r"] {
+            let sql = format!("select {tabela}.rowid from {tabela} join chunks ch on ch.id={tabela}.rowid join notes n on n.id=ch.note_id \
+                where {tabela} match ?3 and {aberto} order by bm25({tabela}, 1.0, 1.5, 1.2) limit ?4");
+            let kw: Vec<i64> = c.prepare(&sql)
+                .and_then(|mut st| st.query_map(rusqlite::params![f.sem_politica, leitor, q, limite], |r| r.get(0))?.collect()).unwrap_or_default();
+            for (pos, id) in kw.into_iter().enumerate() {
+                *notas.entry(id).or_insert(0.0) += (1.0 - W_SEM) / (RRF_K + pos as f64);
+            }
         }
     }
     // Restritas entram só pelos termos do título, ordenadas pela parte do título que casou.

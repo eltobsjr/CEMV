@@ -223,18 +223,19 @@ pub const COMANDOS: &[&str] = &["status", "uso", "continuidade", "precedentes", 
 
 /// `c` já vem com o índice sincronizado.
 pub fn rodar(amb: &Ambiente, c: &Connection, a: &Args, cwd: &Path) -> R<()> {
+    let dentro = busca::detectar_projeto(c, cwd).map_err(e)?;
+    let quem = consultas::Quem { atual: dentro.as_deref(), sem_politica: a.tem("--sem-politica") };
     match a.pos[0].as_str() {
         "status" => status(amb, c)?,
         "uso" => uso(amb, c)?,
         "continuidade" => continuidade(c, a)?,
         "precedentes" => precedentes(amb, c, a, cwd)?,
-        "patterns" => println!("{}", grafo::padroes(c, a.num("--min-projects", 2)?, a.num("--min-score", 0.30)?, a.num("--limit", 12)?)?),
+        "patterns" => println!("{}", grafo::padroes(c, a.num("--min-projects", 2)?, a.num("--min-score", 0.30)?, a.num("--limit", 12)?, quem)?),
         "dups" => {
             let padrao = std::env::var("XMEM_T_DUP").ok().and_then(|v| v.parse().ok()).unwrap_or(0.80);
-            println!("{}", grafo::duplicatas(c, a.num("--min", padrao)?, a.num("--limit", 20)?)?);
+            println!("{}", grafo::duplicatas(c, a.num("--min", padrao)?, a.num("--limit", 20)?, quem)?);
         }
         "graph" => {
-            let dentro = busca::detectar_projeto(c, cwd).map_err(e)?;
             let o = grafo::Opcoes { projeto: a.val("--project"), min_score: a.num("--min-score", 0.0)?, layout: a.tem("--layout"),
                 recalcular: a.tem("--recompute"), tarefas: a.tem("--tarefas"), atual: dentro.as_deref(), sem_politica: a.tem("--sem-politica") };
             println!("{}", grafo::grafo(amb, c, &o)?);

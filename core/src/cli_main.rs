@@ -242,7 +242,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
                 let saltos = a.val("--hops").and_then(|v| v.parse().ok()).unwrap_or(1);
                 consultas::digest(&amb, &c, a.p(1, "o tema")?, a.val("--project"), k, saltos, quem)?
             }
-            "related" => consultas::relacionadas(&c, a.p(1, "a nota")?)?,
+            "related" => consultas::relacionadas(&c, a.p(1, "a nota")?, quem)?,
             "insights" => {
                 let parado = a.val("--stale").and_then(|v| v.parse().ok()).unwrap_or(sessao::PARADO_DIAS);
                 let d = consultas::insights(&amb, &c, a.val("--period").unwrap_or("30d"), parado, quem)?;
