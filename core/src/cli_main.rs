@@ -13,6 +13,11 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
+  solucao registrar --titulo T --sintoma S --causa C --correcao X --restricoes R --stack N --versao V --condicao P [--descartada D --motivo M]
+  solucao validar ID --evidencia E | solucao compartilhar ID --escopo privado|titulo|resumo [--resumo TEXTO] [--confirmo]
+  solucao buscar <sintoma> | solucao ver ID [--stack N --versao V --condicao P] | solucao historico ID
+  solucao aplicar ID --resultado sucesso|falha --evidencia E --stack N --versao V --condicao P [--motivo M] [--revisao-id HASH] [--confirmo]
+  solucao padronizar ID --revisao TEXTO --confirmo (toda escrita exige --sim, sem ele sai a prévia)
   perfil <vault> [--definir essencial|estruturado|completo] [--ativar papel] [--sim] [--json]
     [--equipe N] [--integracoes N] [--crossmem nenhum|titulos|completo (novo)] [--risco baixo|medio|alto] [--tarefa ajuste|feature|arquitetura]
   detectar [pasta] [--json] | modelos listar|preencher|conferir
@@ -50,14 +55,24 @@ fn buscar(amb: &indice::Ambiente, a: &Args, cwd: &Path, recall: bool) -> Result<
     let k = a.val("--limit").and_then(|v| v.parse().ok()).unwrap_or(if recall { 6 } else { 8 });
     let extras = a.varios("--tambem");
     let consultas: Vec<String> = std::iter::once(consulta.to_string()).chain(extras.iter().cloned()).collect();
-    let hits = s(busca::hibrida_multi(&c, &consultas, k, &f))?;
+    let mut hits = s(busca::hibrida_multi(&c, &consultas, k, &f))?;
+    let solucoes = if recall && !["--kind", "--since", "--project-atual"].iter().any(|k| a.tem(k))
+        && a.val("--tipo").is_none_or(|t| t == "solucao") {
+        crate::solucoes::recall(amb, cwd, a, &consultas, k)?
+    } else { Vec::new() };
+    hits.truncate(k.saturating_sub(solucoes.len()));
     let ids: Vec<Value> = hits.iter().map(|h| json!(h.row.id)).collect();
     sessao::registrar_uso_topo(amb, if recall { "recall" } else { "search" }, atual.as_deref().unwrap_or(""), &ids, hits.first().map(|h| h.score));
     if a.tem("--json") {
-        let v: Vec<Value> = hits.iter().map(|h| json!({"ref": busca::referencia(&h.row), "title": h.row.title, "score": h.score, "project": h.row.project,
-            "tipo": h.row.tipo, "data": h.row.data, "path": h.row.path, "restrito": busca::visivel(&h.row, dentro.as_deref(), sem) != "completo"})).collect();
-        println!("{}", json_bonito(&Value::Array(v)));
+        let notas = hits.iter().map(|h| json!({"ref": busca::referencia(&h.row), "title": h.row.title, "score": h.score, "project": h.row.project,
+            "tipo": h.row.tipo, "data": h.row.data, "path": h.row.path, "restrito": busca::visivel(&h.row, dentro.as_deref(), sem) != "completo"}));
+        let resultados = solucoes.into_iter().chain(notas).take(k).collect();
+        println!("{}", json_bonito(&Value::Array(resultados)));
         return Ok(());
+    }
+    if !solucoes.is_empty() {
+        println!("## Soluções disponíveis\n{}", json_bonito(&Value::Array(solucoes)));
+        if hits.is_empty() { return Ok(()); }
     }
     if hits.is_empty() {
         println!("{}", if a.tem("--all") { "(nenhum resultado)" } else { "(nenhum resultado ativo; use --all para incluir notas substituídas)" });
@@ -113,8 +128,9 @@ fn rodar(args: &[String]) -> Result<(), String> {
     if cmd == "orcamento" {
         return orcamento::rodar(&a, &cwd);
     }
-    // setup: só olham a pasta apontada; não sincronizam o índice
+    // Comandos que não sincronizam o índice geral.
     match cmd {
+        "solucao" => return crate::solucoes::rodar(&amb, &a, &cwd),
         "perfil" => return crate::perfil::rodar(&amb, &a, &cwd),
         "detectar" => return detectar::rodar(&a, &cwd),
         "modelos" => {

@@ -4,6 +4,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+- Fase 2 · Biblioteca privada de soluções, busca autorizada entre projetos via recall, histórico de aplicações e revisão para padronizar correções. Veja o [guia](docs/FASE-2.md).
+
 ### Vaults adaptativos da fase 1
 - Novo comando `cemv perfil` com sugestão explicada, prévia, aplicação explícita, ativação de pastas sob demanda e cópia do manifesto.
 - As 19 skills distinguem o perfil de documentação do risco da tarefa. O estado personalizado alimenta painel, hooks, índice e verificação.

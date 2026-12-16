@@ -10,6 +10,7 @@ disable-model-invocation: true
 # CEMV — Patterns (padrões entre projetos)
 
 > **Perfil:** siga `../../references/perfis.md`. Diferencie ausência de histórico de ausência de padrões. No Essencial, entregue a síntese sem criar uma pasta.
+> Para IDs da biblioteca, substitua o fluxo global pela promoção revisada na origem. Siga `../../references/solucoes.md`.
 
 > **Ferramentas:** `$SB` conforme `../../references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" global-init`).
 

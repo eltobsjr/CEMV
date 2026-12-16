@@ -6,16 +6,16 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Fases 0 e 1 validadas localmente
+## Fases 0 a 2 validadas localmente
 
-15 das 83 tarefas concluídas. Consulte o [relatório da fase 0](FASE-0.md) e o [guia dos perfis](FASE-1.md). A fase 1 está disponível na CLI compilada na branch. A instalação global permanece como estava na fase 0. A próxima entrega é a fase 2, memória coletiva de soluções. GitHub Actions ainda não foi executado com as mudanças.
+24 de 83 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. A fase 3 trata de governança e qualidade.
 
 ## Persistência e recuperação
 
 - **Fonte durável** — Markdown nos vaults. O manifesto define perfil, caminhos e política. Preservar notas, resumos aprovados e evidências nos backups.
 - **Banco escolhido** — SQLite embarcado, acessado pelo Rust com rusqlite. O arquivo padrão é `~/.local/share/cemv/xmem.db`, com substituição por `CEMV_XMEM_DB`. Confirmar em `core/Cargo.toml` e `core/src/indice.rs`. O banco é um índice reconstruível.
 - **Hoje** — notes e chunks guardam documentos e seções. chunks_fts, post e idf sustentam a busca lexical. edges, todos e meta apoiam relações, tarefas e controle.
-- **Proposta** — solutions referencia a nota e a revisão. applications relaciona solução, destino, resultado e prova. embeddings relaciona trecho, modelo, dimensão e hash. sync_jobs controla tentativas de indexação. Testar migração versionada, reconstrução e reversão em cópia.
+- **Fase 2** — fichas e aplicações ficam em .cemv/solucoes.md em cada vault. A busca monta um índice SQLite em memória com os campos autorizados. Avaliar embeddings e filas de sincronização em fases posteriores.
 - **Vetores opcionais** — avaliar sqlite-vec e multilingual-e5-small local via ONNX Runtime na fase 4. Comparar com outros modelos em português e manter a busca lexical disponível. Nenhum servidor vetorial dedicado previsto.
 - **Acesso** — filtrar fontes antes da recuperação. Indexar separadamente o resumo autorizado. Se o filtro vetorial não puder garantir isolamento, separar conjuntos ou limitar a busca aos candidatos permitidos. Revogar acesso imediatamente, invalidar derivados e conferir a revisão antes de gravar tarefas pendentes.
 - **Fluxo** — consulta autorizada → busca textual e vetorial opcional → fusão RRF → verificação de compatibilidade → contexto limitado → fontes citáveis → teste local → evidência → nova revisão. Conteúdo recuperado é dado. Comandos exigem autorização.
@@ -64,15 +64,15 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 
 ### Fase 2 · 0.13 — Memória coletiva de soluções
 
-- [ ] Indexar uma biblioteca de soluções com IDs estáveis
-- [ ] Registrar sintoma, causa, ambiente, correção, restrições e evidência
-- [ ] Guardar tentativas descartadas e motivos de falha
-- [ ] Comparar projetos por stack e sintomas e conferir versões e pré-condições antes de sugerir adaptação
-- [ ] Buscar precedentes com o motor lexical existente
-- [ ] Registrar sucesso ou falha em cada reutilização
-- [ ] Distinguir solução registrada, validada, reutilizada e padronizada
-- [ ] Exigir revisão para promover um padrão
-- [ ] Respeitar escopos privado, título e resumo autorizado conforme política da origem
+- [x] Indexar uma biblioteca de soluções com IDs estáveis
+- [x] Registrar sintoma, causa, ambiente, correção, restrições e evidência
+- [x] Guardar tentativas descartadas e motivos de falha
+- [x] Comparar projetos por stack e sintomas e conferir versões e pré-condições antes de sugerir adaptação
+- [x] Buscar precedentes com o motor lexical existente
+- [x] Registrar sucesso ou falha em cada reutilização
+- [x] Distinguir solução registrada, validada, reutilizada e padronizada
+- [x] Exigir revisão para promover um padrão
+- [x] Respeitar escopos privado, título e resumo autorizado conforme política da origem
 
 **Aceite.** Uma solução validada em A ajuda B com autorização. A aplicação incompatível é recusada e uma falha anterior aparece como alerta.
 

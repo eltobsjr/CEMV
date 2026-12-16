@@ -10,10 +10,11 @@ argument-hint: "[descrição do problema]"
 # CEMV — Recall (memória cruzada)
 
 > **Perfil:** siga `../../references/perfis.md`. Use o perfil para limitar o contexto. Preserve o escopo de acesso e não abra outros vaults por ausência de índice.
+> Para resultados `solucao`, confira compatibilidade antes de propor adaptação. Siga `../../references/solucoes.md`.
 
 > **Ferramentas:** defina `$SB` conforme `../../references/vault-resolve.md`, seção 0. O índice é derivado dos `.md` e se atualiza sozinho.
 
-Procura, nos outros projetos, algo que resolva o problema atual. Os arquivos continuam sendo a fonte da verdade; o índice só localiza.
+Procura, nos outros projetos, algo que resolva o problema atual. O índice localiza os registros.
 
 ## Passo 1 — Formular a consulta
 
@@ -46,4 +47,4 @@ O projeto atual é detectado pelo diretório (e excluído do resultado). Use `--
 
 ## Passo 5 — Fechar o ciclo
 
-Se a solução funcionou aqui, ofereça registrá-la com `/cemv-learn`, com `origem: projeto:nota` no frontmatter. Assim a próxima busca já encontra o elo entre os dois projetos.
+Ofereça registrar o resultado no destino. Para notas comuns, use `/cemv-learn` com `origem: projeto:nota`.

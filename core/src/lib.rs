@@ -38,3 +38,4 @@ pub mod guard;
 pub mod cli_main;
 pub mod orcamento;
 pub mod avaliar;
+pub mod solucoes;

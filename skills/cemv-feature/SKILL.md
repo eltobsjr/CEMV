@@ -10,6 +10,7 @@ argument-hint: "[nome da feature] | verificar [NNN]"
 # CEMV — Feature
 
 > **Perfil:** siga `../../references/perfis.md`. Use o risco como piso do tamanho da spec. No Essencial, uma verificação mini pode ficar no estado. Preserve specs formais existentes.
+> Consulte também `cemv recall` com o sintoma e a stack. Siga `../../references/solucoes.md`.
 
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 

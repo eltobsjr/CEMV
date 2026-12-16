@@ -9,11 +9,12 @@ argument-hint: "[o que registrar]"
 
 # CEMV — Learn
 
-> **Perfil:** siga `../../references/perfis.md`. No Essencial, registre uma lição curta no estado. No Estruturado, guarde soluções reutilizáveis no papel solucoes.
+> **Perfil:** siga `../../references/perfis.md`. No Essencial, mantenha lições simples no estado.
+> Para correções reutilizáveis, use a biblioteca em vez de duplicar o registro. Siga `../../references/solucoes.md`.
 
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
-Captura um aprendizado e persiste nos dois lugares: memória do Claude Code + vault Obsidian.
+O fluxo abaixo vale para lições comuns.
 
 ---
 

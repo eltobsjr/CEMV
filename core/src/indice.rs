@@ -719,3 +719,22 @@ fn refazer_arestas(c: &Connection) -> Result<()> {
     c.execute("update notes set inactive=1 where id in (select dst from edges where type='supersedes')", [])?;
     Ok(())
 }
+
+/// Índice efêmero para uma coleção já filtrada por autorização. Nenhum trecho
+/// desta coleção entra em xmem.db ou nos cálculos de relações entre notas.
+pub(crate) fn indice_de_solucoes(itens: &[serde_json::Value]) -> Result<Connection> {
+    let c = Connection::open_in_memory()?;
+    c.execute_batch(TABELAS)?;
+    for item in itens {
+        let titulo = item["titulo"].as_str().unwrap_or_default();
+        let texto = ["resumo", "sintoma", "causa", "correcao", "stack", "restricoes", "descartada", "motivo"]
+            .iter().filter_map(|k| item[*k].as_str()).collect::<Vec<_>>().join("\n");
+        c.execute("insert into notes(title,tipo,kind) values(?,'solucao','solucao')", [titulo])?;
+        let id = c.last_insert_rowid();
+        let tf = serde_json::to_string(&texto::tf(&format!("{titulo}\n{texto}"))).unwrap();
+        c.execute("insert into chunks(note_id,ord,heading,text,tf) values(?,0,?,?,?)", params![id, titulo, texto, tf])?;
+        c.execute("insert into chunks_fts(rowid,text,heading,ctx) values(?,?,?,'')", params![c.last_insert_rowid(), texto, titulo])?;
+    }
+    refazer_vetores(&c)?;
+    Ok(c)
+}
