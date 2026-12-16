@@ -1,0 +1,32 @@
+[pares]
+O indexador abre uma transação imediata para que duas execuções esperem em fila.|Por que rodar duas indexações ao mesmo tempo não quebra mais?
+Senhas são guardadas com hash lento e sal individual.|Como protegemos as credenciais dos usuários no armazenamento?
+O relatório mensal é montado por um trabalhador em segundo plano.|Onde é gerado o resumo de fim de mês sem travar a tela?
+Clientes inativos há dois anos têm os dados apagados.|O que fazemos com cadastro de quem sumiu há muito tempo?
+A integração com o banco repete a chamada até três vezes.|Quantas tentativas são feitas quando a instituição financeira não responde?
+Fotos enviadas são reduzidas antes de salvar.|O que acontece com imagens grandes que o usuário sobe?
+Somente gerentes aprovam descontos acima de dez por cento.|Quem pode autorizar um abatimento maior no preço?
+O aplicativo guarda o carrinho no aparelho quando a conexão cai.|As compras escolhidas se perdem se ficar sem rede?
+Erros do servidor são enviados a um painel com alerta por mensagem.|Como a equipe fica sabendo que algo falhou em produção?
+Toda mudança no esquema passa por script versionado.|Posso alterar uma coluna direto no banco de produção?
+O idioma da interface segue a configuração do navegador.|Como o sistema decide em que língua aparecer?
+Pedidos cancelados depois do envio geram etiqueta de devolução.|Cliente desistiu mas o pacote já saiu, e agora?
+A chave de acesso à API é trocada a cada noventa dias.|Com que frequência renovamos o segredo da integração?
+Consultas demoradas são registradas quando passam de um segundo.|Como identificamos queries lentas?
+Arquivos excluídos ficam trinta dias antes da remoção definitiva.|Dá para recuperar um documento apagado na semana passada?
+O cálculo de frete usa a distância entre os códigos postais.|De que depende o preço da entrega?
+Cada filial enxerga apenas o próprio estoque.|Uma loja consegue ver os produtos de outra unidade?
+As notificações noturnas são adiadas para a manhã.|Vamos acordar o cliente com aviso de madrugada?
+O mesmo formulário não é processado duas vezes graças a um token de envio.|O que impede um duplo clique de cadastrar tudo em dobro?
+Versões antigas do aplicativo são bloqueadas quando o contrato muda.|Quem não atualiza o programa continua conseguindo usar?
+[ausentes]
+Como plantar manjericão em vaso?
+Qual a escalação do time no domingo?
+Quanto custa um visto de estudante?
+Como afinar um violão de ouvido?
+Qual o melhor óleo para motor de moto?
+Como funciona a fotossíntese?
+Onde declarar imposto sobre herança?
+Que filme estreia na sexta?
+Como tratar picada de abelha?
+Qual a capital da Mongólia?
