@@ -177,6 +177,36 @@ fn grafo(amb: &Ambiente, pr: &Projeto, c: &Connection, p: &Value) -> R<Value> {
     Ok(json!({"nos": nos, "arestas": arestas}))
 }
 
+/// Um nó por projeto; a ligação entre dois junta as ligações entre notas que o projeto ativo pode ver.
+fn mapa(amb: &Ambiente, pr: &Projeto, c: &Connection) -> R<Value> {
+    let o = crate::grafo::Opcoes { projeto: None, min_score: 0.2, layout: false, recalcular: false, tarefas: false,
+        atual: Some(&pr.nome), sem_politica: false };
+    let g = crate::grafo::grafo(amb, c, &o)?;
+    let notas: std::collections::HashMap<i64, &Value> = g["nodes"].as_array().into_iter().flatten().map(|n| (n["id"].as_i64().unwrap_or(0), n)).collect();
+    let texto = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let mut projetos = std::collections::BTreeMap::<String, (usize, bool)>::new();
+    for n in notas.values() {
+        let p = projetos.entry(texto(&n["project"])).or_default();
+        p.0 += 1;
+        p.1 |= n["project"] != pr.nome.as_str() && n["policy"] != "completo";
+    }
+    let mut pares = std::collections::BTreeMap::<(String, String), Vec<(bool, f64, Value, Value)>>::new();
+    for e in g["edges"].as_array().into_iter().flatten().filter(|e| e["cross"] == true) {
+        let (Some(a), Some(b)) = (notas.get(&e["src"].as_i64().unwrap_or(0)), notas.get(&e["dst"].as_i64().unwrap_or(0))) else { continue };
+        let (a, b) = if texto(&a["project"]) <= texto(&b["project"]) { (a, b) } else { (b, a) };
+        let nota = |n: &Value| json!({"projeto": n["project"], "titulo": n["title"], "rel": n["rel"]});
+        pares.entry((texto(&a["project"]), texto(&b["project"]))).or_default()
+            .push((e["origin"] != "auto", e["score"].as_f64().unwrap_or(0.0), nota(a), nota(b)));
+    }
+    let pares: Vec<Value> = pares.into_iter().map(|((a, b), mut l)| {
+        l.sort_by(|x, y| y.0.cmp(&x.0).then(y.1.total_cmp(&x.1)));
+        json!({"a": a, "b": b, "total": l.len(), "declaradas": l.iter().filter(|x| x.0).count(),
+            "exemplos": l.iter().take(15).map(|x| json!({"de": x.2, "para": x.3, "declarada": x.0})).collect::<Vec<_>>()})
+    }).collect();
+    let projetos: Vec<Value> = projetos.into_iter().map(|(nome, (notas, fechado))| json!({"nome": nome, "notas": notas, "fechado": fechado})).collect();
+    Ok(json!({"projetos": projetos, "pares": pares}))
+}
+
 fn perguntar(amb: &Ambiente, pr: &Projeto, p: &Value) -> R<Value> {
     let q = campo(p, "pergunta")?;
     let orcamento = p["orcamento"].as_u64().unwrap_or(1500).clamp(100, 8000);
@@ -529,6 +559,15 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
     if op == "projetos" {
         return Ok(lista_projetos(amb));
     }
+    if op == "regras" {
+        let mut r = crate::regras::estado(amb)?;
+        r["candidatas"] = crate::regras::candidatas(amb, 30)?;
+        return Ok(r);
+    }
+    if op == "regras_acao" {
+        let t = |c: &str| p[c].as_str().unwrap_or("").to_string();
+        return crate::regras::mudar(amb, &t("acao"), &t("texto"), &t("novo"), p["sim"] == true);
+    }
     if op == "legados" {
         return Ok(legados(amb));
     }
@@ -543,6 +582,7 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
     match op {
         "inicio" => inicio(amb, &pr, &indice()?),
         "grafo" => grafo(amb, &pr, &indice()?, p),
+        "mapa" => mapa(amb, &pr, &indice()?),
         "perguntar" => perguntar(amb, &pr, p),
         "buscar" => buscar(&pr, &indice()?, p),
         "fonte" => fonte(amb, &pr, p),

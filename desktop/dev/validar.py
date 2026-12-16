@@ -19,7 +19,7 @@ def validar(page, url):
     page.goto(url)
     page.wait_for_selector("#topo select")
     nav = page.locator("#nav button")
-    assert nav.count() == 11
+    assert nav.count() == 12
     for largura, altura, escala in [(1920, 1080, 1), (1366, 768, 1), (900, 600, 1), (900, 600, 1.5)]:
         page.set_viewport_size(dict(width=largura, height=altura))
         page.evaluate("n => document.body.style.zoom = n", escala)
@@ -38,7 +38,7 @@ def validar(page, url):
                 !x.getAttribute('aria-label') && !x.getAttribute('aria-labelledby') && !x.title)
               .map(x=>x.outerHTML.slice(0,120))""")
             assert not sem_nome, (item.inner_text(), sem_nome)
-        print(largura, altura, escala, '11 telas')
+        print(largura, altura, escala, '12 telas')
     nav.first.focus()
     page.keyboard.press("Control+k")
     campo = page.get_by_role("combobox", name="Buscar comando")

@@ -158,5 +158,10 @@ if s1:
     rodar(api, "solucao", "compartilhar", s1, "--escopo", "resumo", "--resumo", "Recusar a segunda requisição com a mesma chave de idempotência", "--confirmo", "--sim", "--json")
 solucao(loja, "Data errada no relatório", "Pedidos aparecem no dia seguinte", "Data gravada em UTC e lida como local", "Converter na leitura")
 
+(home / ".claude").mkdir(exist_ok=True)
+for pasta, extra in ((loja, "Preço sempre calculado no servidor, nunca na tela."), (api, "Toda escrita repetível leva chave de idempotência.")):
+    escrever(pasta / "CLAUDE.md", f"# Regras\n\n- Rodar os testes antes de propor um commit.\n- {extra}\n")
+escrever(vl / "learnings/Compra repetida ao reconectar.md",
+         f"---\ntipo: aprendizado\ndata: {dia(55)}\n---\n# Compra repetida ao reconectar\n\nO cliente reconecta e o pedido entra duas vezes. Chave de idempotência gravada junto com o pedido, com índice único, evita cobrar o cliente duas vezes.\n")
 rodar(home, "index", sim=False)
 print("projetos fictícios em", home / "dev")

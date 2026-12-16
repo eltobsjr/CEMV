@@ -84,3 +84,38 @@ TELAS.ajustes = async () => {
   for (const c of colunas) c.style.flex = '1 1 380px';
   return h('div', { class: 'cols' }, colunas);
 };
+
+/* Regras para todos os projetos: a mesma lista do `cemv regras`; gravar sempre passa por confirmação com o texto */
+TELAS.regras = async () => {
+  const d = await ch('regras');
+  const gravar = async (acao, texto, novo, titulo, botaoOk) => {
+    if (!(await confirmar(titulo, h('div', { class: 'pilha' }, h('p', {}, acao === 'trocar' ? novo : texto),
+      meta('Vale para todos os projetos, atuais e futuros. Grava em: ' + d.destinos.map((x) => x.assistente).join(' e ') + '.')), botaoOk))) return false;
+    await ch('regras_acao', { acao, texto, novo, sim: true });
+    avisar('Regras atualizadas. Vale a partir da próxima sessão do assistente.', 'ok');
+    await desenhar();
+    return true;
+  };
+  const campo = h('textarea', { rows: 3, maxlength: 500, 'aria-label': 'Nova regra', placeholder: 'Ex.: rode os testes antes de propor um commit.' });
+  let editando = null;
+  const salvar = botao('Adicionar regra', async () => {
+    const t = campo.value.replace(/\s+/g, ' ').trim();
+    if (!t) return campo.focus();
+    try { await (editando ? gravar('trocar', editando, t, 'Trocar a regra?', 'Trocar') : gravar('adicionar', t, '', 'Adicionar a regra?', 'Adicionar')); } catch (e) { falhou(e); }
+  }, 'primario');
+  const fora = d.destinos.filter((x) => x.situacao !== 'em dia');
+  const minhas = painel('Regras para todos os projetos', d.regras.length === 1 ? '1 ativa' : `${d.regras.length} ativas`,
+    card(sec('Nova regra'), campo, acoes(salvar)),
+    d.regras.length ? d.regras.map((r) => card(h('p', {}, r), acoes(
+      botao('Editar', () => { editando = r; campo.value = r; salvar.textContent = 'Salvar alteração'; campo.focus(); }),
+      botao('Remover', () => gravar('remover', r, '', 'Remover a regra?', 'Remover').catch(falhou), 'perigo'))))
+      : vazio('Nenhuma regra ainda. Escreva uma acima ou aproveite uma dos seus projetos.'),
+    card(sec('Onde são aplicadas'), d.destinos.map((x) => linha({ titulo: x.assistente, sub: x.situacao, cor: false })),
+      fora.length ? acoes(botao('Sincronizar', () => gravar('sincronizar', d.regras.join(' · '), '', 'Copiar as regras para os assistentes?', 'Sincronizar').catch(falhou))) : null));
+  const cand = d.candidatas.candidatas;
+  const sugestoes = painel('Já escritas nos seus projetos', `${d.candidatas.total} encontradas, só de projetos que abrem o conteúdo`,
+    cand.length ? cand.map((c) => card(h('p', {}, c.texto), meta(c.projetos.join(', ')),
+      acoes(botao('Aplicar a todos', () => gravar('adicionar', c.texto, '', 'Aplicar a todos os projetos?', 'Aplicar').catch(falhou)))))
+      : vazio('Nada novo para sugerir.'));
+  return h('div', { class: 'cols' }, minhas, sugestoes);
+};

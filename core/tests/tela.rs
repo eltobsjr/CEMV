@@ -152,3 +152,23 @@ fn fontes_de_fora_do_vault_abrem_so_para_leitura() {
     assert!(chamar(&a, "fonte", json!({"projeto": "api-entregas", "ref": "app-loja:CLAUDE"})).unwrap()["corpo"].as_str().unwrap().contains("Regras"));
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn mapa_junta_por_projeto_sem_expor_o_que_e_restrito() {
+    let (a, base, loja) = cenario("mapa");
+    let outra = base.join("home/dev/api-entregas/api-entregasSecondBrain");
+    let texto = "# Cupom fiscal\n\nImpressora térmica trava ao imprimir cupom fiscal; reenviar o lote da impressora térmica.\n";
+    escrever(&loja.join("cupom.md"), texto);
+    escrever(&outra.join("cupom.md"), texto);
+    let m = chamar(&a, "mapa", json!({"projeto": "app-loja"})).unwrap();
+    assert!(m["projetos"].as_array().unwrap().len() >= 2, "{m}");
+    for par in m["pares"].as_array().unwrap() {
+        for x in par["exemplos"].as_array().unwrap() {
+            for n in [&x["de"], &x["para"]] {
+                assert!(n["projeto"] == "app-loja" || m["projetos"].as_array().unwrap().iter()
+                    .any(|p| p["nome"] == n["projeto"] && p["fechado"] == false), "vazou {n}");
+            }
+        }
+    }
+    fs::remove_dir_all(base).unwrap();
+}

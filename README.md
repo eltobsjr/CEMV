@@ -9,7 +9,7 @@
 
 <p align="center">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue">
-  <img alt="19 skills" src="https://img.shields.io/badge/skills-19-8aadf4">
+  <img alt="20 skills" src="https://img.shields.io/badge/skills-20-8aadf4">
   <img alt="Plugin do Claude Code" src="https://img.shields.io/badge/Claude%20Code-plugin-c6a0f6">
   <img alt="Motor em Rust" src="https://img.shields.io/badge/motor-Rust-f5a97f">
   <img alt="App Linux" src="https://img.shields.io/badge/app-Linux%20(Tauri)-a6da95">
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#início-rápido">Início rápido</a> ·
   <a href="#o-ciclo-cemv">O ciclo</a> ·
-  <a href="#skills-19-agrupadas-pelo-ciclo-cemv">Skills</a> ·
+  <a href="#skills-20-agrupadas-pelo-ciclo-cemv">Skills</a> ·
   <a href="#o-vault-de-cada-projeto">Vault</a> ·
   <a href="#memória-cruzada-e-interface">Memória cruzada</a> ·
   <a href="#seus-dados-ficam-só-no-seu-computador">Privacidade</a>
@@ -26,7 +26,7 @@
 
 ---
 
-O CEMV (antes **SecondBrain**) é uma suite de **19 skills** para o Claude Code. A cada sessão o agente sabe onde o projeto parou, quais decisões foram tomadas e o que está em aberto, sem você reexplicar nada. Quando um problema já foi resolvido em outro projeto seu, ele acha a solução.
+O CEMV (antes **SecondBrain**) é uma suite de **20 skills** para o Claude Code. A cada sessão o agente sabe onde o projeto parou, quais decisões foram tomadas e o que está em aberto, sem você reexplicar nada. Quando um problema já foi resolvido em outro projeto seu, ele acha a solução.
 
 O princípio central: **o agente dizer que testou não vale; vale a verificação rodando.** Cada critério de uma spec traz o comando que o prova, e o motor só roda o que você aprovou.
 
@@ -36,7 +36,7 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 
 - [Início rápido](#início-rápido)
 - [O ciclo CEMV](#o-ciclo-cemv)
-- [Skills (19), agrupadas pelo ciclo CEMV](#skills-19-agrupadas-pelo-ciclo-cemv)
+- [Skills (20), agrupadas pelo ciclo CEMV](#skills-20-agrupadas-pelo-ciclo-cemv)
 - [O vault de cada projeto](#o-vault-de-cada-projeto)
 - [Memória cruzada e interface](#memória-cruzada-e-interface)
 - [Backup e hooks](#backup-e-hooks)
@@ -171,7 +171,11 @@ Por padrão o vault fica no `.gitignore` (documentação pessoal de cada dev). S
 
 ---
 
-## Skills (19), agrupadas pelo ciclo CEMV
+## Regras para todos os projetos
+
+Você escreve a regra uma vez e ela vale em qualquer projeto, atual ou futuro. `cemv regras` (ou a tela **Regras** e a skill `/cemv-regras`) guarda a lista num Markdown seu e a copia para um bloco marcado do `~/.claude/CLAUDE.md` e do `~/.codex/AGENTS.md`, sem tocar no resto. Gravar exige `--sim`, com o texto exato. `cemv regras candidatas` mostra o que você já escreveu nos projetos, só dos que abrem o conteúdo aos outros.
+
+## Skills (20), agrupadas pelo ciclo CEMV
 
 Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápido. O V também está no motor (`cemv spec`) e no modo `/cemv-feature verificar`.
 
@@ -199,6 +203,7 @@ Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápi
 | `/cemv-decision` | Registra uma decisão em formato MADR (contexto, fatores, alternativas, consequências, confirmação), com `status` e `substitui`. |
 | `/cemv-board` | Quadro kanban das pendências (Triagem, A fazer, Fazendo, Bloqueado, Revisão, Feito, Descartado). Os cartões vêm das caixas `- [ ]` dos vaults; as decisões ficam em `quadro.md` por projeto (formato do Obsidian Kanban), com backup e sem tocar nas notas de origem. Ver, mover, criar e fazer triagem em lote; `--json` para integrações. |
 | `/cemv-readme` | Gera ou atualiza o README do projeto. |
+| `/cemv-regras` | Vê, sugere e grava as regras que valem em todos os projetos, sempre com o seu sim ao texto exato. |
 
 ### M — Memória
 
@@ -404,7 +409,7 @@ cemv/
 ├── .claude-plugin/                    ← plugin.json e marketplace.json
 ├── CLAUDE.md                          ← instruções do próprio repositório
 ├── LICENSE                            ← MIT
-├── skills/                            ← as 19 skills (uma pasta por skill) e os aliases secondbrain-*
+├── skills/                            ← as 20 skills (uma pasta por skill) e os aliases secondbrain-*
 ├── hooks/                             ← SessionStart e SessionEnd opcionais (hooks.json, session-start.sh, session-end.sh)
 ├── core/                              ← motor em Rust (`cemv-core`, MIT): todos os comandos; o binário só de linha de comando
 ├── app/                               ← app (fork do Opensidian, GPL-3.0-or-later); o binário `cemv` com janela e comandos

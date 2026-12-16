@@ -16,7 +16,7 @@ class Distribuicao(unittest.TestCase):
     def test_skills_e_aliases(self):
         pasta = ROOT / "skills"
         nomes = {d.name.removeprefix("cemv-") for d in pasta.glob("cemv-*")}
-        self.assertEqual(len(nomes), 19)
+        self.assertEqual(len(nomes), 20)
         self.assertEqual(nomes, {d.name.removeprefix("secondbrain-") for d in pasta.glob("secondbrain-*")})
         for nome in sorted(nomes):
             for prefixo in ("cemv-", "secondbrain-"):

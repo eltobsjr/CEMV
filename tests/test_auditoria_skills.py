@@ -24,7 +24,7 @@ class Integracao(unittest.TestCase):
             (destino / skill.name).symlink_to(skill)
         for raiz in (ROOT / "skills", destino):
             arquivos = list(raiz.glob("*/SKILL.md"))
-            self.assertEqual(len(arquivos), 38)
+            self.assertEqual(len(arquivos), 40)
             for arquivo in arquivos:
                 real = arquivo.resolve(strict=True)
                 texto = real.read_text()

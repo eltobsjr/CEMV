@@ -204,11 +204,53 @@ TELAS.notas = async (params) => {
 };
 
 /* Grafo: o fundo vira a tela; a lista ao lado é o caminho por teclado */
-const F = { ocultos: new Set(), sugeridas: true, todos: false };
+const F = { ocultos: new Set(), sugeridas: true, todos: false, mapa: true, linhas: false };
 const TIPOS = { decisao: '◆', feature: '■' };
+const escolhaGrafo = () => h('div', { class: 'acoes', role: 'group', 'aria-label': 'O que mostrar' },
+  [[true, 'Mapa de projetos'], [false, 'Notas']].map(([v, t]) => botao(t, async () => { F.mapa = v; if (!v) await grafoFundo(F.todos); await desenhar(); }, F.mapa === v ? 'primario' : '', { 'aria-pressed': String(F.mapa === v) })));
+
+/* Mapa: um nó por projeto; a espessura da linha é quantas ligações entre notas os dois têm */
+async function telaMapa() {
+  const vez = S.vez, d = await ch('mapa');
+  if (vez !== S.vez) return h('div');
+  const maior = Math.max(1, ...d.pares.map((p) => p.total)), n = (q, um, muitos) => `${q} ${q === 1 ? um : muitos}`;
+  // com muitos projetos tudo se liga a tudo: de saída, só as três mais fortes de cada um
+  const fortes = new Set(d.projetos.flatMap((x) => d.pares.filter((p) => p.a === x.nome || p.b === x.nome).sort((a, b) => b.total - a.total).slice(0, 3)));
+  const carregar = () => G.carregar({ mapa: true,
+    nos: d.projetos.map((p) => ({ id: p.nome, titulo: p.nome, projeto: p.nome, tipo: 'projeto', restrito: p.fechado, notas: p.notas, raio: 6 + Math.sqrt(p.notas) * 0.9 })),
+    arestas: d.pares.filter((p) => F.linhas || fortes.has(p)).map((p) => ({ a: p.a, b: p.b, largura: 1 + 7 * Math.sqrt(p.total / maior), par: p })) }, S.projeto);
+  carregar();
+  const detalhe = h('div', { class: 'isl painel', style: { flex: '0 1 340px', display: 'none', maxHeight: '100%', overflow: 'auto' } });
+  const rotulo = (p) => ({ titulo: `${p.a} ↔ ${p.b}`, sub: n(p.total, 'ligação', 'ligações') + (p.declaradas ? ` · ${n(p.declaradas, 'declarada', 'declaradas')}` : ''), cor: false, onclick: () => G.escolherPar(p) });
+  const abrir = (x) => linha({ titulo: x.titulo, sub: x.projeto, cor: false, onclick: () => abrirFonte(`${x.projeto}:${x.rel}`) });
+  G.ouvir((no, par) => {
+    detalhe.style.display = no || par ? '' : 'none';
+    if (par) detalhe.replaceChildren(sec('Ligação', n(par.total, 'par de notas', 'pares de notas')), h('p', { class: 'ttl' }, `${par.a} ↔ ${par.b}`),
+      meta(par.declaradas ? 'Declaradas primeiro; o resto é sugestão por semelhança de texto.' : 'Sugestões por semelhança de texto; nenhuma foi declarada.'),
+      acoes(botao('Fechar', () => G.escolherPar(null))),
+      ...par.exemplos.map((x) => card(abrir(x.de), abrir(x.para))));
+    else if (no) {
+      const meus = d.pares.filter((p) => p.a === no.id || p.b === no.id).sort((a, b) => b.total - a.total);
+      detalhe.replaceChildren(sec('Projeto', n(no.notas, 'nota', 'notas')), h('p', { class: 'ttl' }, no.titulo),
+        meta(no.restrito ? 'Este vault não abre o conteúdo para outros, por isso as ligações dele não aparecem daqui.' : n(meus.length, 'projeto ligado', 'projetos ligados')),
+        acoes(botao('Abrir projeto', () => trocarProjeto(no.id, 'inicio'), 'primario'), botao('Fechar', () => G.escolher(null))),
+        ...meus.map((p) => linha(rotulo(p))));
+    }
+  });
+  const controles = painel('Grafo', `${n(d.projetos.length, 'projeto', 'projetos')} · vistos de ${S.projeto}`, escolhaGrafo(),
+    acoes(botao('+', () => G.zoom(1.3), '', { 'aria-label': 'Aproximar' }), botao('−', () => G.zoom(1 / 1.3), '', { 'aria-label': 'Afastar' }), botao('Enquadrar', () => G.enquadrar())),
+    meta('Linha mais grossa: mais notas parecidas ou ligadas. Clique num projeto ou numa linha.'),
+    h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: F.linhas, onchange: (e) => { F.linhas = e.target.checked; G.escolher(null); carregar(); } }),
+      h('span', { class: 'grow' }, `Mostrar todas as ligações (${d.pares.length})`)),
+    card(sec('Ligações mais fortes'), d.pares.length ? [...d.pares].sort((a, b) => b.total - a.total).slice(0, 12).map((p) => linha(rotulo(p))) : vazio('Nenhuma ligação entre projetos visível daqui.')));
+  Object.assign(controles.style, { flex: '0 1 300px', maxHeight: '100%', overflow: 'auto' });
+  return h('div', { class: 'cols', style: { justifyContent: 'space-between', height: '100%', flexWrap: 'nowrap' } }, controles, detalhe);
+}
+
 TELAS.grafo = async () => {
+  if (F.mapa) return telaMapa();
   if (F.todos) await grafoFundo(true);
-  else if (!G.nos.length) await grafoFundo(false);
+  else if (!G.nos.length || G.mapa) await grafoFundo(false);
   G.filtrar(F.ocultos, F.sugeridas);
   const detalhe = h('div', { class: 'isl painel', style: { flex: '0 1 320px', display: 'none' } });
   const mostrar = (n) => {
@@ -227,7 +269,7 @@ TELAS.grafo = async () => {
     .map((n) => linha({ titulo: n.titulo, sub: n.projeto === S.projeto ? n.tipo : n.projeto, cor: false, onclick: () => G.escolher(n) })));
   procurar('');
   const marca = (rotulo, marcado, mudar) => h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: marcado, onchange: (e) => mudar(e.target.checked) }), h('span', { class: 'grow' }, rotulo));
-  const controles = painel('Grafo', `${G.nos.length} nós · ${F.todos ? 'todos os projetos autorizados' : S.projeto}`,
+  const controles = painel('Grafo', `${G.nos.length} nós · ${F.todos ? 'todos os projetos autorizados' : S.projeto}`, escolhaGrafo(),
     marca('Ligações com outros projetos', F.todos, async (v) => { F.todos = v; if (!v) await grafoFundo(false); await desenhar(); }),
     marca('Ligações sugeridas (tracejadas)', F.sugeridas, (v) => { F.sugeridas = v; G.filtrar(F.ocultos, v); }),
     card(sec('Tipos'), Object.entries(contagem).sort().map(([t, q]) => marca(`${TIPOS[t] || '●'} ${t} (${q})`, !F.ocultos.has(t), (v) => { v ? F.ocultos.delete(t) : F.ocultos.add(t); G.filtrar(F.ocultos, F.sugeridas); }))),

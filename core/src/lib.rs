@@ -49,4 +49,5 @@ mod versoes;
 pub mod vetores;
 pub mod tela;
 pub mod retomar;
+pub mod regras;
 mod assistente;

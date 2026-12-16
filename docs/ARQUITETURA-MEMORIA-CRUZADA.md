@@ -2,8 +2,8 @@
 tipo: arquitetura
 status: ativo
 data: 2026-11-19
-versao: 1.0.0
-atualizado: 2026-12-09   # motor e interface passaram para Rust; o Python foi removido (tag git `python-final`)
+versao: 1.1.0
+atualizado: 2026-12-16   # regras globais (`core/src/regras.rs`) e mapa de projetos
 ---
 
 # Arquitetura da memória cruzada do CEMV

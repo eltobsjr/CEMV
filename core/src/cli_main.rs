@@ -31,6 +31,7 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   solucao padronizar ID --revisao TEXTO --confirmo (toda escrita exige --sim, sem ele sai a prévia)
   perfil <vault> [--definir essencial|estruturado|completo] [--ativar papel] [--sim] [--json]
     [--equipe N] [--integracoes N] [--crossmem nenhum|titulos|completo (novo)] [--risco baixo|medio|alto] [--tarefa ajuste|feature|arquitetura]
+  regras [listar|candidatas] | regras adicionar|remover <texto> | trocar <antigo> <novo> | sincronizar (valem em todo projeto; gravar exige --sim)
   detectar [pasta] [--json] | modelos listar|preencher|conferir
   infer-manifest|gen-estado|add-frontmatter <vault> [--write] | build-index <vault> [--stdout]
   guard --staged|--tree|--range A..B|--pre-push|--historico|--instalar-hook | orcamento [--json] [--raiz D]
@@ -156,6 +157,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
         "contradicoes" => return crate::contradicoes::rodar(&amb.home, &cwd, &a),
         "solucao" => return crate::solucoes::rodar(&amb, &a, &cwd),
         "perfil" => return crate::perfil::rodar(&amb, &a, &cwd),
+        "regras" => return crate::regras::rodar(&amb, &a),
         "detectar" => return detectar::rodar(&a, &cwd),
         "modelos" => {
             let codigo = modelos::rodar(&a, &cwd)?;

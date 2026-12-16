@@ -23,10 +23,10 @@ Responda sempre em **português (Brasil)**, exceto para termos técnicos sem tra
 
 ## Skills disponíveis
 
-Este projeto é o **CEMV** (antes SecondBrain; desde a 0.10 o plugin se chama `cemv` e os comandos `/cemv-*`, com aliases `/secondbrain-*` até a 1.0; o vault de cada projeto continua `{Projeto}SecondBrain/`): um conjunto de 19 skills com o ciclo Contexto, Especificação, Memória e Verificação. As skills ficam em `skills/` e são ativadas com `/nome-da-skill`. A lista completa está no `README.md`.
+Este projeto é o **CEMV** (antes SecondBrain; desde a 0.10 o plugin se chama `cemv` e os comandos `/cemv-*`, com aliases `/secondbrain-*` até a 1.0; o vault de cada projeto continua `{Projeto}SecondBrain/`): um conjunto de 20 skills com o ciclo Contexto, Especificação, Memória e Verificação. As skills ficam em `skills/` e são ativadas com `/nome-da-skill`. A lista completa está no `README.md`.
 
 - **C — Contexto:** `/cemv-setup`, `/cemv-context`, `/cemv-resume`, `/cemv-standup`, `/cemv-analyze`, `/cemv-onboarding`
-- **E — Especificação:** `/cemv-feature`, `/cemv-rfc`, `/cemv-decision`, `/cemv-board`, `/cemv-readme`
+- **E — Especificação:** `/cemv-feature`, `/cemv-rfc`, `/cemv-decision`, `/cemv-board`, `/cemv-readme`, `/cemv-regras`
 - **M — Memória:** `/cemv-devtrack`, `/cemv-learn`, `/cemv-recall`, `/cemv-patterns`, `/cemv-postmortem`, `/cemv-release`, `/cemv-backup`
 - **V — Verificação:** `/cemv-audit`, o modo `/cemv-feature verificar` e o comando `cemv spec` (roda só o comando aprovado pelo dono e guarda a prova)
 

@@ -2,8 +2,10 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem o `plugin.json`. A fonte é o `git log` e os devtracks do vault do plugin.
 
-## [Não lançado]
+## [1.1.0] — 2026-12-16
 
+- **Regras para todos os projetos**: `cemv regras`, tela Regras e skill `/cemv-regras`. Uma fonte só, copiada para o Claude Code e o Codex; candidatas vêm dos projetos que abrem o conteúdo.
+- **Mapa de projetos** no Grafo: um nó por projeto, linhas pela quantidade de ligações entre notas, com os pares ao clicar.
 - [Fase 10](docs/FASE-10.md) · procedimento de adaptação de vaults existentes, com backup, simulação em cópia, lotes e reversão; roadmap da 1.0 concluído.
 
 ## [1.0.0] — 2026-12-16

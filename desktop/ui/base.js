@@ -21,7 +21,7 @@ const ICONES = {
   inicio: 'M3 11l9-8 9 8M5 10v10h14V10', perguntar: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
   projetos: 'M3 7h6l2 2h10v10H3z', quadro: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z', specs: 'M9 11l3 3 8-8M20 12v8H4V4h11',
   biblioteca: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11z', notas: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7',
-  grafo: 'M6 6h.01M18 8h.01M10 18h.01M6 6l12 2-8 10z', insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  regras: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', grafo: 'M6 6h.01M18 8h.01M10 18h.01M6 6l12 2-8 10z', insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   saude: 'M3 12h4l3-7 4 14 3-7h4', ajustes: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4', voltar: 'M15 5l-7 7 7 7',
 };
 function icone(nome, pequeno) {
@@ -164,7 +164,7 @@ function markdown(texto, aoLigar) {
 }
 
 /* navegação */
-const AREAS = [['inicio', 'Início'], ['perguntar', 'Buscar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['specs', 'Specs'], ['biblioteca', 'Soluções'],
+const AREAS = [['inicio', 'Início'], ['perguntar', 'Buscar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['specs', 'Specs'], ['biblioteca', 'Soluções'], ['regras', 'Regras'],
   ['notas', 'Notas'], ['grafo', 'Grafo'], ['insights', 'Insights'], ['saude', 'Saúde'], ['ajustes', 'Ajustes']];
 async function podeSair() {
   if (!S.sujo || !S.sujo()) return true;
@@ -190,6 +190,7 @@ async function desenhar() {
   document.title = `CEMV · ${AREAS.find((a) => a[0] === S.tela)[1]} · ${S.projeto || ''}`;
   desenharTopo();
   G.margem(S.tela === 'grafo' && innerWidth > 1100 ? 320 : 0);
+  if (S.tela !== 'grafo' && G.mapa) grafoFundo(); // fora do Grafo, o fundo volta a ser o das notas
   document.getElementById('veu').style.opacity = t.veu === undefined ? '.75' : t.veu;
   main.className = t.vazado ? 'vazado' : '';
   main.setAttribute('aria-busy', 'true');

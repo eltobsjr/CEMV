@@ -4,7 +4,7 @@
 const G = (() => {
   const REPEL = 10 * 42.03, DIST = 250, MOLA = 0.5, CENTRO = 0.5187 * 0.0771, DECAI = 0.028, ATRITO = 0.7;
   let nos = [], arestas = [], alpha = 0, alvo = 0, arrastado = null, sobre = null, escolhido = null, fixo = [0, 0];
-  let vista = { z: 1, x: 0, y: 0 }, manual = false, pan = null, sujo = true, ouvinte = null, ocultos = new Set(), sugeridas = true;
+  let vista = { z: 1, x: 0, y: 0 }, mapa = false, par = null, manual = false, pan = null, sujo = true, ouvinte = null, ocultos = new Set(), sugeridas = true;
   let cv, ctx, tam = '', margem = 0;
 
   function arvore(lista) {
@@ -71,20 +71,20 @@ const G = (() => {
     if (!manual && !arrastado) enquadrar();
     const foco = sobre || escolhido, viz = new Set([foco]);
     if (foco) for (const e of arestas) { if (e.a === foco) viz.add(e.b); if (e.b === foco) viz.add(e.a); }
-    ctx.lineWidth = 1;
     for (const e of arestas) {
       if (!visivel(e.a) || !visivel(e.b) || (e.sugerida && !sugeridas)) continue;
       const aceso = foco && (e.a === foco || e.b === foco);
       ctx.setLineDash(e.sugerida ? [3, 4] : []);
-      ctx.strokeStyle = aceso ? 'rgba(138,173,244,.85)' : 'rgba(202,211,245,.14)';
+      ctx.lineWidth = e.largura || 1;
+      ctx.strokeStyle = aceso || (e.par && e.par === par) ? 'rgba(138,173,244,.85)' : mapa ? 'rgba(202,211,245,.3)' : 'rgba(202,211,245,.14)';
       ctx.beginPath(); ctx.moveTo(...tela(e.a)); ctx.lineTo(...tela(e.b)); ctx.stroke();
     }
     ctx.setLineDash([]);
     ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
-    const rotulos = nos.length <= 40 && vista.z > 0.45;
+    const rotulos = mapa || (nos.length <= 40 && vista.z > 0.45);
     for (const n of nos) {
       if (!visivel(n)) continue;
-      const [x, y] = tela(n), raio = Math.max(2.5, (3.5 + Math.min(n.g, 8) * 0.8) * Math.min(1, vista.z + 0.4));
+      const [x, y] = tela(n), raio = Math.max(2.5, (n.raio || 3.5 + Math.min(n.g, 8) * 0.8) * Math.min(1, vista.z + 0.4));
       if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
       ctx.globalAlpha = foco && !viz.has(n) ? 0.25 : n.inativa ? 0.45 : 1;
       ctx.fillStyle = n === foco ? '#8aadf4' : n.restrito ? '#5b6078' : n.outro ? '#a5adcb' : '#cad3f5';
@@ -100,17 +100,29 @@ const G = (() => {
   function acha(e) {
     const [x, y] = mundo(e);
     let melhor = null, d = (14 / vista.z) ** 2;
-    for (const n of nos) { const q = (n.x - x) ** 2 + (n.y - y) ** 2; if (q < d && visivel(n)) { d = q; melhor = n; } }
+    for (const n of nos) { const q = (n.x - x) ** 2 + (n.y - y) ** 2; if (q < Math.max(d, ((n.raio || 0) / Math.min(vista.z, 1)) ** 2) && visivel(n)) { d = q; melhor = n; } }
     return melhor;
   }
-  function escolher(n) { escolhido = n; sujo = true; if (ouvinte) ouvinte(n); }
+  function escolher(n) { escolhido = n; par = null; sujo = true; if (ouvinte) ouvinte(n); }
+  function linhaEm(e) {
+    const [x, y] = mundo(e);
+    let melhor = null, d = 8 / vista.z;
+    for (const l of arestas) {
+      if (!l.par) continue;
+      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, t = Math.max(0, Math.min(1, ((x - l.a.x) * dx + (y - l.a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const q = Math.hypot(x - l.a.x - t * dx, y - l.a.y - t * dy);
+      if (q < d) { d = q; melhor = l.par; }
+    }
+    return melhor;
+  }
+  function escolherPar(p) { escolhido = null; par = p; sujo = true; if (ouvinte) ouvinte(null, p); }
   function iniciar() {
     cv = document.getElementById('fundo'); ctx = cv.getContext('2d');
     const calmo = matchMedia('(prefers-reduced-motion: reduce)');
     cv.addEventListener('pointerdown', (e) => {
       const n = acha(e);
       cv.setPointerCapture(e.pointerId);
-      if (n) { arrastado = n; fixo = mundo(e); alvo = 0.3; alpha = Math.max(alpha, 0.1); manual = true; escolher(n); } else pan = [e.clientX - vista.x, e.clientY - vista.y];
+      if (n) { arrastado = n; fixo = mundo(e); alvo = 0.3; alpha = Math.max(alpha, 0.1); manual = true; escolher(n); } else if (linhaEm(e)) escolherPar(linhaEm(e)); else pan = [e.clientX - vista.x, e.clientY - vista.y];
     });
     cv.addEventListener('pointermove', (e) => {
       if (arrastado) { fixo = mundo(e); return; }
@@ -143,7 +155,8 @@ const G = (() => {
       return Object.assign({}, d, { x: v ? v.x : Math.cos(a) * r, y: v ? v.y : Math.sin(a) * r, vx: 0, vy: 0, g: 0, outro: d.projeto !== projeto });
     });
     const porId = new Map(nos.map((n) => [n.id, n]));
-    arestas = dados.arestas.map((e) => ({ a: porId.get(e.a), b: porId.get(e.b), tipo: e.tipo, sugerida: e.sugerida })).filter((e) => e.a && e.b);
+    arestas = dados.arestas.map((e) => ({ a: porId.get(e.a), b: porId.get(e.b), tipo: e.tipo, sugerida: e.sugerida, largura: e.largura, par: e.par })).filter((e) => e.a && e.b);
+    mapa = !!dados.mapa; par = null;
     for (const e of arestas) { e.a.g++; e.b.g++; }
     for (const n of nos) n.g = n.g || 1;
     sobre = escolhido = arrastado = null; manual = false; alpha = 1; alvo = 0;
@@ -151,9 +164,10 @@ const G = (() => {
     sujo = true;
   }
   return {
-    iniciar, carregar, zoom, escolher,
+    iniciar, carregar, zoom, escolher, escolherPar,
+    get mapa() { return mapa; },
     enquadrar() { manual = false; sujo = true; },
-    limpar() { nos = []; arestas = []; sobre = escolhido = null; sujo = true; },
+    limpar() { nos = []; arestas = []; sobre = escolhido = par = null; mapa = false; sujo = true; },
     filtrar(tipos, comSugeridas) { ocultos = tipos; sugeridas = comSugeridas; sujo = true; },
     ouvir(f) { ouvinte = f; },
     margem(px) { if (px !== margem) { margem = px; manual = false; sujo = true; } },
