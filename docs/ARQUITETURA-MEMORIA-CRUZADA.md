@@ -103,7 +103,11 @@ Medido: uma **paráfrase** de decisão existente deu 0,67 (cai em "candidata"); 
 
 Segredos: os 10 padrões do Memora mais `sk-…` são checados no `absorb-check` e no `/cemv-audit`. Nada é gravado na rede em nenhum componente.
 
-## 8. Interface (app em `app/`)
+## 8. Interface
+
+Desde a 1.0 a janela é a de `desktop/` (Tauri, JavaScript sem build, sem código do Opensidian), sobre o contrato de telas em `core/src/tela.rs`; veja a [fase 8](FASE-8.md). O que segue nesta seção e em "Grafo" descreve o app anterior, que continua em `app/`.
+
+### App anterior em `app/`
 
 App Tauri para Linux, fork do Opensidian (GPL-3.0-or-later; origem e modificações em `app/UPSTREAM.md`), com as telas do CEMV por cima: Início, Quadro, Specs, Insights, Notas e o grafo dos projetos. A interface fala com o motor por comandos Tauri (`app/src-tauri/src/cemvui.rs`) que chamam `core/src/*_ui.rs`; nada passa por rede. O mesmo binário atende `cemv <comando>` sem abrir janela (`core/src/cli_main.rs`). Escrita: só o Quadro grava, e só `quadro.md` (com backup fora do vault); em vault sensível ou versionado, pede confirmação. O leitor de notas escapa HTML cru e a CSP do app proíbe script inline.
 

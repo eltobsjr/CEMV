@@ -2,6 +2,10 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem o `plugin.json`. A fonte é o `git log` e os devtracks do vault do plugin.
 
+## [Não lançado]
+
+- [Fase 10](docs/FASE-10.md) · procedimento de adaptação de vaults existentes, com backup, simulação em cópia, lotes e reversão; roadmap da 1.0 concluído.
+
 ## [1.0.0] — 2026-12-16
 
 - **Retomar** abre um terminal com o agente escolhido (Claude Code, Codex ou OpenCode) e o prompt gravado pelo `/cemv-devtrack` na seção `Prompt de retomada` do `ESTADO.md`.

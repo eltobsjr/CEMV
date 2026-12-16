@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Progresso local até a fase 9
+## Progresso
 
-83 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. A [reordenação](REORDENACAO.md) foi medida. Veja a [auditoria das skills e integrações](AUDITORIA-SKILLS.md). A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A [fase 9](FASE-9.md) preparou a candidata local. A 1.0.0 foi aprovada e lançada em 16/12/2026. Falta a fase 10, a adaptação dos vaults existentes.
+91 de 91 tarefas concluídas. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. A [reordenação](REORDENACAO.md) foi medida. Veja a [auditoria das skills e integrações](AUDITORIA-SKILLS.md). A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A [fase 9](FASE-9.md) preparou a candidata local. A 1.0.0 foi aprovada e lançada em 16/12/2026. A [fase 10](FASE-10.md), a adaptação dos vaults existentes, foi concluída em 16/12/2026.
 
 ## Persistência e recuperação
 
@@ -178,14 +178,14 @@ Feito em 16/12/2026 na pasta `desktop/`; limites e medidas no [registro da fase]
 
 Esta etapa começa depois da versão 1.0 construída, validada e distribuída. A migração será gradual, com prévia e aprovação para cada vault.
 
-- [ ] Inventariar vaults, perfis, manifestos, políticas de privacidade e estado dos índices
-- [ ] Criar e verificar backup restaurável de cada vault antes da alteração
-- [ ] Mostrar prévia individual com arquivos a criar, atualizar, preservar ou mover
-- [ ] Migrar primeiro vaults de teste e comparar conteúdo, links, permissões e buscas
-- [ ] Adaptar vaults existentes por lotes, com aprovação explícita de cada lote
-- [ ] Reconstruir índices e vetores a partir das fontes autorizadas
-- [ ] Verificar skills, CLI, interface e memória coletiva em cada vault migrado
-- [ ] Registrar resultado e permitir reversão por vault sem afetar os demais
+- [x] Inventariar vaults, perfis, manifestos, políticas de privacidade e estado dos índices
+- [x] Criar e verificar backup restaurável de cada vault antes da alteração
+- [x] Mostrar prévia individual com arquivos a criar, atualizar, preservar ou mover
+- [x] Migrar primeiro vaults de teste e comparar conteúdo, links, permissões e buscas
+- [x] Adaptar vaults existentes por lotes, com aprovação explícita de cada lote
+- [x] Reconstruir índices e vetores a partir das fontes autorizadas
+- [x] Verificar skills, CLI, interface e memória coletiva em cada vault migrado
+- [x] Registrar resultado e permitir reversão por vault sem afetar os demais
 
 **Aceite.** Cada vault mantém suas notas e políticas, passa nas verificações do perfil e pode ser restaurado ou revertido individualmente. Nenhum vault é migrado sem prévia aprovada.
 

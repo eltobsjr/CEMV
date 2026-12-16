@@ -48,7 +48,7 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 
 ## Início rápido
 
-> **CEMV 1.0.** A janela nova fica em `desktop/`. Veja o [guia de instalação, uso por perfil e reversão](docs/FASE-9.md). Use plugin e binário da mesma versão. A migração de vaults antigos ainda não faz parte desta versão.
+> **CEMV 1.0.** A janela nova fica em `desktop/`. Veja o [guia de instalação, uso por perfil e reversão](docs/FASE-9.md). Use plugin e binário da mesma versão. Para adaptar vaults que já existem, veja [a adaptação por perfil](docs/FASE-10.md).
 
 **1. Instale o plugin**, dentro do Claude Code:
 
