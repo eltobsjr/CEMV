@@ -4,7 +4,7 @@ Toda skill que lê ou grava no vault **começa por aqui**. Princípio: **nunca a
 
 ## 0. Localizar as ferramentas (`$SB`)
 
-O comando `cemv` fica em um caminho estável: `~/.local/share/cemv/bin/cemv` (instalado por `scripts/install-tools.sh`). Ele é o ponto de entrada único: usa o binário (`cemv-bin`) quando está instalado e, sem ele, o motor em Python da mesma pasta; os comandos e a saída são os mesmos. **Cada chamada de shell começa do zero** e não guarda variáveis da anterior, por isso todo comando das skills já traz o caminho por inteiro: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" …`. `SB` só precisa existir se você quiser apontar para outra cópia.
+O comando `cemv` fica em um caminho estável: `~/.local/share/cemv/bin/cemv` (instalado por `scripts/install-tools.sh`). O binário Rust executa os comandos. Se faltar, siga a compilação e a instalação do README. **Cada chamada de shell começa do zero** e não guarda variáveis da anterior, por isso todo comando das skills já traz o caminho por inteiro: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" …`. `SB` só precisa existir se você quiser apontar para outra cópia.
 
 Para conferir se as ferramentas estão instaladas e na versão do plugin: `bash <pasta-do-plugin>/scripts/install-tools.sh --check`. Se faltar ou estiver defasado, rode `scripts/install-tools.sh` (do plugin) uma vez.
 

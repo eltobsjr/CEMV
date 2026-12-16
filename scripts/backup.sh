@@ -65,11 +65,14 @@ RSYNC_BASE=(rsync -rtR --safe-links --no-perms --no-owner --no-group
 # ---------- HDs marcados e montados ----------
 marked_drives() {
   local m
+  # Um teste nunca deve alcançar os discos montados do usuário.
+  if [ -n "$TEST_DRIVE" ]; then
+    [ -f "$TEST_DRIVE/$MARK" ] && echo "$TEST_DRIVE"
+    return 0
+  fi
   for m in "/run/media/$USER"/* "/media/$USER"/*; do
     [ -d "$m" ] && [ -f "$m/$MARK" ] && mountpoint -q "$m" 2>/dev/null && echo "$m"
   done
-  # somente para testes automatizados: pasta comum fazendo papel de HD
-  [ -n "$TEST_DRIVE" ] && [ -f "$TEST_DRIVE/$MARK" ] && echo "$TEST_DRIVE"
 }
 
 backup_one() {
@@ -78,7 +81,12 @@ backup_one() {
   # exFAT/FAT guardam mtime com precisão de 2 s; nos demais sistemas a comparação é exata
   local fst win=0; fst="$(findmnt -no FSTYPE -T "$mount" 2>/dev/null)"
   case "$fst" in vfat|exfat|msdos|fuseblk) win=2;; esac
-  RSYNC_BASE+=("--modify-window=$win")
+  local -a copiar=("${RSYNC_BASE[@]}" "--modify-window=$win")
+  # Em discos POSIX propagar inclusive a restrição de acesso sem mudança do conteúdo.
+  case "$fst" in
+    vfat|exfat|msdos|fuseblk|ntfs|ntfs3) ;;
+    *) copiar+=(--perms) ;;
+  esac
   mkdir -p "$dest/current" || { log "ERRO: não consegui escrever em $dest"; return 1; }
 
   if [ "$force" = 0 ] && [ -f "$dest/ULTIMO_BACKUP" ]; then
@@ -94,7 +102,7 @@ backup_one() {
 
   # espaço: estimativa com dry-run
   local need avail
-  need=$(cd "$HOME" && "${RSYNC_BASE[@]}" --dry-run --stats --backup "--backup-dir=$dest/_versoes/$stamp" \
+  need=$(cd "$HOME" && "${copiar[@]}" --dry-run --stats --backup "--backup-dir=$dest/_versoes/$stamp" \
           "${SRC[@]}" "$dest/current/" 2>/dev/null | awk -F': ' '/Total transferred file size/{gsub(/[^0-9]/,"",$2); print $2}')
   avail=$(df -B1 --output=avail "$mount" | tail -1 | tr -d ' ')
   if [ -n "$need" ] && [ -n "$avail" ] && [ "$need" -gt "$avail" ]; then
@@ -103,15 +111,15 @@ backup_one() {
 
   local extra=(); [ "$dry" = 1 ] && extra=(--dry-run -v)
   log "copiando ${#SRC[@]} fontes para $dest/current$([ "$dry" = 1 ] && echo " (dry-run)")"
-  (cd "$HOME" && "${RSYNC_BASE[@]}" --backup "--backup-dir=$dest/_versoes/$stamp" "${extra[@]}" \
+  (cd "$HOME" && "${copiar[@]}" --backup "--backup-dir=$dest/_versoes/$stamp" "${extra[@]}" \
       "${SRC[@]}" "$dest/current/") >>"$LOG" 2>&1
   local rc=$?
   if [ $rc -eq 0 ] || [ $rc -eq 24 ]; then
     if [ "$dry" = 0 ]; then
       date '+%F %T' > "$dest/ULTIMO_BACKUP"
-      cat > "$dest/LEIAME.txt" <<EOF
+      cat > "$dest/LEIAME.txt" <<'EOF'
 Backup do CEMV (cópia simples, sem criptografia).
-  current/   espelho atual, com os mesmos caminhos relativos a \$HOME (restaurar = copiar de volta)
+  current/   espelho atual, com os mesmos caminhos relativos a $HOME (restaurar = copiar de volta)
   _versoes/  versões anteriores de arquivos que mudaram (uma pasta por backup)
 MANIFEST.sha256  sha256 de tudo em current/ (conferido por `backup.sh verify`)
 Nada é apagado por este backup: arquivos removidos na origem permanecem em current/.

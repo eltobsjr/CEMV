@@ -1,4 +1,5 @@
 """backup.sh com ponto de montagem que tem espaço no nome (P1-3). Usa uma pasta comum no lugar do HD e um HOME isolado."""
+from pathlib import Path
 import os
 import shutil
 import subprocess
@@ -53,7 +54,7 @@ class BackupTest(unittest.TestCase):
         self.assertEqual(self.sb("run", "--force").returncode, 0)
         man = os.path.join(self.dest(), "MANIFEST.sha256")
         self.assertTrue(os.path.isfile(man), "o backup gera o manifesto")
-        self.assertIn("ESTADO.md", open(man, encoding="utf-8").read())
+        self.assertIn("ESTADO.md", Path(man).read_text(encoding="utf-8"))
         r = self.sb("verify", "--all")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("ok", r.stdout)

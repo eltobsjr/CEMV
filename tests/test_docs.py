@@ -144,7 +144,8 @@ class FeatureVerificarTest(unittest.TestCase):
             for a in arqs:
                 if not a.endswith(".md") or a == "README.md" or "results" in raiz.split(os.sep):
                     continue
-                txt = open(os.path.join(raiz, a), encoding="utf-8").read()
+                with open(os.path.join(raiz, a), encoding="utf-8") as fh:
+                    txt = fh.read()
                 m = re.match(r"---\n(.*?)\n---", txt, re.S)
                 self.assertTrue(m, f"{raiz}/{a}: sem frontmatter")
                 try:

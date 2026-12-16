@@ -1,0 +1,181 @@
+# CEMV 1.0 — plano de desenvolvimento
+
+Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas representam trabalho a validar, inclusive recursos existentes. Este plano substitui a sequência anterior. A interface atual permanece utilizável. O novo aplicativo é a última entrega funcional, após a estabilização dos contratos Rust, CLI e skills. Depois vêm apenas validação e distribuição.
+
+## Branch de desenvolvimento
+
+Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
+
+## Fase 0 validada localmente
+
+[Relatório de execução, reprodução e métricas](FASE-0.md). Sete tarefas concluídas. O GitHub Actions ainda não foi executado com as mudanças. A próxima entrega é a fase 1, com perfis de vault e migração compatível com os manifestos existentes.
+
+## Persistência e recuperação
+
+- **Fonte durável** — Markdown nos vaults. O manifesto define perfil, caminhos e política. Preservar notas, resumos aprovados e evidências nos backups.
+- **Banco escolhido** — SQLite embarcado, acessado pelo Rust com rusqlite. O arquivo padrão é `~/.local/share/cemv/xmem.db`, com substituição por `CEMV_XMEM_DB`. Confirmar em `core/Cargo.toml` e `core/src/indice.rs`. O banco é um índice reconstruível.
+- **Hoje** — notes e chunks guardam documentos e seções. chunks_fts, post e idf sustentam a busca lexical. edges, todos e meta apoiam relações, tarefas e controle.
+- **Proposta** — solutions referencia a nota e a revisão. applications relaciona solução, destino, resultado e prova. embeddings relaciona trecho, modelo, dimensão e hash. sync_jobs controla tentativas de indexação. Testar migração versionada, reconstrução e reversão em cópia.
+- **Vetores opcionais** — avaliar sqlite-vec e multilingual-e5-small local via ONNX Runtime na fase 4. Comparar com outros modelos em português e manter a busca lexical disponível. Nenhum servidor vetorial dedicado previsto.
+- **Acesso** — filtrar fontes antes da recuperação. Indexar separadamente o resumo autorizado. Se o filtro vetorial não puder garantir isolamento, separar conjuntos ou limitar a busca aos candidatos permitidos. Revogar acesso imediatamente, invalidar derivados e conferir a revisão antes de gravar tarefas pendentes.
+- **Fluxo** — consulta autorizada → busca textual e vetorial opcional → fusão RRF → verificação de compatibilidade → contexto limitado → fontes citáveis → teste local → evidência → nova revisão. Conteúdo recuperado é dado. Comandos exigem autorização.
+
+## Avaliação
+
+Referência histórica local de 14 perguntas positivas, com 13 acertos no top 3, 14 no top 5 e MRR 0,871. Repetir antes de comparar. Conjunto alvo de 100 casos com 20 literais, 25 semânticos, 15 precedentes, 15 de atualização, 10 sem resposta e 15 de isolamento. Usar exemplos sintéticos no CI e manter acervos pessoais locais. Qualquer divulgação indevida bloqueia a entrega.
+
+## Responsabilidades das 19 skills
+
+- setup, onboarding e analyze identificam ambiente e perfil.
+- recall, context e resume selecionam precedentes, fontes e contexto.
+- learn, patterns, postmortem e decision consolidam experiências e decisões.
+- feature, rfc e devtrack ligam requisitos, provas e implementação.
+- board, standup e release acompanham progresso e entregas.
+- audit, backup e readme verificam consistência, recuperação e documentação.
+
+## Sequência de entrega
+
+Cada fase usa critérios testáveis, teste proporcional ao risco, validação e registro de aprendizado. Os mockups são referências de navegação. Não representam implementação concluída.
+
+### Fase 0 · 0.11 — Estabilizar o motor Rust
+
+- [x] Reproduzir a falha do job motor e validar o checkout com histórico completo
+- [x] Conferir a compilação do binário Rust e os comandos existentes
+- [x] Alinhar as 13 skills instaladas que chamavam xmem.py
+- [x] Validar as 19 skills principais e seus aliases
+- [x] Testar hooks, instalação e atualização em ambiente isolado
+- [x] Restaurar um backup em um vault de teste
+- [x] Registrar latência, consumo de recursos e qualidade da busca atual
+
+**Aceite.** Instalação limpa e atualização passam na mesma suíte. Um backup restaurado preserva notas e permissões.
+
+### Fase 1 · 0.12 — Vaults adaptativos
+
+- [ ] Essencial para scripts com manifesto e ESTADO.md
+- [ ] Estruturado para aplicações com decisões, soluções e specs sob demanda
+- [ ] Completo para serviços com contratos, RFCs, evidências e incidentes
+- [ ] Sugerir perfil por stack, equipe, integrações e risco
+- [ ] Permitir escolha manual, promoção e redução sem apagar notas
+- [ ] Mapear pastas existentes e mostrar prévia antes de migrar
+- [ ] Adaptar as 19 skills ao manifesto
+- [ ] Dimensionar a documentação por tarefa e risco
+
+**Aceite.** Aplicar a migração duas vezes sem perda ou duplicação. Uma mudança crítica em projeto pequeno continua exigindo teste proporcional ao risco.
+
+### Fase 2 · 0.13 — Memória coletiva de soluções
+
+- [ ] Indexar uma biblioteca de soluções com IDs estáveis
+- [ ] Registrar sintoma, causa, ambiente, correção, restrições e evidência
+- [ ] Guardar tentativas descartadas e motivos de falha
+- [ ] Comparar projetos por stack e sintomas e conferir versões e pré-condições antes de sugerir adaptação
+- [ ] Buscar precedentes com o motor lexical existente
+- [ ] Registrar sucesso ou falha em cada reutilização
+- [ ] Distinguir solução registrada, validada, reutilizada e padronizada
+- [ ] Exigir revisão para promover um padrão
+- [ ] Respeitar escopos privado, título e resumo autorizado conforme política da origem
+
+**Aceite.** Uma solução validada em A ajuda B com autorização. A aplicação incompatível é recusada e uma falha anterior aparece como alerta.
+
+### Fase 3 · 0.14 — Governança e qualidade
+
+- [ ] Ampliar de 14 para 100 casos de referência
+- [ ] Encontrar duplicatas
+- [ ] Sinalizar decisões contraditórias
+- [ ] Detectar conteúdo obsoleto
+- [ ] Consolidar por prévia aprovada com originais preservados
+- [ ] Versionar conhecimento e registrar substituições
+- [ ] Propagar exclusão e revogação a índices, vetores e caches
+- [ ] Medir acerto entre os primeiros resultados, MRR, abstenção e latência p95
+- [ ] Testar isolamento em busca, grafo, citações e sugestões
+
+**Aceite.** Os testes cobrem ausência de resposta, atualização e privacidade. Rejeitar uma consolidação mantém os arquivos intactos.
+
+### Fase 4 · 0.15 — RAG híbrido local
+
+- [ ] Avaliar sqlite-vec no mesmo SQLite
+- [ ] Comparar modelos multilíngues locais em português
+- [ ] Gerar vetores incrementalmente por hash, modelo e revisão
+- [ ] Fragmentar por seção e manter contexto autorizado
+- [ ] Fundir TF-IDF, FTS5 e similaridade vetorial com RRF
+- [ ] Expandir relações autorizadas do grafo
+- [ ] Medir o custo e benefício de reordenar resultados
+- [ ] Priorizar evidência atual na seleção de contexto
+- [ ] Limitar tokens e explicar omissões
+- [ ] Citar nota, seção e revisão ou indicar evidência insuficiente
+- [ ] Preservar busca offline sem modelo
+
+**Aceite.** Comparar os mesmos casos com e sem vetores. Só ativar a opção se melhorar equivalências sem degradar termos exatos, privacidade ou o orçamento de recursos definido na linha de base.
+
+### Fase 5 · 0.16 — SDD, TDD e prevenção
+
+- [ ] Alertar sobre riscos conhecidos antes da mudança
+- [ ] Comparar o projeto com padrões aprovados e registrar exceções
+- [ ] Consultar precedentes antes de criar uma funcionalidade
+- [ ] Escolher spec mini, padrão ou grande
+- [ ] Relacionar requisito, critério e teste
+- [ ] Reproduzir a falha antes de implementar a correção
+- [ ] Executar somente verificações autorizadas
+- [ ] Registrar revisão, comando, resultado sanitizado e data
+- [ ] Vincular commits às specs
+- [ ] Derivar estado do quadro das evidências
+- [ ] Registrar aprendizados após validação
+- [ ] Realimentar a biblioteca com o resultado da reutilização
+
+**Aceite.** Um requisito percorre teste inicialmente falho, correção e evidência. Mudança relevante pede nova verificação. Exceções justificadas ficam rastreáveis.
+
+### Fase 6 · 0.17 — Assistentes e evolução temporal
+
+- [ ] Definir contrato Markdown e JSON independente de assistente
+- [ ] Validar adaptadores para Codex e Claude e documentar extensão para outros agentes
+- [ ] Reconstruir a linha do tempo de decisões, substituições e provas
+
+**Aceite.** Dois adaptadores recuperam as mesmas referências autorizadas. Uma consulta histórica distingue a decisão antiga da vigente.
+
+### Fase 7 · 0.18 — Validar e consolidar o motor
+
+- [ ] Auditar segurança e privacidade dos contratos
+- [ ] Executar regressão e testes de escala
+- [ ] Medir memória, CPU, disco e tempo de indexação
+- [ ] Validar os três perfis com dados fictícios
+- [ ] Testar compartilhamento, revogação e isolamento entre dois projetos
+- [ ] Simular perda do índice e restaurar o sistema a partir das fontes
+
+**Aceite.** Todos os fluxos essenciais funcionam por CLI e skills com o app fechado. Documentar contratos estáveis antes de construir a interface.
+
+### Fase 8 · 0.19 — Construir a interface completa
+
+- [ ] Integrar barra lateral, seletor de projeto e navegação por teclado
+- [ ] Início com retomada, grafo e alertas preventivos
+- [ ] Pergunte à memória com fontes e orçamento
+- [ ] Projetos com seleção de perfil e prévia de migração
+- [ ] Quadro com kanban, agenda, calendário e lista
+- [ ] Specs e testes com aprovação de comandos e evidências
+- [ ] Biblioteca com soluções, falhas e compatibilidade
+- [ ] Leitor e editor de notas com relações e backlinks
+- [ ] Grafo interativo com filtros e relações entre projetos
+- [ ] Insights com divergências e evolução temporal
+- [ ] Saúde da memória com índice, métricas e consolidação
+- [ ] Configurações de privacidade, IA e assistentes
+
+**Aceite.** Última fase de desenvolvimento. Testar as 11 telas com dados do motor e comparar recursos com o aplicativo atual, incluindo agenda, calendário, lista e filtros.
+
+### Fase 9 · 1.0 — Validar e distribuir
+
+- [ ] Validar acessibilidade, responsividade e usabilidade
+- [ ] Executar regressão integrada e verificar as sete capacidades transversais
+- [ ] Validar instalador, atualização e reversão
+- [ ] Verificar binários de distribuição
+- [ ] Concluir documentação por perfil e notas de versão
+- [ ] Aprovar e lançar a versão 1.0
+
+**Aceite.** Testar a versão integrada, documentar resultados e liberar somente após aprovação. Esta fase não acrescenta funcionalidades.
+
+## Sete capacidades incluídas
+
+- 0.13 — Memória de falhas
+- 0.14 — Consolidação assistida
+- 0.15 — Contexto inteligente
+- 0.16 — Memória preventiva
+- 0.16 — Detecção de divergências
+- 0.17 — Independência de assistente
+- 0.17 — Evolução temporal

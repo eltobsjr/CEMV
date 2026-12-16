@@ -14,10 +14,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        # A guarda compara as linhas de terceiros com os blobs originais no histórico.
+        with:
+          fetch-depth: 0
       - name: Testes do motor
-        run: cargo test --manifest-path core/Cargo.toml
+        working-directory: core
+        run: cargo test --locked
       - name: Compilar o cemv (só os comandos)
-        run: cargo build --release --manifest-path core/Cargo.toml
+        working-directory: core
+        run: cargo build --release --locked
+      - name: Instalação, atualização, hooks e restauração
+        env:
+          CEMV_TEST_BIN: core/target/release/cemv
+        run: |
+          command -v rsync
+          python3 -I -m unittest discover -s tests -p test_fase0.py -v
       - name: Guarda de publicação (padrões genéricos)
         # No CI não há lista de nomes de projetos (ela só existe no computador do dono); valem caminho pessoal, e-mail e chaves.
         run: core/target/release/cemv guard --tree

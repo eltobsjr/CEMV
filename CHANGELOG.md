@@ -4,6 +4,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+### Estabilização da fase 0
+- O CI do motor busca o histórico completo para verificar os arquivos de terceiros, respeita o toolchain de core/ e usa o Cargo.lock.
+- A suíte verifica as skills, aliases, instalação limpa, atualização, hooks e restauração em ambiente isolado. A linha de base pode ser repetida com scripts/medir-motor.py.
+- O backup propaga alterações de permissões em discos POSIX. Um destino de teste exclui os discos reais da execução.
+
 ### Alterado (quebra compatibilidade)
 - **O motor passou de Python para Rust** (`core/`, crate `cemv-core`), em um **binário só** (`cemv`): os comandos que as skills e os hooks chamam, o índice e o app. As skills, as referências, os hooks e o instalador chamam `"${SB:-$HOME/.local/share/cemv/bin}/cemv" <comando>` (antes `python3 -I .../xmem.py` e os outros scripts). É preciso compilar o binário (`cargo build --release` em `app/src-tauri/` ou em `core/`) e rodar `scripts/install-tools.sh`; não há mais motor em Python nem reserva.
 - `scripts/install-tools.sh` instala só o binário (e `backup.sh`, `install-backup.sh`, ícones e atalho). O motor em Python que existir em `~/.local/share/cemv/bin` e `~/.local/share/secondbrain/bin` é movido para `~/.local/share/cemv/backups/python-<data>/`, nunca apagado. `~/.local/share/secondbrain/bin/cemv` vira um link para o mesmo binário.
