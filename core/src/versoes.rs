@@ -168,7 +168,12 @@ fn desfazer(v: &Path, id: &str, gravar: bool) -> R<Value> {
         if hash(&atual) != t("depois") {
             return Err(format!("{rel} mudou depois de {id}; restaure à mão a partir de .cemv/revisoes/{}.md", t("antes")));
         }
-        let antes = fs::read_to_string(v.join(".cemv/revisoes").join(format!("{}.md", t("antes")))).map_err(|_| "cópia anterior indisponível (esquecida?)")?;
+        let h = t("antes");
+        if h.len()!=16 || !h.bytes().all(|b| b.is_ascii_hexdigit()) { return Err("revisão inválida".into()); }
+        let copia = v.join(".cemv/revisoes").join(format!("{h}.md"));
+        if copia.is_symlink() { return Err("cópia inválida".into()); }
+        let antes = fs::read_to_string(copia).map_err(|_| "cópia anterior indisponível (esquecida?)")?;
+        if hash(&antes) != h { return Err("cópia alterada desde a gravação".into()); }
         mudancas.push((rel, atual, antes));
     }
     let notas: Vec<&String> = mudancas.iter().map(|m| &m.0).collect();
@@ -337,6 +342,9 @@ pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> R<()> {
     let acao = a.p(1, if comando == "versao" { "a ação: registrar, substituir, historico ou esquecer" } else { "a nota principal (ou desfazer)" })?;
     a.validar_opcoes(&["--motivo", "--evidencia", "--revisao", "--sim", "--confirmo", "--json"])?;
     let v = sessao::achar_vault(home, cwd).ok_or("execute na pasta de um projeto com manifesto")?;
+    if v.is_symlink() || [".cemv", ".cemv/revisoes", ".cemv/historico.jsonl"].iter().any(|p| v.join(p).is_symlink()) {
+        return Err("link simbólico não permitido no histórico".into());
+    }
     let sim = a.tem("--sim");
     let _trava = if sim {
         let f = fs::File::open(&v).map_err(erro)?;

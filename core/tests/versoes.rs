@@ -99,3 +99,14 @@ fn nota_fora_do_vault_e_recusada() {
     fs::write(m.0.join("fora.md"), "# Fora\n").unwrap();
     assert!(m.cli(&["versao", "registrar", "../../../fora.md", "--motivo", "x", "--sim"]).is_err());
 }
+
+#[test]
+fn recusa_restaurar_copia_adulterada() {
+    let m = Mundo::novo("integridade");
+    let p = m.cli(&["consolidar","001 - Base","002 - Extra"]).unwrap();
+    let feito=m.cli(&["consolidar","001 - Base","002 - Extra","--sim","--revisao",p["revisao"].as_str().unwrap(),"--motivo","unificar"]).unwrap();
+    for f in fs::read_dir(m.v().join(".cemv/revisoes")).unwrap(){
+        fs::write(f.unwrap().path(),"adulterado").unwrap();
+    }
+    assert!(m.cli(&["consolidar","desfazer",feito["id"].as_str().unwrap(),"--sim"]).is_err());
+}
