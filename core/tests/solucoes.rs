@@ -442,3 +442,30 @@ fn editar_resumo_fora_da_cli_nao_publica_a_edicao() {
     );
     assert_eq!(m.sol("a", &["ver", &id])["acesso_externo"], "privado");
 }
+
+#[test]
+fn duplicatas_locais_sem_consolidar() {
+    let m = Mundo::novo("duplicatas");
+    let args = [CAD, AMB, &["--sim"]].concat();
+    let id = m.sol("a", &args)["id"].as_str().unwrap().to_owned();
+    m.recusa("a", &args);
+    let mut outra = args.clone();
+    outra[2] = "Duplicar pedidos novamente";
+    m.sol("a", &outra);
+    let texto = "# Duplicar pedidos\nsintomaexclusivo causaexclusiva codigoexclusivo limitelocal";
+    for nome in ["um.md", "dois.md"] {
+        fs::write(m.v("a").join(nome), texto).unwrap();
+    }
+    fs::write(m.v("b").join("externa.md"), texto).unwrap();
+    fs::write(m.v("a").join("outra.md"), "Arquivar relatórios contábeis").unwrap();
+    let arq = m.v("a").join(".cemv/solucoes.md");
+    let antes = fs::read(&arq).unwrap();
+    let out = m.cli("a", &["duplicatas", "--json"]);
+    let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(r.as_array().unwrap().len(), 6);
+    assert!(r.to_string().contains(&id));
+    assert!(!r.to_string().contains("externa.md"));
+    assert_eq!(fs::read(arq).unwrap(), antes);
+    assert_eq!(fs::read_to_string(m.v("a").join("um.md")).unwrap(), texto);
+    assert!(!m.cli("a", &["duplicatas", "--min", "2"]).status.success());
+}

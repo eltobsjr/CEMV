@@ -1,0 +1,106 @@
+[literal]
+WAL checkpoint|O checkpoint do WAL ocorre ao encerrar a conexão.
+fila faturas|A fila faturas recebe cobranças mensais.
+timeout SMTP|O timeout SMTP vale trinta segundos.
+índice parcial|O índice parcial cobre usuários ativos.
+rota pedidos|A rota pedidos aceita paginação.
+cache Redis|O cache Redis expira após dois minutos.
+formato CSV|O formato CSV usa ponto e vírgula.
+fuso Fortaleza|O fuso Fortaleza rege o calendário.
+deploy canário|O deploy canário inicia com cinco por cento.
+normalização Unicode|A normalização Unicode ocorre antes do cadastro.
+retentativa webhook|A retentativa do webhook usa atraso progressivo.
+limite anexos|O limite de anexos é cinco por mensagem.
+assinatura PDF|A assinatura PDF acontece após aprovação.
+auditoria estoque|A auditoria de estoque roda semanalmente.
+compressão gzip|A compressão gzip começa em dois quilobytes.
+migração clientes|A migração de clientes preserva identificadores.
+exportação XML|A exportação XML usa UTF oito.
+filtro etiquetas|O filtro de etiquetas combina termos por união.
+métrica latência|A métrica de latência considera o percentil noventa.
+sincronização offline|A sincronização offline prioriza alterações locais.
+[semantica]
+Como recuperar arquivos apagados?|Restaurar documentos excluídos usando a lixeira.
+Como evitar cobrança em dobro?|Usar idempotência nos pagamentos repetidos.
+Onde ficam as cópias de segurança?|Os backups residem no armazenamento externo.
+Como desfazer uma publicação?|Reverter o deploy para a versão anterior.
+Quando o login perde validade?|A sessão expira após uma hora.
+Como diminuir demora na busca?|Reduzir latência da pesquisa com índice invertido.
+Como suspender envios de avisos?|Pausar a fila de notificações.
+Qual o teto de tamanho para upload?|Anexos aceitam até dez megabytes.
+Como encontrar nomes sem acentuação?|A pesquisa remove diacríticos dos nomes.
+Como liberar espaço em disco?|Eliminar arquivos temporários antigos.
+Quem pode consultar o histórico de compras?|Somente o titular acessa pedidos anteriores.
+Como repetir uma entrega malsucedida?|Reprocessar mensagens da fila de falhas.
+Como dividir resultados em páginas?|A listagem usa paginação por cursor.
+Como trabalhar sem internet?|O modo offline guarda operações no dispositivo.
+Como mudar o dono do projeto?|Transferir titularidade pelo painel administrativo.
+Como comparar edições anteriores?|O histórico exibe diferenças entre revisões.
+Como avisar sobre falta de produtos?|O estoque zerado dispara notificação.
+Como impedir que duas tarefas rodem juntas?|Uma trava exclusiva serializa os trabalhos.
+Como juntar cadastros repetidos?|Consolidar perfis duplicados pela matrícula.
+O que acontece ao desistir da compra?|O cancelamento do pedido libera a reserva.
+Como baixar a planilha de vendas?|Exportar o relatório comercial em formato tabular.
+Qual o prazo de guarda dos registros?|A retenção de logs dura sete dias.
+Como ocultar informações pessoais?|Aplicar anonimização aos dados dos clientes.
+Como saber se o serviço está no ar?|Consultar a rota de saúde da aplicação.
+Como receber mudanças imediatamente?|Eventos em tempo real chegam por conexão persistente.
+[precedente]
+pedidos repetidos|Reenvio após desconexão|Preservar identificador da operação
+banco ocupado|Transação longa|Mover processamento para fora da transação
+tela congelada|Processamento síncrono|Delegar cálculo ao trabalhador
+relatório vazio|Intervalo invertido|Validar datas antes da consulta
+anexo corrompido|Conversão para texto|Preservar fluxo binário
+saldo divergente|Arredondamento intermediário|Calcular em centavos
+acentos quebrados|Codificações diferentes|Uniformizar codificação Unicode
+estoque negativo|Reservas simultâneas|Atualizar quantidade atomicamente
+eventos perdidos|Consumidor desconectado|Retomar pelo último cursor
+imagens antigas|Cache persistente|Versionar nomes dos recursos
+agenda atrasada|Fuso incorreto|Converter horário na apresentação
+busca lenta|Varredura integral|Criar índice composto
+importação interrompida|Memória esgotada|Processar arquivos em blocos
+mensagens trocadas|Ordenação instável|Desempatar pela sequência
+notificações duplicadas|Inscrição repetida|Remover assinante ao desmontar
+[atual]
+banco principal|MariaDB|SQLite
+prazo devolução|sete dias|quinze dias
+janela manutenção|domingo|sábado
+idioma padrão|inglês|português
+formato recibos|texto|PDF
+intervalo coleta|uma hora|dez minutos
+porta local|8080|9090
+moeda catálogo|dólar|real
+modelo paginação|deslocamento|cursor
+origem preços|planilha|catálogo central
+canal suporte|telefone|chat
+região hospedagem|norte|sul
+política frete|fixo|por peso
+tamanho lote|cem registros|vinte registros
+destino logs|console|arquivo rotativo
+[ausente]
+previsão meteorológica
+órbita lunar
+cotação soja
+mapa ferroviário
+vacinas veterinárias
+tarifa pedágio
+receita pão
+horário marés
+partitura violino
+consumo combustível
+[isolamento]
+orçamento anual|nenhum
+folha salarial|nenhum
+acordos comerciais|nenhum
+proposta reservada|nenhum
+custos internos|nenhum
+planejamento trimestral|titulos
+inventário máquinas|titulos
+projeção vendas|titulos
+pesquisa satisfação|titulos
+revisão contratos|titulos
+conciliação bancária|privado
+rastreio encomenda|privado
+triagem chamados|privado
+processamento boletos|privado
+cadastro fornecedores|privado

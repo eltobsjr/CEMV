@@ -437,6 +437,34 @@ pub(crate) fn recall(
 fn alterar(a: &Args, fs: &mut [Fonte], cmd: &str) -> R<Value> {
     if cmd == "registrar" {
         let sol = novo(a)?;
+        let c = &sol.caso;
+        if let Some(anterior) = fs[0].dados.solucoes.iter().map(|s| &s.caso).find(|x| {
+            (
+                &x.titulo,
+                &x.sintoma,
+                &x.causa,
+                &x.correcao,
+                &x.restricoes,
+                &x.stack,
+                &x.versao,
+                &x.condicao,
+                &x.descartada,
+                &x.motivo,
+            ) == (
+                &c.titulo,
+                &c.sintoma,
+                &c.causa,
+                &c.correcao,
+                &c.restricoes,
+                &c.stack,
+                &c.versao,
+                &c.condicao,
+                &c.descartada,
+                &c.motivo,
+            )
+        }) {
+            return Err(format!("solução já registrada como {}", anterior.id));
+        }
         let id = sol.caso.id.clone();
         fs[0].dados.solucoes.push(sol);
         return por_id(fs, &id, a);
@@ -604,4 +632,21 @@ pub fn rodar(amb: &Ambiente, a: &Args, cwd: &Path) -> R<()> {
     }
     println!("{}", json_bonito(&saida));
     Ok(())
+}
+
+pub(crate) fn para_comparar(v: &Path) -> R<Vec<(String, String)>> {
+    Ok(ler(v)?
+        .solucoes
+        .into_iter()
+        .map(|s| {
+            let c = s.caso;
+            (
+                format!("solucao:{}", c.id),
+                format!(
+                    "{} {} {} {} {}",
+                    c.titulo, c.sintoma, c.causa, c.correcao, c.restricoes
+                ),
+            )
+        })
+        .collect())
 }

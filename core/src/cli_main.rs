@@ -13,6 +13,7 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
+  duplicatas [--min 0.75] [--limit 20] [--json] (notas e soluções locais)
   solucao registrar --titulo T --sintoma S --causa C --correcao X --restricoes R --stack N --versao V --condicao P [--descartada D --motivo M]
   solucao validar ID --evidencia E | solucao compartilhar ID --escopo privado|titulo|resumo [--resumo TEXTO] [--confirmo]
   solucao buscar <sintoma> | solucao ver ID [--stack N --versao V --condicao P] | solucao historico ID
@@ -130,6 +131,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
     }
     // Comandos que não sincronizam o índice geral.
     match cmd {
+        "duplicatas" => return crate::duplicatas::rodar(&amb.home, &cwd, &a),
         "solucao" => return crate::solucoes::rodar(&amb, &a, &cwd),
         "perfil" => return crate::perfil::rodar(&amb, &a, &cwd),
         "detectar" => return detectar::rodar(&a, &cwd),
