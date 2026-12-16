@@ -1,4 +1,4 @@
-# Fase 3 — avaliação, duplicatas e contradições
+# Fase 3 — governança e qualidade
 
 ## Referência reproduzível
 
@@ -118,3 +118,23 @@ Fica de fora: `uso.jsonl` guarda referências (`projeto:caminho`, sem conteúdo)
 - `--sem-politica` segue sendo a liberação explícita do dono.
 
 `cemv mapa` e a tela de notas do app continuam mostrando o acervo inteiro, por serem visões locais do dono. O mapa tem títulos e ligações declaradas, em pasta 0700. Na primeira abertura, o índice existente é recalculado uma vez. Testes em `core/tests/privacidade_cli.rs`.
+
+## Métricas
+
+```sh
+python3 -I evals/referencia.py core/target/release/cemv                 # compara com a base
+python3 -I evals/referencia.py core/target/release/cemv --gravar-base   # só sem falha de isolamento
+cemv eval --local casos.json --json > antes.json
+cemv eval --local casos.json --base antes.json
+```
+
+`cemv eval` mede hit@3, hit@5, MRR, abstenção, resultados por categoria e latência p95 da busca. A linha de base sintética, em [`evals/linha-base.json`](../evals/linha-base.json): 76/100, hit@3 0,693, hit@5 0,693, MRR 0,684, abstenção 90%. O avaliador avisa regressão por categoria. A latência depende da máquina e não reprova.
+
+## Aceite da fase
+
+| Critério | Onde é coberto |
+|---|---|
+| Ausência de resposta | 10 casos sintéticos, 9 passam (só a medição; a busca ainda não se abstém) |
+| Atualização | 15 casos sintéticos e testes de substituição |
+| Privacidade | 15 casos sintéticos e `core/tests/privacidade_cli.rs` |
+| Rejeitar consolidação mantém os arquivos | `core/tests/versoes.rs` |

@@ -1,0 +1,22 @@
+{
+  "passou": 76,
+  "categorias": {
+    "literal": 20,
+    "semantica": 2,
+    "atual": 15,
+    "ausente": 9,
+    "precedente": 15,
+    "isolamento": 15
+  },
+  "hit3": 0.6933,
+  "hit5": 0.6933,
+  "mrr": 0.6844,
+  "abstencao": 0.9,
+  "latencia_p95_ms": {
+    "busca literal": 0.5,
+    "busca semantica": 0.3,
+    "busca atual": 1.6,
+    "busca ausente": 1.8,
+    "comando recall": 43.9
+  }
+}

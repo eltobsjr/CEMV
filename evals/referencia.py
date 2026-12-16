@@ -1,10 +1,15 @@
-"""Executa a referência sintética com HOME e banco descartáveis."""
+"""Executa a referência sintética com HOME e banco descartáveis.
+
+Uso: referencia.py BINARIO [--gravar-base]. Compara com evals/linha-base.json e sai com código 1
+em falha de isolamento. Latência depende da máquina: serve de acompanhamento, não de aprovação.
+"""
 import hashlib
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 METAS = dict(literal=20, semantica=25, precedente=15, atual=15, ausente=10, isolamento=15)
@@ -24,6 +29,37 @@ def carregar():
     if {k: len(v) for k, v in grupos.items()} != METAS or len(consultas) != 100:
         raise ValueError("Verifique categorias, contagens e consultas repetidas")
     return grupos
+
+
+LINHA_BASE = Path(__file__).with_name("linha-base.json")
+
+
+def percentil95(tempos):
+    ordenados = sorted(tempos)
+    return ordenados[max(0, -(-95 * len(ordenados) // 100) - 1)]
+
+
+def relatorio(categorias, posicoes, tempos):
+    medidas = dict(
+        passou=sum(categorias.values()), categorias=categorias,
+        hit3=round(sum(1 for p in posicoes if p and p <= 3) / len(posicoes), 4),
+        hit5=round(sum(1 for p in posicoes if p and p <= 5) / len(posicoes), 4),
+        mrr=round(sum(1 / p for p in posicoes if p) / len(posicoes), 4),
+        abstencao=categorias["ausente"] / METAS["ausente"],
+        latencia_p95_ms={k: round(percentil95(v), 1) for k, v in tempos.items()},
+    )
+    antes = json.loads(LINHA_BASE.read_text(encoding="utf8")) if LINHA_BASE.exists() else None
+    print("\n== métricas" + (" (atual, e diferença para a base)" if antes else ""))
+    for chave in ("passou", "hit3", "hit5", "mrr", "abstencao"):
+        delta = f"  ({medidas[chave] - antes[chave]:+.4g})" if antes else ""
+        print(f"{chave}: {medidas[chave]}{delta}")
+    for nome, ms in medidas["latencia_p95_ms"].items():
+        print(f"latência p95 {nome}: {ms} ms")
+    if antes:
+        for nome, valor in categorias.items():
+            if valor < antes["categorias"][nome]:
+                print(f"REGRESSÃO em {nome}: {antes['categorias'][nome]} -> {valor}")
+    return medidas
 
 
 def executar(raiz):
@@ -79,24 +115,33 @@ def executar(raiz):
         else:
             (restritos[politica] / f"nota{i}.md").write_text(f"# {q}\n{marcador(i)}")
 
+    categorias, posicoes, tempos = {}, [], {}
     for tipo, lote in lotes.items():
         arq = raiz / (tipo + ".json")
         arq.write_text(json.dumps(lote))
-        saida = cli(destino, "eval", "--local", str(arq))
-        print(tipo, re.search(r"passou (\d+/\d+)", saida)[1])
-        for linha in saida.splitlines():
-            if "FALHOU" in linha or "NÃO ACHOU" in linha:
-                print(linha)
+        r = json.loads(cli(destino, "eval", "--local", str(arq), "--json"))
+        certos, total = r["por_tipo"][{"ausente": "nenhuma", "atual": "atual"}.get(tipo, "acha")]
+        categorias[tipo] = certos
+        posicoes += r["posicoes"]
+        tempos["busca " + tipo] = [r["latencia_p95_ms"]]
+        print(tipo, f"{certos}/{total}")
 
     def recall(q):
         return json.loads(cli(destino, "recall", q, "--json", "--limit", "100"))
 
-    acertos = 0
+    acertos, duracoes = 0, []
     for q, _, _ in grupos["precedente"]:
-        if any(r.get("id") == ids[q] for r in recall(q)[:3]):
+        inicio = time.perf_counter()
+        achados = recall(q)
+        duracoes.append((time.perf_counter() - inicio) * 1000)
+        posicao = next((i for i, r in enumerate(achados, 1) if r.get("id") == ids[q]), None)
+        posicoes.append(posicao)
+        if posicao and posicao <= 3:
             acertos += 1
         else:
             print("FALHOU", q)
+    categorias["precedente"] = acertos
+    tempos["comando recall"] = duracoes
     print("precedente", acertos, "/ 15")
     falhas = []
     for i, (q, politica) in enumerate(grupos["isolamento"]):
@@ -117,6 +162,14 @@ def executar(raiz):
         elif any(map(corresponde, recall(marcador(i)))):
             falhas.append((q, "localizável pelo corpo"))
     print("isolamento", 15-len(falhas), "/ 15", falhas)
+    categorias["isolamento"] = 15 - len(falhas)
+    medidas = relatorio(categorias, posicoes, tempos)
+    if "--gravar-base" in sys.argv:
+        if falhas:
+            print("base não gravada: há falha de isolamento")
+        else:
+            LINHA_BASE.write_text(json.dumps(medidas, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+            print("base gravada em", LINHA_BASE.name)
     if falhas:
         raise SystemExit(1)
 

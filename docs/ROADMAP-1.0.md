@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Fases 0 a 2 validadas localmente
+## Fases 0 a 3 validadas localmente
 
-27 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. Os [três primeiros itens da fase 3](FASE-3.md) estão implementados. As cinco falhas de isolamento por título foram corrigidas; o item de isolamento segue aberto pelos canais residuais.
+33 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md) e a [fase 3](FASE-3.md). A instalação global permanece inalterada. A próxima é a fase 4, RAG híbrido local, contra a linha de base em `evals/linha-base.json`.
 
 ## Persistência e recuperação
 
@@ -85,7 +85,7 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 - [x] Consolidar por prévia aprovada com originais preservados
 - [x] Versionar conhecimento e registrar substituições
 - [x] Propagar exclusão e revogação a índices, vetores e caches
-- [ ] Medir acerto entre os primeiros resultados, MRR, abstenção e latência p95
+- [x] Medir acerto entre os primeiros resultados, MRR, abstenção e latência p95
 - [x] Testar isolamento em busca, grafo, citações e sugestões
 
 **Aceite.** Os testes cobrem ausência de resposta, atualização e privacidade. Rejeitar uma consolidação mantém os arquivos intactos.
