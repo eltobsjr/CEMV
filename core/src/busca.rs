@@ -250,7 +250,11 @@ fn rodar(c: &Connection, consulta: &str, k: usize, f: &Filtro, modelo: Option<&c
         // Daqui em diante, de nota restrita só existe o título: nem a saída tem o corpo.
         let restrita;
         let r = if titulos.contains_key(&cid) {
-            restrita = Linha { heading: String::new(), text: String::new(), ..r.clone() };
+            restrita = Linha {
+                id: r.id, project: r.project.clone(), title: r.title.clone(),
+                rel: format!("titulo-{}", r.id), policy: r.policy.clone(),
+                inactive: r.inactive, ..Default::default()
+            };
             &restrita
         } else {
             r

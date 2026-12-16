@@ -115,3 +115,29 @@ fn nenhuma_superficie_cruza_para_o_vault_restrito_e_revogar_vale_na_hora() {
     assert!(!banco.windows(6).any(|w| w == b"Girafa"), "nem nas páginas liberadas");
     fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn titulo_externo_nao_entrega_caminho_e_instrucao_externa_nao_entra_no_indice() {
+    let h = std::env::temp_dir().join(format!("cemv-contratos-{}",std::process::id()));
+    let a=h.join("dev/a/aSecondBrain");
+    let b=h.join("dev/b/bSecondBrain");
+    for (v,pol) in [(&a,"titulos"),(&b,"completo")] {
+        fs::create_dir_all(v).unwrap();
+        fs::write(v.join("_secondbrain.md"),format!("---\nschema: 2\ncrossmem: {pol}\n---\n")).unwrap();
+    }
+    let n=a.join("caminhoprivado.md");
+    fs::write(&n,"# Calendario\nconteudoprivado").unwrap();
+    std::os::unix::fs::symlink(&n,b.parent().unwrap().join("CLAUDE.md")).unwrap();
+    let ler=|cmd:&[&str]|{
+        let o=Command::new(env!("CARGO_BIN_EXE_cemv")).env_clear().env("HOME",&h).env("CEMV_XMEM_DB",h.join("db"))
+            .current_dir(b.parent().unwrap()).args(cmd).arg("--json").output().unwrap();
+        assert!(o.status.success());
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let r=ler(&["search","conteudoprivado"]);
+    assert!(!r.contains("Calendario"),"{r}");
+    for cmd in [&["recall","calendario"][..],&["assistente","codex","contexto","calendario"]] {
+        let r=ler(cmd);
+        assert!(r.contains("Calendario") && !r.contains("caminhoprivado") && !r.contains("conteudoprivado"),"{r}");
+    }
+}

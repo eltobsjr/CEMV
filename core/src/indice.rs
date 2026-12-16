@@ -232,7 +232,7 @@ pub fn coletar(a: &Ambiente) -> (Vec<Fonte>, Vec<(PathBuf, String)>) {
             if !f.ends_with(".md") || ["INDEX.md", "_secondbrain.md", "README.md"].contains(&f.as_str()) {
                 continue;
             }
-            if fora_de(&p, &v) || std::fs::metadata(&p).map_or(true, |m| m.len() > 600_000) {
+            if p.is_symlink() || fora_de(&p, &v) || std::fs::metadata(&p).map_or(true, |m| m.len() > 600_000) {
                 continue;
             }
             let rel = p.strip_prefix(&v).unwrap().to_string_lossy().into_owned();
@@ -245,13 +245,13 @@ pub fn coletar(a: &Ambiente) -> (Vec<Fonte>, Vec<(PathBuf, String)>) {
             fs.sort();
             for p in fs {
                 let f = nome(&p);
-                if f.ends_with(".md") && f != "MEMORY.md" && !fora_de(&p, &md) {
+                if f.ends_with(".md") && f != "MEMORY.md" && !p.is_symlink() && !fora_de(&p, &md) {
                     out.push(fonte(&p, format!("memory/{f}"), "memory".into()));
                 }
             }
         }
         let cm = pasta_mae(&v).join("CLAUDE.md");
-        if cm.is_file() && !ms.global {
+        if cm.is_file() && !ms.global && !cm.is_symlink() {
             out.push(fonte(&cm, "CLAUDE.md".into(), "claude-md".into()));
         }
     }
@@ -350,7 +350,7 @@ fn purgar(a: &Ambiente, c: &Connection) -> Result<()> {
     let sumidas: Vec<i64> = c.prepare("select id,path,vault from notes")?
         .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?
         .filter_map(|r| match r {
-            Ok((id, Some(p), Some(v))) if !Path::new(&p).is_file() || !Path::new(&v).join("_secondbrain.md").is_file() => Some(Ok(id)),
+            Ok((id, Some(p), Some(v))) if !Path::new(&p).is_file() || Path::new(&p).is_symlink() || !Path::new(&v).join("_secondbrain.md").is_file() => Some(Ok(id)),
             Ok(_) => None,
             Err(e) => Some(Err(e)),
         })

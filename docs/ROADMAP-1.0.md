@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Progresso local até a fase 6
+## Progresso local até a fase 7
 
-58 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A próxima é a fase 7.
+64 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A próxima é a fase 8, interface.
 
 ## Persistência e recuperação
 
@@ -135,12 +135,12 @@ Resultado: 92/100 com vetores contra 76/100 sem. Como o custo passa da linha de 
 
 ### Fase 7 · 0.18 — Validar e consolidar o motor
 
-- [ ] Auditar segurança e privacidade dos contratos
-- [ ] Executar regressão e testes de escala
-- [ ] Medir memória, CPU, disco e tempo de indexação
-- [ ] Validar os três perfis com dados fictícios
-- [ ] Testar compartilhamento, revogação e isolamento entre dois projetos
-- [ ] Simular perda do índice e restaurar o sistema a partir das fontes
+- [x] Auditar segurança e privacidade dos contratos
+- [x] Executar regressão e testes de escala
+- [x] Medir memória, CPU, disco e tempo de indexação
+- [x] Validar os três perfis com dados fictícios
+- [x] Testar compartilhamento, revogação e isolamento entre dois projetos
+- [x] Simular perda do índice e restaurar o sistema a partir das fontes
 
 **Aceite.** Todos os fluxos essenciais funcionam por CLI e skills com o app fechado. Documentar contratos estáveis antes de construir a interface.
 
