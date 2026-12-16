@@ -1,7 +1,7 @@
 ---
 name: cemv-learn
 description: |
-  Grava um aprendizado ou gotcha na memória do Claude Code e no vault, depois de checar duplicata e segredo. Use
+  Grava um aprendizado ou gotcha no vault ou na memória habilitada, depois de checar duplicata e segredo. Use
   quando pedirem para salvar ou lembrar algo; proponha, e só grave depois do sim, quando um erro acontecer ou
   algo surpreender.
 argument-hint: "[o que registrar]"
@@ -66,6 +66,8 @@ O nome do arquivo será: `{tipo}_{slug}.md`
 
 ## Passo 4 — Calcular o caminho da memória
 
+Somente no Claude com memória habilitada e autorizada, use os passos 4, 5 e 6. Nos demais casos, faça o 4b sem consultar a memória do Claude e siga para o 7. Sem destino autorizado, entregue um rascunho.
+
 Use a regra de `../../references/vault-resolve.md`, seção 5 (todo caractere não alfanumérico do `pwd` vira `-`, não só `/`):
 
 ```bash
@@ -96,45 +98,13 @@ Leia o `MEMORY.md` e busque nas descrições (e, se preciso, com `grep -ril "{pa
 
 ---
 
-## Passo 5 — Criar o arquivo de memória
+## Passos 5 e 6 — Memória opcional
 
-Crie `{caminho-da-memória}/{tipo}_{slug}.md`:
+No Claude com memória autorizada, siga `../../references/learn-memoria.md` para criar a memória e atualizar o índice.
 
-```markdown
----
-name: {slug}
-description: {Uma frase que descreve quando este aprendizado é relevante — usada para decidir se deve ser carregado em conversas futuras}
-metadata:
-  type: {feedback | project | reference}
----
+## Passo 7 — Salvar nota no vault
 
-{O aprendizado em linguagem clara e direta. Pode ter 1 parágrafo ou uma lista com bullets.
- Se for uma regra: explique o que fazer E o que não fazer.
- Se for um gotcha: explique o sintoma, a causa e como evitar.}
-
-**Why:** {Por que isso importa — o que acontece se ignorar.}
-**How to apply:** {Quando e como aplicar este conhecimento na prática.}
-```
-
-Se o aprendizado é um fato que muda (versão, estado, número), escreva a data no texto — `(em AAAA-MM)` — ou aponte para a fonte viva. Se ele se relaciona com outra memória, cite-a com `[[nome-da-memória]]`.
-
----
-
-## Passo 6 — Atualizar o MEMORY.md
-
-Adicione uma linha ao índice `{caminho-da-memória}/MEMORY.md`:
-
-```markdown
-- [{Título curto legível}]({tipo}_{slug}.md) — {mesma descrição de uma frase}
-```
-
-Insira na posição adequada — agrupe com outros itens do mesmo tipo (`feedback_*` com feedbacks, `project_*` com projeto).
-
----
-
-## Passo 7 — Salvar nota no vault (quando o aprendizado for longo ou técnico)
-
-Se o aprendizado tiver mais de 2-3 parágrafos, ou for uma referência técnica detalhada (ex: tabela de comportamentos, diagrama de fluxo, lista de gotchas de um sistema), salve também uma nota no vault:
+Sem memória do cliente, registre no vault autorizado mesmo um aprendizado curto. Com memória, se o aprendizado tiver mais de 2-3 parágrafos, ou for uma referência técnica detalhada (ex: tabela de comportamentos, diagrama de fluxo, lista de gotchas de um sistema), salve também uma nota no vault:
 
 ```bash
 ls -d *SecondBrain/ 2>/dev/null  # encontrar o vault
@@ -147,11 +117,13 @@ Escolha a pasta pelo manifesto (`papeis` e `extras`), não por um padrão fixo:
 
 Nome do arquivo: `{Título descritivo}.md`
 
-Para aprendizados curtos (1-2 frases), **não crie nota no vault** — a memória é suficiente.
+Com memória já gravada, para aprendizados curtos (1-2 frases), **não crie nota no vault** — a memória é suficiente.
 
 ---
 
 ## Passo 8 — Confirmar
+
+Mostre apenas as ações realizadas.
 
 ```
 ✓ Memória salva: {tipo}_{slug}.md
@@ -159,4 +131,4 @@ Para aprendizados curtos (1-2 frases), **não crie nota no vault** — a memóri
 {Se criou nota no vault}: ✓ Nota criada: {vault}/{arquivo}.md
 ```
 
-Mostre também o conteúdo do arquivo de memória criado para o usuário confirmar que está correto.
+Se criou arquivo, mostre o conteúdo autorizado para o usuário confirmar que está correto.

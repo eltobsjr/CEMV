@@ -112,16 +112,16 @@ Antes de escrever, verifique mentalmente:
 
 **Sempre gere este arquivo após o relatório — sem precisar perguntar ao usuário.**
 
-Salve em `PROJECT_CONTEXT.md` na raiz do projeto. Este arquivo é lido pelo Claude no início de cada sessão para recuperar contexto sem re-analisar o projeto inteiro.
+Em modo de leitura, apresente o mapa na resposta. Com escrita autorizada, salve em `PROJECT_CONTEXT.md` na raiz do projeto.
 
-O arquivo deve ser **denso e conciso** — não é um resumo do relatório, é um mapa de contexto para o Claude operar com autonomia. Escreva pensando em alguém que vai ler isso em 30 segundos e sair codando.
+O arquivo deve ser **denso e conciso** — não é um resumo do relatório, é um mapa de contexto para o assistente operar com autonomia. Escreva pensando em alguém que vai ler isso em 30 segundos e sair codando.
 
 > **Modelo 2** (`../../references/analyze-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
 
 Confirme após salvar:
 ```
 ✓ PROJECT_CONTEXT.md criado/atualizado na raiz do projeto.
-  Claude lerá este arquivo automaticamente no início das próximas sessões.
+  Nas próximas sessões, peça ao assistente para ler esse arquivo.
 ```
 
 ---

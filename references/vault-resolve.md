@@ -6,9 +6,9 @@ Toda skill que lê ou grava no vault **começa por aqui**. Princípio: **nunca a
 
 O comando `cemv` fica em um caminho estável: `~/.local/share/cemv/bin/cemv` (instalado por `scripts/install-tools.sh`). O binário Rust executa os comandos. Se faltar, siga a compilação e a instalação do README. **Cada chamada de shell começa do zero** e não guarda variáveis da anterior, por isso todo comando das skills já traz o caminho por inteiro: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" …`. `SB` só precisa existir se você quiser apontar para outra cópia.
 
-Para conferir se as ferramentas estão instaladas e na versão do plugin: `bash <pasta-do-plugin>/scripts/install-tools.sh --check`. Se faltar ou estiver defasado, rode `scripts/install-tools.sh` (do plugin) uma vez.
+Para conferir se as ferramentas estão instaladas e na versão do plugin: `bash <pasta-do-plugin>/scripts/install-tools.sh --check`. Confira os comandos em `cemv --help`. Se faltar algum, informe a incompatibilidade e ofereça a instalação separadamente. Não instale durante uma consulta.
 
-Onde ficam estes `references/`: na raiz do plugin (`${CLAUDE_PLUGIN_ROOT}/references/`; no cache, `~/.claude/plugins/cache/cemv/cemv/<versão>/references/`). Se o caminho relativo de uma skill não resolver, use o da raiz do plugin.
+Em ambos os clientes, resolva links simbólicos do arquivo SKILL.md antes de seguir referências relativas. Use a raiz da mesma versão da skill. Onde ficam estes `references/`: na raiz do plugin (`${CLAUDE_PLUGIN_ROOT}/references/`; no cache, `~/.claude/plugins/cache/cemv/cemv/<versão>/references/`). Se o caminho relativo de uma skill não resolver, use o da raiz do plugin.
 
 ## Índice
 1. Localizar o vault
@@ -42,7 +42,7 @@ Leia `{vault}/_secondbrain.md` (frontmatter YAML). Modelo completo em `reference
 - `versionado:` `true` se o vault vai para o git; `false` se está no `.gitignore`.
 - `sensibilidade:` `alta` marca vault de startup/institucional: nunca sugerir versionar nem publicar; cuidado ao citar conteúdo fora do projeto.
 - `repos:` os repositórios git do projeto, um por linha, relativos à pasta do projeto (ao lado do vault): `- ds-evidencia ativo` ou `- referencias/antigo referencia`. `ativo` entra na conciliação (`cemv reconcile`); `referencia` é repositório antigo que só se consulta **quando o usuário pedir**. Sem a chave, o motor detecta repositórios até 2 níveis abaixo da pasta do projeto e trata os que estão numa pasta `referencias` como `referencia`. Um `.git` que o git não reconhece é sinalizado como inválido.
-- `crossmem:` o que **outros projetos** enxergam na memória cruzada (`cemv`): `completo`, `titulos` (só título, projeto, data e caminho) ou `nenhum`. Sem a chave: `titulos` se `sensibilidade: alta`, senão `completo`. Dentro do próprio projeto o conteúdo é sempre completo.
+- `crossmem:` o que **outros projetos** enxergam na memória cruzada (`cemv`): `completo`, `titulos` (metadados autorizados, sem corpo nem garantia de caminho) ou `nenhum`. Sem a chave: `titulos` se `sensibilidade: alta`, senão `completo`. Dentro do próprio projeto o conteúdo é sempre completo.
 - `backup:` `false` exclui o vault do backup para HD externo (`scripts/backup.sh`).
 - `hooks:` `true` ativa os hooks opcionais do plugin neste projeto.
 - `diataxis:` `true` ativa o campo `tipo-doc` e o aviso correspondente no `/cemv-audit`.

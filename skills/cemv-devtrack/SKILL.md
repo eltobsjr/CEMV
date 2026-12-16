@@ -67,11 +67,11 @@ commits: [hashes curtos da sessão]
 
 1. **Quadro:** os `- [ ]` do devtrack já aparecem como cartões. O concluído nesta sessão vai para Feito (`board move`) ou vira `- [x]` no devtrack seguinte; o bloqueado vai para `bloqueado`. Projeto sem `quadro.md` e sem uso do quadro: pule.
 2. **`ESTADO.md`** (papel `estado`, ou módulo `estado` ligado): **reescreva inteiro** conforme `../../references/estado-format.md` (Agora, Próximo passo, Bloqueios, Fatos voláteis com data). Projeto sem o módulo: pule sem perguntar.
-3. **Índices** (falham em silêncio se os scripts faltarem; o `/cemv-audit` avisa índice velho):
+3. **Índices**. Informe falhas. Só atualize o índice global se a tarefa incluir essa operação.
 
 ```bash
 "${SB:-$HOME/.local/share/cemv/bin}/cemv" build-index {vault}     # se o vault tem o papel `indice`
-"${SB:-$HOME/.local/share/cemv/bin}/cemv" index 2>/dev/null || true
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" index  # apenas com escopo global
 ```
 
 ## Passo 5 — Confirmar

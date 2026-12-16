@@ -24,7 +24,11 @@ o CEMV sabe sobre o projeto.
 cat package.json 2>/dev/null
 
 # Variáveis de ambiente necessárias
-cat .env.example 2>/dev/null || cat .env.sample 2>/dev/null
+for exemplo in .env.example .env.sample; do
+  [ -f "$exemplo" ] && [ ! -L "$exemplo" ] || continue
+  sed -nE 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=.*/\2/p' "$exemplo"
+  break
+done
 ls .env* 2>/dev/null
 ```
 

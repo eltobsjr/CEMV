@@ -19,13 +19,13 @@ Copia todos os vaults, o `CLAUDE.md` dos projetos e a memória do Claude Code (`
 
 - **Só copia. Nunca apaga** no HD. Arquivo que mudou na origem tem a versão anterior guardada em `_versoes/<data>`; arquivo removido na origem continua em `current/`.
 - Só escreve em HD com o arquivo `.secondbrain-backup` na raiz (criado por `init`). Qualquer outro pendrive é ignorado.
-- Fora do backup: pastas `imports/`, `node_modules/`, `.git/` e arquivos acima de 50 MB. Vault com `backup: false` no manifesto também fica de fora.
+- Fora do backup: pastas `imports/`, `node_modules/`, `.git/` e arquivos acima de 50 MB. O filtro `backup: false` exclui o vault. As memórias do Claude são coletadas separadamente e podem incluir esse projeto. Se isso contrariar o escopo, interrompa antes de copiar.
 
 ## Passo 1 — Localizar o script
 
 ```bash
 BK="${SB:-$HOME/.local/share/cemv/bin}/backup.sh"       # é onde o install-tools.sh o grava
-[ -x "$BK" ] || BK="$(find ~/.claude/plugins -name backup.sh -path "*cemv*" 2>/dev/null | sort | tail -1)"
+[ -x "$BK" ] || { echo "backup.sh indisponível" >&2; exit 1; }
 ```
 
 ## Passo 2 — Executar conforme o pedido

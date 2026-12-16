@@ -8,7 +8,7 @@ Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-c
 
 ## Progresso local até a fase 8
 
-76 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A próxima é a fase 9, validação e distribuição.
+77 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. A [reordenação](REORDENACAO.md) foi medida. Veja a [auditoria das skills e integrações](AUDITORIA-SKILLS.md). A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A próxima é a fase 9, validação e distribuição.
 
 ## Persistência e recuperação
 
@@ -98,7 +98,7 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 - [x] Fragmentar por seção e manter contexto autorizado
 - [x] Fundir TF-IDF, FTS5 e similaridade vetorial com RRF
 - [x] Expandir relações autorizadas do grafo
-- [ ] Medir o custo e benefício de reordenar resultados
+- [x] Medir o custo e benefício de reordenar resultados
 - [x] Priorizar evidência atual na seleção de contexto
 - [x] Limitar tokens e explicar omissões
 - [x] Citar nota, seção e revisão ou indicar evidência insuficiente

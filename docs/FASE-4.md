@@ -66,7 +66,7 @@ O índice foi de 2,8 MB para 4,8 MB.
 ## Limites
 
 - Cada comando é um processo novo e paga a carga do modelo quando precisa dele. Manter um processo residente resolveria, e não foi feito.
-- Reordenação com um segundo modelo não foi medida. O ganho possível no top 3 é limitado à diferença entre hit@5 e hit@3: 3 casos nos 100 e 2 nos 20 de validação.
+- A [reordenação experimental](REORDENACAO.md) melhorou a posição de alguns resultados com custo adicional. Continua fora do produto.
 - Os casos são curtos e sintéticos. Antes de confiar nos limiares, meça com perguntas suas: `cemv eval --local <arquivo>`.
 - Uma paráfrase distante ainda escapa, e uma nota com 60% das palavras mas sobre outro assunto impede o modelo de entrar.
 - Nota restrita de outro projeto continua achável só por palavras do título, não por significado.
