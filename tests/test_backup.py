@@ -1,5 +1,7 @@
 """backup.sh com ponto de montagem que tem espaço no nome (P1-3). Usa uma pasta comum no lugar do HD e um HOME isolado."""
 from pathlib import Path
+import hashlib
+import re
 import os
 import shutil
 import subprocess
@@ -30,6 +32,30 @@ class BackupTest(unittest.TestCase):
 
     def sb(self, *args):
         return subprocess.run(["bash", SCRIPT, *args], env=self.env, capture_output=True, text=True, timeout=60)
+
+    def test_politica_de_memoria_e_provas(self):
+        home = Path(self.home)
+        for projeto, permitido in (("loja", True), ("privado", False)):
+            raiz = home / "dev" / projeto
+            v = raiz / "VaultSecondBrain"
+            v.mkdir(parents=True)
+            (v / "_secondbrain.md").write_text("---\nbackup: " + str(permitido).lower() + "\n---\n")
+            mem = home / ".claude/projects" / re.sub("[^a-zA-Z0-9]", "-", str(raiz)) / "memory"
+            mem.mkdir(parents=True)
+            (mem / "MEMORY.md").write_text(projeto)
+            slug = v.name + "-" + hashlib.sha1(str(v).encode()).hexdigest()[:10]
+            for tipo in ("provas", "prevencao"):
+                arq = home / ".local/share/cemv" / tipo / (slug + ".json")
+                arq.parent.mkdir(parents=True, exist_ok=True)
+                arq.write_text(projeto)
+        self.assertNotIn(".json", self.sb("sources").stdout)
+        self.env["CEMV_BACKUP_PROVAS"] = "1"
+        self.assertEqual(self.sb("init", self.hd).returncode, 0)
+        self.assertEqual(self.sb("run", "--force").returncode, 0)
+        self.assertEqual(self.sb("verify", "--all").returncode, 0)
+        atual = Path(self.dest()) / "current"
+        for padrao, n in (("MEMORY.md", 1), ("*.json", 2)):
+            self.assertEqual([x.read_text() for x in atual.rglob(padrao)], ["loja"] * n)
 
     def test_copia_para_hd_com_espaco_no_nome(self):
         self.assertEqual(self.sb("init", self.hd).returncode, 0)

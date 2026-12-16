@@ -19,7 +19,7 @@ Copia todos os vaults, o `CLAUDE.md` dos projetos e a memória do Claude Code (`
 
 - **Só copia. Nunca apaga** no HD. Arquivo que mudou na origem tem a versão anterior guardada em `_versoes/<data>`; arquivo removido na origem continua em `current/`.
 - Só escreve em HD com o arquivo `.secondbrain-backup` na raiz (criado por `init`). Qualquer outro pendrive é ignorado.
-- Fora do backup: pastas `imports/`, `node_modules/`, `.git/` e arquivos acima de 50 MB. O filtro `backup: false` exclui o vault. As memórias do Claude são coletadas separadamente e podem incluir esse projeto. Se isso contrariar o escopo, interrompa antes de copiar.
+- Fora do backup: pastas `imports/`, `node_modules/`, `.git/` e arquivos acima de 50 MB. Com `backup: false`, omita o vault e a memória vinculada pelo caminho do projeto. Confira `sources` antes de copiar. Provas e prevenção exigem `CEMV_BACKUP_PROVAS=1`. Não copie aprovações globais.
 
 ## Passo 1 — Localizar o script
 

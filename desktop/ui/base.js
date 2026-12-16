@@ -239,6 +239,8 @@ async function carregarProjetos() {
 /* paleta de comandos */
 function paleta() {
   if (document.querySelector('#camadas .fundo')) return;
+  const origem = document.activeElement;
+  const fechar = () => { fundo.remove(); if (origem?.isConnected) origem.focus(); };
   const itens = [
     ...AREAS.map(([t, n], i) => ({ n: 'Ir para ' + n, s: i < 9 ? 'Alt ' + (i + 1) : '', f: () => ir(t) })),
     { n: 'Perguntar à memória', s: 'trechos com fonte', f: () => ir('perguntar') },
@@ -248,18 +250,20 @@ function paleta() {
     ...S.projetos.filter((p) => p.nome !== S.projeto).map((p) => ({ n: 'Trocar para ' + p.nome, s: p.perfil, f: () => trocarProjeto(p.nome, 'inicio') })),
   ];
   let filtrados = itens, i = 0;
-  const lista = h('div', { class: 'pilha', role: 'listbox', style: { gap: '0', maxHeight: '50vh', overflow: 'auto' } });
-  const usar = (x) => { fundo.remove(); Promise.resolve(x.f()).catch(falhou); };
+  const lista = h('div', { class: 'pilha', id: 'comandos', role: 'listbox', 'aria-label': 'Comandos', style: { gap: '0', maxHeight: '50vh', overflow: 'auto' } });
+  const usar = (x) => { fechar(); Promise.resolve(x.f()).catch(falhou); };
   const pintar = () => {
-    lista.replaceChildren(...filtrados.map((x, n) => h('button', { type: 'button', class: 'row', role: 'option', 'aria-selected': n === i ? 'true' : 'false', onclick: () => usar(x) },
+    lista.replaceChildren(...filtrados.map((x, n) => h('button', { type: 'button', class: 'row', id: 'comando-' + n, tabindex: '-1', role: 'option', 'aria-selected': n === i ? 'true' : 'false', onclick: () => usar(x) },
       h('span', { class: 'grow forte' }, x.n), x.s ? h('span', { class: 'meta' }, x.s) : null)));
+    if (filtrados.length) campo.setAttribute('aria-activedescendant', 'comando-' + i);
+    else campo.removeAttribute('aria-activedescendant');
     if (!filtrados.length) lista.append(vazio('Nenhum comando com esse nome.'));
     else lista.children[i].scrollIntoView({ block: 'nearest' });
   };
   const sem = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const campo = h('input', { type: 'search', placeholder: 'Ir para ou fazer…', 'aria-label': 'Buscar comando', oninput: () => { filtrados = itens.filter((x) => sem(x.n).includes(sem(campo.value))); i = 0; pintar(); } });
-  const fundo = h('div', { class: 'fundo', onclick: (e) => { if (e.target === fundo) fundo.remove(); }, onkeydown: (e) => {
-    if (e.key === 'Escape') fundo.remove();
+  const campo = h('input', { type: 'search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'comandos', 'aria-autocomplete': 'list', placeholder: 'Ir para ou fazer…', 'aria-label': 'Buscar comando', oninput: () => { filtrados = itens.filter((x) => sem(x.n).includes(sem(campo.value))); i = 0; pintar(); } });
+  const fundo = h('div', { class: 'fundo', onclick: (e) => { if (e.target === fundo) fechar(); }, onkeydown: (e) => {
+    if (e.key === 'Escape') fechar();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + filtrados.length) % (filtrados.length || 1); pintar(); }
     else if (e.key === 'Enter' && filtrados[i]) { e.preventDefault(); usar(filtrados[i]); }
     else if (e.key === 'Tab') { e.preventDefault(); campo.focus(); }

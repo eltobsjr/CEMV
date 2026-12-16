@@ -33,17 +33,36 @@ notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a CEMV "$1" "$
 
 # ---------- fontes (caminhos relativos a $HOME) ----------
 sources() {
-  local v proj
+  local v proj d chave id nome soma raiz item
+  local -A bloqueado=()
   while IFS= read -r v; do
-    [ -f "$v/_secondbrain.md" ] && grep -qE '^backup:[[:space:]]*false' "$v/_secondbrain.md" && continue
+    proj="${v%/*}"
+    chave=$(printf '%s' "$proj" | sed 's/[^A-Za-z0-9]/-/g')
+    if [ -L "$v/_secondbrain.md" ] || grep -qiE '^[[:space:]]*backup:[[:space:]]*false' "$v/_secondbrain.md" 2>/dev/null; then
+      bloqueado["$chave"]=1
+      continue
+    fi
     echo "${v#"$HOME"/}"
-    proj="$(dirname "$v")"
+    # Mesmo identificador de specs::slug. Aprovações globais ficam de fora.
+    if [ "${CEMV_BACKUP_PROVAS:-0}" = 1 ]; then
+      nome=$(printf '%s' "${v##*/}" | sed 's/[^A-Za-z0-9_.-]/_/g' | cut -c1-40)
+      soma=$(printf '%s' "$v" | sha1sum)
+      id="$nome-${soma:0:10}"
+      for raiz in "$HOME"/.local/share/{cemv,secondbrain}; do
+        for item in "provas/$id.json" "provas/logs/$id" "prevencao/$id.json"; do
+          [ -e "$raiz/$item" ] && [ ! -L "$raiz/$item" ] && echo "${raiz#"$HOME"/}/$item"
+        done
+      done
+    fi
     [ -f "$proj/CLAUDE.md" ] && echo "${proj#"$HOME"/}/CLAUDE.md"
   done < <(find "$HOME" -maxdepth 6 -type d -name '*SecondBrain' \
             -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/.claude/*' \
             -not -path '*/backups-secondbrain/*' -not -path '*/backups-cemv/*' 2>/dev/null | sort)
   for d in "$HOME"/.claude/projects/*/memory; do
-    [ -d "$d" ] && echo "${d#"$HOME"/}"
+    [ -d "$d" ] || continue
+    chave="${d%/memory}"
+    [ -z "${bloqueado[${chave##*/}]:-}" ] || continue
+    echo "${d#"$HOME"/}"
   done
 }
 

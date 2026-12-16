@@ -2,16 +2,16 @@
 # Instala o `cemv` (um binário só: linha de comando e app) em um caminho estável, ~/.local/share/cemv/bin/cemv.
 # As skills e os hooks chamam esse caminho como "${SB:-$HOME/.local/share/cemv/bin}/cemv". Rode de novo depois de atualizar.
 #
-# O binário vem, nesta ordem, de: CEMV_BIN, do app compilado (app/src-tauri/target/release/cemv) ou do `cemv` só de linha
-# de comando (core/target/release/cemv). Para compilar: `cd app/src-tauri && cargo build --release` (app + comandos) ou
+# O binário vem, nesta ordem, de: CEMV_BIN, da janela (desktop/target/release/cemv), do app legado ou do `cemv` só de linha
+# de comando (core/target/release/cemv). Para compilar: `cd desktop && cargo build --release` (app + comandos) ou
 # `cd core && cargo build --release` (só comandos). Sem binário o instalador para e diz isso: não há mais motor em Python.
 # O atalho do menu só é criado quando o binário é o app (ou com CEMV_APP=1).
 #
-# Uso: install-tools.sh [--check | --limpar-antigo]
+# Uso: install-tools.sh [--check | --limpar-antigo | --reverter PASTA]
 #   --check          só confere (nada é copiado) e sai com 1 se faltar ou estiver defasado
 #   --limpar-antigo  instala e remove o atalho e os ícones antigos (io.github.eltobsjr.SecondBrain)
 # Sobras do motor em Python (até a 0.10) nas pastas das ferramentas são MOVIDAS para ~/.local/share/cemv/backups/, nunca apagadas.
-set -eu
+set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SB="$HOME/.local/share/cemv/bin"
 OLD="$HOME/.local/share/secondbrain/bin"
@@ -27,7 +27,7 @@ achar_binario() {
     if [ -n "$CEMV_BIN" ] && [ -x "$CEMV_BIN" ] && [ ! -d "$CEMV_BIN" ]; then echo "$CEMV_BIN"; return 0; fi
     return 1
   fi
-  for c in "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
+  for c in "$HERE/../desktop/target/release/cemv" "$HERE/../app/src-tauri/target/release/cemv" "$HERE/../core/target/release/cemv"; do
     if [ -x "$c" ] && [ ! -d "$c" ]; then echo "$c"; return 0; fi
   done
   return 1
@@ -35,13 +35,71 @@ achar_binario() {
 BIN="$(achar_binario || true)"
 VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HERE/../.claude-plugin/plugin.json" 2>/dev/null | head -n1)"
 VER="${VER:-desconhecida}"
-e_app() { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */src-tauri/target/*) true;; *) false;; esac; }
+e_app() { [ "${CEMV_APP:-}" = 1 ] || case "$BIN" in */desktop/target/*|*/src-tauri/target/*) true;; *) false;; esac; }
 
 sobras() {   # imprime o que sobrou do motor em Python em $1
   local f
   for f in $LEGADO; do [ -e "$1/$f" ] && echo "$1/$f"; done
   return 0
 }
+
+# Somente os arquivos gerenciados. Dados de projetos e índices ficam fora da reversão.
+RAIZ="$HOME/.local/share"
+COPIAS="$RAIZ/cemv/backups"
+arquivos=(cemv/bin/{cemv,VERSION,backup.sh,install-backup.sh} "applications/$APP.desktop"
+          "icons/hicolor/scalable/apps/$APP.svg" cemv/backup.sh secondbrain/backup.sh
+          secondbrain/bin/{cemv,backup.sh,install-backup.sh})
+for n in 16 24 32 48 64 128 256 512; do
+  arquivos+=("icons/hicolor/${n}x${n}/apps/$APP.png")
+done
+manifesto() {
+  local f
+  for f in "${arquivos[@]}"; do
+    if [ -L "$f" ]; then
+      printf 'link %s ' "$f"
+      readlink "$f" | sha256sum
+    elif [ -f "$f" ]; then
+      sha256sum "$f"
+    fi
+  done
+}
+salvar() {
+  mkdir -p "$COPIAS"
+  copia=$(mktemp -d "$COPIAS/versao.XXXXXXXX")
+  for f in "${arquivos[@]}"; do
+    if [ -f "$RAIZ/$f" ] || [ -L "$RAIZ/$f" ]; then
+      mkdir -p "$copia/${f%/*}"
+      cp -a "$RAIZ/$f" "$copia/$f"
+    fi
+  done
+  (cd "$copia" && manifesto) > "$copia.soma"
+  mv "$copia.soma" "$copia/SHA256SUMS"
+  echo "Cópia para reversão: $copia"
+}
+case "${1:-}" in
+  --reverter)
+    origem=${2:-}
+    [[ $# = 2 && "${origem%/*}" = "$COPIAS" && "${origem##*/}" =~ ^versao\.[a-zA-Z0-9]+$ &&
+       ! -L "$origem" && -x "$origem/cemv/bin/cemv" ]] || { echo "Cópia inválida" >&2; exit 1; }
+    (cd "$origem" && manifesto | cmp -s - SHA256SUMS || { echo "Cópia alterada" >&2; exit 1; })
+    salvar
+    for f in "${arquivos[@]}"; do
+      if [ -f "$origem/$f" ] || [ -L "$origem/$f" ]; then
+        mkdir -p "$RAIZ/${f%/*}"
+        passo=$(mktemp -d "$RAIZ/${f%/*}/.reversao.XXXXXXXX")
+        cp -a "$origem/$f" "$passo/arquivo"
+        mv -fT "$passo/arquivo" "$RAIZ/$f"
+        rmdir "$passo"
+      elif [ -f "$RAIZ/$f" ] || [ -L "$RAIZ/$f" ]; then
+        mkdir -p "$copia/retirados/${f%/*}"
+        mv "$RAIZ/$f" "$copia/retirados/$f"
+      fi
+    done
+    echo "Ferramentas restauradas."
+    exit 0;;
+  ''|--check|--limpar-antigo) ;;
+  *) echo "Opção desconhecida" >&2; exit 1;;
+esac
 
 if [ "${1:-}" = "--check" ]; then
   bad=0
@@ -64,10 +122,11 @@ fi
 
 if [ -z "$BIN" ]; then
   if [ -x "$SB/cemv" ]; then
-    echo "aviso: não há binário novo para instalar; fica o que já está em $SB/cemv" >&2
+    echo "Sem binário novo. Instalação preservada." >&2
+    exit 1
   else
     echo "erro: não achei o binário do cemv. Compile um e rode de novo:" >&2
-    echo "  (cd $HERE/../app/src-tauri && cargo build --release)   # app + comandos" >&2
+    echo "  (cd $HERE/../desktop && cargo build --release)   # app + comandos" >&2
     echo "  (cd $HERE/../core && cargo build --release)            # só os comandos" >&2
     echo "ou aponte um já pronto: CEMV_BIN=/caminho/cemv bash $0" >&2
     exit 1
@@ -86,6 +145,9 @@ arquivar_sobras() {   # move para o backup (não apaga) o que sobrou do motor em
   return 0
 }
 
+if [ -x "$SB/cemv" ] && ! bash "$HERE/install-tools.sh" --check >/dev/null; then
+  salvar
+fi
 mkdir -p "$SB"; chmod 700 "$(dirname "$SB")" 2>/dev/null || true
 if [ -n "$BIN" ]; then
   # por cima de um temporário e renomeado: um cemv em uso nunca fica pela metade
@@ -113,17 +175,19 @@ ICONS="$HOME/.local/share/icons/hicolor"
 # entrada no menu de aplicativos, só quando o binário é o app
 if e_app; then
   mkdir -p "$APPS"
+  CLASSE=dev.cemv.desktop
+  case "$BIN" in */app/src-tauri/*) CLASSE=dev.koto.opensidian;; esac
   cat > "$APPS/$APP.desktop" <<DESK
 [Desktop Entry]
 Type=Application
 Name=CEMV
 GenericName=Memória e verificação de projetos
 Comment=Contexto, especificação, memória e verificação dos seus projetos
-Exec=$SB/cemv
+Exec="$SB/cemv"
 Icon=$APP
 Terminal=false
 Categories=Utility;
-StartupWMClass=dev.koto.opensidian
+StartupWMClass=$CLASSE
 DESK
   echo "atalho criado: $APPS/$APP.desktop"
 fi

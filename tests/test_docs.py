@@ -24,7 +24,10 @@ class DocsTest(unittest.TestCase):
         v = json.loads(ler("package.json"))["version"]
         self.assertEqual(json.loads(ler(".claude-plugin", "plugin.json"))["version"], v)
         self.assertEqual(json.loads(ler(".claude-plugin", "marketplace.json"))["plugins"][0]["version"], v)
-        ultima = re.search(r"^## \[(\d+\.\d+\.\d+)\]", ler("CHANGELOG.md"), re.M).group(1)
+        self.assertEqual(json.loads(ler("desktop", "tauri.conf.json"))["version"], v)
+        self.assertIn(f'version = "{v}"', ler("desktop", "Cargo.toml"))
+        self.assertIn(f'version = "{v}"', ler("core", "Cargo.toml"))
+        ultima = re.search(r"^## \[(\d+\.\d+\.\d+(?:-rc\.\d+)?)\]", ler("CHANGELOG.md"), re.M).group(1)
         self.assertEqual(ultima, v, "a versão mais nova do CHANGELOG é a do plugin")
 
     def test_licenca_mit_existe_e_bate_com_o_plugin(self):

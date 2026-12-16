@@ -13,7 +13,7 @@ dev/demo.sh ponte   # a mesma interface em http://127.0.0.1:4178 (só desenvolvi
 
 Para usar com os seus projetos: `cargo run --release` dentro de `desktop/`. A janela passa a ler e gravar nos vaults reais, como a CLI.
 
-O binário se chama `cemv`: com argumentos é a CLI, sem argumentos abre a janela. O `scripts/install-tools.sh` ainda não instala esta janela.
+O binário se chama `cemv`: com argumentos é a CLI, sem argumentos abre a janela. Desde a [fase 9](FASE-9.md), o instalador prioriza esta janela quando compilada.
 
 ## Desenho
 
@@ -67,4 +67,4 @@ Um comando Tauri, `api(op, p)`, repassa a `cemv_core::tela::chamar`. As regras f
 - anexos, imagens e PDF nas notas;
 - agendar ou restaurar backup, e aplicar a migração de vault antigo (a janela só mostra a prévia).
 
-Pendente para a fase 9: leitor de tela, Wayland nativo, escala de texto, instalador e a decisão sobre aposentar o app anterior.
+Pendências ao encerrar a fase 8, acompanhadas na [fase 9](FASE-9.md) — leitor de tela, Wayland nativo, escala de texto, instalador e a decisão sobre aposentar o app anterior.

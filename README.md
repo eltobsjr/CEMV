@@ -48,6 +48,8 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 
 ## Início rápido
 
+> **Candidata local 1.0.0-rc.1.** Para testar a janela nova, siga o [guia de instalação, uso por perfil e reversão](docs/FASE-9.md). O marketplace pode oferecer a versão publicada anterior. Use plugin e binário da mesma versão. A migração de vaults antigos está reservada à fase 10.
+
 **1. Instale o plugin**, dentro do Claude Code:
 
 ```
@@ -58,7 +60,7 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 **2. Compile e instale o `cemv`** (um binário só: os comandos que as skills e os hooks chamam, o índice e o app), uma vez. Precisa do [Rust](https://rustup.rs). Não há mais motor em Python:
 
 ```bash
-cd <pasta-do-plugin>/app/src-tauri && cargo build --release   # app + comandos (no Linux precisa de WebKitGTK e GTK3 de desenvolvimento)
+cd <pasta-do-plugin>/desktop && cargo build --release   # app + comandos (no Linux precisa de WebKitGTK e GTK3 de desenvolvimento)
 # ou, só os comandos, sem janela e sem essas bibliotecas:
 # cd <pasta-do-plugin>/core && cargo build --release
 bash <pasta-do-plugin>/scripts/install-tools.sh
@@ -73,7 +75,7 @@ O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${S
 /cemv-setup
 ```
 
-O Claude explora o repositório, faz perguntas e gera a estrutura. Em vaults que já existem nada é refeito: a primeira skill que rodar adapta o vault ao manifesto.
+O Claude explora o repositório, faz perguntas e gera a estrutura. Em projetos existentes, preserve o manifesto e a estrutura até aprovar uma migração separada.
 
 **Assistentes e histórico.** Consulte fontes com `cemv assistente codex contexto "tema"` ou reconstrua uma decisão com `cemv assistente claude linha "001 - Pagamento" --em 2026-01-31`. Veja o [contrato Markdown e JSON](docs/FASE-6.md).
 
@@ -105,7 +107,7 @@ Depois de trocar o atalho (por exemplo, ao sair da interface antiga em Python), 
 
 ```bash
 /plugin update cemv@cemv                                   # no Claude Code
-(cd <pasta-do-plugin>/app/src-tauri && cargo build --release)   # recompila
+(cd <pasta-do-plugin>/desktop && cargo build --release)   # recompila
 bash <pasta-do-plugin>/scripts/install-tools.sh            # de novo, no terminal
 ```
 
@@ -205,7 +207,7 @@ Nenhuma skill saiu nem mudou de nome; o agrupamento é só para achar mais rápi
 | Comando | O que faz |
 |---|---|
 | `/cemv-devtrack` | Gera o log da sessão, reescreve o `ESTADO.md`, regenera o `INDEX.md` e reindexa a memória cruzada. |
-| `/cemv-learn` | Captura um aprendizado na memória do Claude Code e, se for longo, no vault. Antes de gravar, roda a checagem de absorção (duplicata, substituição, segredo). |
+| `/cemv-learn` | Registra no vault ou na memória autorizada do cliente. Antes de gravar, roda a checagem de absorção (duplicata, substituição, segredo). |
 | `/cemv-recall` | **Memória cruzada:** procura nos outros projetos uma solução, decisão ou aprendizado para o problema atual. |
 | `/cemv-patterns` | Encontra o que se repete em 2+ projetos e registra o padrão no vault global. |
 | `/cemv-postmortem` | Post-mortem: linha do tempo, causa raiz, impacto e plano de ação. |
@@ -321,9 +323,13 @@ Detalhes: [`references/vault-resolve.md`](references/vault-resolve.md) e [`refer
 
 ### O motor: `cemv` (`core/`)
 
-Escrito em Rust, sem rede e sem modelo. Mantém um índice derivado (SQLite + FTS5) sobre todos os vaults, a memória do Claude Code e os `CLAUDE.md`. Busca híbrida (RRF), arestas tipadas, linhagem de substituição e os comandos `recall`, `digest`, `absorb-check`, `patterns`, `dups` e `insights`; mais o quadro (`board`), as specs (`spec`), o painel, a conciliação com o git, os hooks, o `check` de integridade do vault e a guarda de publicação. O índice pode ser apagado e reconstruído a qualquer momento: **os `.md` continuam sendo a fonte da verdade.**
+Escrito em Rust, com busca local por palavras e [vetores opcionais](docs/FASE-4.md). Mantém um índice derivado (SQLite + FTS5) sobre todos os vaults, a memória do Claude Code e os `CLAUDE.md`. Busca híbrida (RRF), arestas tipadas, linhagem de substituição e os comandos `recall`, `digest`, `absorb-check`, `patterns`, `dups` e `insights`; mais o quadro (`board`), as specs (`spec`), o painel, a conciliação com o git, os hooks, o `check` de integridade do vault e a guarda de publicação. O índice pode ser apagado e reconstruído a qualquer momento: **os `.md` continuam sendo a fonte da verdade.**
 
-### O app
+### Janela da versão 1.0
+
+A pasta `desktop/` contém a janela nova, com 11 áreas sobre o motor Rust. [Guia da interface e dos atalhos](docs/FASE-9.md). Sem argumentos, o binário abre a janela. Com argumentos, executa a CLI.
+
+### App anterior em app/
 
 Um app nativo (Tauri, para Linux) que é o **mesmo binário** do motor. É um fork do [Opensidian](https://github.com/jpzk/opensidian) (editor de notas compatível com Obsidian, GPL-3.0-or-later; veja [`app/UPSTREAM.md`](app/UPSTREAM.md)) com as telas do CEMV por cima. Abra pelo atalho "CEMV" no menu ou com `cemv`; cada vault abre em outra janela. As telas do CEMV ficam no botão **CEMV** e têm seletor de projeto (inclui "Todos os projetos"):
 

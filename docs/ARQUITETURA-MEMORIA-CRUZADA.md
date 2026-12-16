@@ -2,7 +2,7 @@
 tipo: arquitetura
 status: ativo
 data: 2026-11-19
-versao: 0.10.2
+versao: 1.0.0-rc.1
 atualizado: 2026-12-09   # motor e interface passaram para Rust; o Python foi removido (tag git `python-final`)
 ---
 

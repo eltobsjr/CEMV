@@ -2,7 +2,9 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem o `plugin.json`. A fonte é o `git log` e os devtracks do vault do plugin.
 
-## [Não lançado]
+## [1.0.0-rc.1] — candidata local, sem publicação
+
+- [Fase 9](docs/FASE-9.md) · validação integrada, instalação da janela nova e reversão de atualização.
 
 - [Fase 8](docs/FASE-8.md) · janela nova em `desktop/`, sem código do Opensidian: 11 telas sobre o motor, grafo como fundo, paleta de comandos e prévia antes de gravar. O app anterior continua em `app/`.
 
