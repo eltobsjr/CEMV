@@ -34,7 +34,8 @@ pub fn rodar(home: &Path, cwd: &Path, a: &Args) -> Result<(), String> {
     let mut tamanhos = Vec::new();
     let mut pares = Vec::new();
     for (i, (_, corpo)) in fontes.iter().enumerate() {
-        let termos: HashSet<_> = texto::tokens(corpo).into_iter().collect();
+        // `~prefixo` é recurso da busca; aqui contaria a mesma palavra duas vezes.
+        let termos: HashSet<_> = texto::tokens(corpo).into_iter().filter(|t| !t.starts_with('~')).collect();
         let mut comuns = HashMap::new();
         for termo in &termos {
             let lista = indice.entry(termo.clone()).or_default();

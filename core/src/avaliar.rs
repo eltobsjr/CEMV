@@ -58,7 +58,7 @@ pub fn rodar(amb: &Ambiente, a: &Args) -> Result<(), String> {
     for caso in &casos {
         let txt = |i: usize| caso.get(i).and_then(Value::as_str).unwrap_or("");
         let atual = caso.get(2).and_then(Value::as_str).filter(|s| !s.is_empty());
-        let f = Filtro { menos_projeto: atual.map(String::from), ..Default::default() };
+        let f = Filtro { menos_projeto: atual.map(String::from), sem_politica: true, ..Default::default() }; // mede a busca do dono
         let res = busca::hibrida(&c, txt(0), 8, &f).map_err(|x| e(&x))?;
         let (ok, pos, tipo) = avaliar(caso, &res);
         ok_total += ok as usize;

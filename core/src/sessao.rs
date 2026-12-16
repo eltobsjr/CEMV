@@ -309,7 +309,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
             out.push(format!("Candidatas ao quadro: {}. {} (pergunte uma vez; `board add` só depois do sim)", t.join("; "), quadro::PERGUNTA));
         }
     }
-    let mut hits = busca::hibrida(c, &q, 6, &Filtro { projeto: Some(cur.clone()), ..Default::default() }).map_err(e)?;
+    let mut hits = busca::hibrida(c, &q, 6, &Filtro { projeto: Some(cur.clone()), leitor: Some(cur.clone()), ..Default::default() }).map_err(e)?;
     hits.retain(|h| h.row.kind != "quadro");
     hits.truncate(4);
     registrar_uso(a, "hook", &cur, &hits.iter().map(|h| json!(h.row.id)).collect::<Vec<_>>());
@@ -318,7 +318,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
         out.push(format!("Notas relevantes: {}", v.join("; ")));
     }
     // precedentes: só título e link, de qualquer vault; `nenhum` nunca aparece
-    let f = Filtro { menos_projeto: Some(cur.clone()), cobertura_minima: 0.34, ..Default::default() };
+    let f = Filtro { menos_projeto: Some(cur.clone()), cobertura_minima: 0.34, leitor: Some(cur.clone()), ..Default::default() };
     if let Ok(mut prec) = busca::hibrida(c, &q, 2, &f) {
         prec.retain(|h| h.row.policy != "nenhum");
         registrar_uso(a, "precedentes", &cur, &prec.iter().map(|h| json!(busca::referencia(&h.row))).collect::<Vec<_>>());

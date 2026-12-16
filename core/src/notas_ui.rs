@@ -17,7 +17,8 @@ pub fn buscar(c: &Connection, consulta: &str, escopo: &str, projeto: Option<&str
     let menos = projeto.filter(|_| escopo == "outros");
     let mut linhas = Vec::new();
     if !q.is_empty() {
-        let f = Filtro { projeto: so.map(String::from), menos_projeto: menos.map(String::from), com_inativas: inativas, ..Default::default() };
+        let f = Filtro { projeto: so.map(String::from), menos_projeto: menos.map(String::from), com_inativas: inativas,
+            sem_politica: true, ..Default::default() }; // tela local do dono
         let mut vistos = std::collections::HashSet::new();
         for h in busca::hibrida(c, q, 40, &f).map_err(e)? {
             if vistos.insert(h.row.id) {

@@ -54,6 +54,10 @@ pub struct Filtro {
     pub com_inativas: bool,
     pub sem_bonus: bool,
     pub cobertura_minima: f64,
+    /// Projeto de quem lê. Nota restrita de outro projeto só casa pelo título (ausente = restringe tudo).
+    pub leitor: Option<String>,
+    /// Consulta do próprio dono, ou coleção já filtrada por autorização.
+    pub sem_politica: bool,
 }
 
 /// `30d`, `2w`, `3m`, `1y` viram data ISO; outro texto passa como está.
@@ -90,8 +94,26 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
     if qtf.is_empty() {
         return Ok(Vec::new());
     }
-    let idf: HashMap<String, f64> = c.prepare(&format!("select term,v from idf where term in ({})", interrogacoes(qtf.len())))?
+    // A autorização vale ANTES da recuperação: o corpo restrito não seleciona nem pontua.
+    let aberto = "(?1 or coalesce(n.policy,'')='completo' or n.project=?2)";
+    let leitor = f.leitor.as_deref().unwrap_or("");
+    // Termo que só existe em corpo restrito não pode pesar na cobertura dos resultados abertos.
+    let conhecidos: HashSet<String> = c.prepare(&format!(
+        "select distinct p.term from post p join chunks ch on ch.id=p.chunk_id join notes n on n.id=ch.note_id \
+         where {aberto} and p.term in (select value from json_each(?3))"))?
+        .query_map(rusqlite::params![f.sem_politica, leitor, serde_json::json!(qtf.keys().collect::<Vec<_>>()).to_string()], |r| r.get(0))?
+        .collect::<Result<_>>()?;
+    let mut restritas: Vec<(i64, String)> = Vec::new();
+    if !f.sem_politica {
+        let mut st = c.prepare("select min(ch.id), coalesce(n.title,'') from notes n join chunks ch on ch.note_id=n.id \
+            where coalesce(n.policy,'') not in ('completo','nenhum') and n.project!=?1 group by n.id")?;
+        restritas = st.query_map([leitor], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_>>()?;
+    }
+    let titulos: HashMap<i64, HashSet<String>> = restritas.iter()
+        .map(|(id, t)| (*id, texto::tokens(t).into_iter().collect())).collect();
+    let mut idf: HashMap<String, f64> = c.prepare(&format!("select term,v from idf where term in ({})", interrogacoes(qtf.len())))?
         .query_map(params_from_iter(qtf.keys()), |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_>>()?;
+    idf.retain(|termo, _| conhecidos.contains(termo));
     let mut qv: IndexMap<&str, f64> = qtf.iter().filter_map(|(t, n)| idf.get(t).map(|v| (t.as_str(), (1.0 + (*n as f64).ln()) * v))).collect();
     // siglas e identificadores técnicos costumam ser o ponto da pergunta
     let enfase: HashSet<String> = ENFASE.find_iter(consulta)
@@ -106,7 +128,9 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
         norma = 1.0;
     }
     let wq: IndexMap<&str, f64> = qtf.keys().filter(|t| !t.starts_with('~'))
-        .filter_map(|t| idf.get(t).map(|v| (t.as_str(), v * if enfase.contains(t) { 1.6 } else { 1.0 }))).collect();
+        // um título restrito pode não estar no índice de termos: vale peso neutro
+        .filter_map(|t| idf.get(t).copied().or_else(|| titulos.values().any(|x| x.contains(t.as_str())).then_some(1.0))
+            .map(|v| (t.as_str(), v * if enfase.contains(t) { 1.6 } else { 1.0 }))).collect();
     let limite = (k * 12) as i64;
     let mut notas: IndexMap<i64, f64> = IndexMap::new();
     let mut cos = HashMap::new();
@@ -117,8 +141,9 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
         for (t, v) in &qv {
             ins.execute(rusqlite::params![t, v / norma])?;
         }
-        let sem: Vec<(i64, f64)> = c.prepare("select p.chunk_id as id, sum(p.w*q.w) as s from post p join q on q.term=p.term group by p.chunk_id order by s desc limit ?")?
-            .query_map([limite], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_>>()?;
+        let sem: Vec<(i64, f64)> = c.prepare(&format!("select p.chunk_id as id, sum(p.w*q.w) as s from post p join q on q.term=p.term \
+            join chunks ch on ch.id=p.chunk_id join notes n on n.id=ch.note_id where {aberto} group by p.chunk_id order by s desc limit ?3"))?
+            .query_map(rusqlite::params![f.sem_politica, leitor, limite], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_>>()?;
         for (pos, (id, s)) in sem.into_iter().enumerate() {
             cos.insert(id, s);
             *notas.entry(id).or_insert(0.0) += W_SEM / (RRF_K + pos as f64) + W_SEM * s * 0.1;
@@ -126,11 +151,21 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
     }
     let q = texto::consulta_fts(consulta);
     if !q.is_empty() {
-        let kw: Vec<i64> = c.prepare("select rowid as id from chunks_fts where chunks_fts match ? order by bm25(chunks_fts, 1.0, 1.5, 1.2) limit ?")
-            .and_then(|mut st| st.query_map(rusqlite::params![q, limite], |r| r.get(0))?.collect()).unwrap_or_default();
+        let kw: Vec<i64> = c.prepare(&format!("select chunks_fts.rowid from chunks_fts join chunks ch on ch.id=chunks_fts.rowid \
+                join notes n on n.id=ch.note_id where chunks_fts match ?3 and {aberto} order by bm25(chunks_fts, 1.0, 1.5, 1.2) limit ?4"))
+            .and_then(|mut st| st.query_map(rusqlite::params![f.sem_politica, leitor, q, limite], |r| r.get(0))?.collect()).unwrap_or_default();
         for (pos, id) in kw.into_iter().enumerate() {
             *notas.entry(id).or_insert(0.0) += (1.0 - W_SEM) / (RRF_K + pos as f64);
         }
+    }
+    // Restritas entram só pelos termos do título, ordenadas pela parte do título que casou.
+    let mut por_titulo: Vec<(i64, f64)> = titulos.iter()
+        .map(|(id, t)| (*id, wq.iter().filter(|(termo, _)| t.contains(**termo)).map(|(_, w)| *w).sum::<f64>()))
+        .filter(|x| x.1 > 0.0).collect();
+    por_titulo.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    por_titulo.truncate(limite as usize);
+    for (pos, (id, _)) in por_titulo.into_iter().enumerate() {
+        *notas.entry(id).or_insert(0.0) += 1.0 / (RRF_K + pos as f64);
     }
     if notas.is_empty() {
         return Ok(Vec::new());
@@ -161,6 +196,14 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
         {
             continue;
         }
+        // Daqui em diante, de nota restrita só existe o título: nem a saída tem o corpo.
+        let restrita;
+        let r = if titulos.contains_key(&cid) {
+            restrita = Linha { heading: String::new(), text: String::new(), ..r.clone() };
+            &restrita
+        } else {
+            r
+        };
         let mut cover = 1.0;
         if !wq.is_empty() {
             let tem: HashSet<String> = texto::tokens(&format!("{} {} {}", r.heading, r.text, r.title)).into_iter().filter(|t| !t.starts_with('~')).collect();

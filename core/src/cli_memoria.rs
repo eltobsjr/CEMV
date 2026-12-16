@@ -101,7 +101,8 @@ fn precedentes(amb: &Ambiente, c: &Connection, a: &Args, cwd: &Path) -> R<()> {
     let tema = a.p(1, "o tema")?;
     let dentro = busca::detectar_projeto(c, cwd).map_err(e)?;
     let atual = a.val("--project-atual").map(String::from).or_else(|| dentro.clone());
-    let f = Filtro { menos_projeto: atual.clone(), cobertura_minima: 0.34, ..Default::default() };
+    let f = Filtro { menos_projeto: atual.clone(), cobertura_minima: 0.34,
+        leitor: dentro.clone(), sem_politica: a.tem("--sem-politica"), ..Default::default() };
     let hits = busca::hibrida(c, tema, a.num("--limit", 5)?, &f).map_err(e)?;
     let refs: Vec<Value> = hits.iter().map(|h| json!(busca::referencia(&h.row))).collect();
     sessao::registrar_uso(amb, "precedentes", atual.as_deref().unwrap_or(""), &refs);

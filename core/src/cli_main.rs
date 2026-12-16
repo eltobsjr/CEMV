@@ -51,6 +51,8 @@ fn buscar(amb: &indice::Ambiente, a: &Args, cwd: &Path, recall: bool) -> Result<
         desde: a.val("--since").map(busca::desde),
         com_inativas: a.tem("--all"),
         kinds: a.val("--kind").map(|k| k.split(',').map(String::from).collect()),
+        leitor: dentro.clone(),
+        sem_politica: sem,
         ..Default::default()
     };
     let k = a.val("--limit").and_then(|v| v.parse().ok()).unwrap_or(if recall { 6 } else { 8 });

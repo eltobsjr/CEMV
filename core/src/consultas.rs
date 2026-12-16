@@ -93,7 +93,7 @@ struct Aresta {
 
 pub fn digest(a: &Ambiente, c: &Connection, tema: &str, projeto: Option<&str>, k: usize, saltos: u32, quem: Quem) -> R<String> {
     let cur = projeto.or(quem.atual);
-    let f = Filtro { projeto: projeto.map(String::from), ..Default::default() };
+    let f = Filtro { projeto: projeto.map(String::from), leitor: quem.atual.map(String::from), sem_politica: quem.sem_politica, ..Default::default() };
     let hits: Vec<Achado> = busca::hibrida(c, tema, k, &f).map_err(e)?;
     let ids: Vec<i64> = hits.iter().map(|h| h.row.id).collect();
     registrar_uso(a, "digest", cur.unwrap_or(""), &ids.iter().map(|i| json!(i)).collect::<Vec<_>>());
@@ -199,7 +199,7 @@ pub fn absorver(c: &Connection, texto_novo: &str, projeto: Option<&str>, quem: Q
         out.push(format!("⚠ POSSÍVEL SEGREDO no texto ({}). Remova ou substitua por [REDACTED] antes de gravar.\n", avisos.join(", ")));
     }
     let inicio: String = texto_novo.chars().take(1500).collect();
-    let hits = busca::hibrida(c, &inicio, 8, &Filtro { com_inativas: true, sem_bonus: true, ..Default::default() }).map_err(e)?;
+    let hits = busca::hibrida(c, &inicio, 8, &Filtro { com_inativas: true, sem_bonus: true, leitor: quem.atual.map(String::from), sem_politica: quem.sem_politica, ..Default::default() }).map_err(e)?;
     out.push(format!("## Checagem de absorção  (projeto: {}; limiares: duplicata≥{dup:?}, substituir≥{sub:?}, relacionado≥{rel:?})\n", cur.unwrap_or("?")));
     let mut achou = false;
     for h in &hits {
