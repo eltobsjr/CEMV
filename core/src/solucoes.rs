@@ -650,3 +650,8 @@ pub(crate) fn para_comparar(v: &Path) -> R<Vec<(String, String)>> {
         })
         .collect())
 }
+
+/// (id, stack, versão) das soluções locais, para conferir contra as dependências atuais.
+pub(crate) fn versoes(v: &Path) -> R<Vec<(String, String, String)>> {
+    Ok(ler(v)?.solucoes.into_iter().map(|s| (s.caso.id, s.caso.stack, s.caso.versao)).collect())
+}

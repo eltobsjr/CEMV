@@ -93,7 +93,7 @@ fn citadas(frase: &str) -> BTreeMap<&'static str, String> {
 }
 
 /// `18` e `18.2` são compatíveis; `18` e `20` não. Sem versão não há conflito.
-fn versoes_compativeis(a: &str, b: &str) -> bool {
+pub(crate) fn versoes_compativeis(a: &str, b: &str) -> bool {
     a.is_empty() || b.is_empty() || a.split('.').zip(b.split('.')).all(|(x, y)| x == y)
 }
 

@@ -60,3 +60,17 @@ O texto lido é o negrito da seção `## Decisão`; na falta, o primeiro parágr
 Não são contradição, e aparecem em `descartados` com o motivo: decisão substituída ou inativa, proposta, validade encerrada, exceção declarada, componentes ou temas diferentes e períodos de validade separados. Só decisão aceita substitui outra. `contradiz:` declarado vale mesmo entre componentes diferentes. Data não define a vencedora.
 
 Limitações: não entende paráfrases nem escolhas fora dos vocabulários (use `escolhas:`); negação e frases com várias tecnologias podem esconder um conflito; evidências não são avaliadas; decisões registradas fora de notas próprias (perfil Essencial) não entram. No vault deste projeto, com 20 decisões, não houve apontamento; isso não mede a taxa de conflitos perdidos.
+
+## Conteúdo que pede revisão
+
+`cemv obsoletos [--json]` lê o vault atual e só aponta o que tem evidência local. Idade não conta.
+
+| Motivo | Evidência |
+|---|---|
+| `validade-vencida`, `revisao-vencida` | `valido-ate` ou `revisar-em` no passado |
+| `cita-superada` | nota vigente cita nota substituída |
+| `link-quebrado` | wikilink sem destino |
+| `arquivo-ausente` | caminho de código entre crases que não existe no projeto nem no vault |
+| `versao` | `escolhas` ou solução local com versão diferente da declarada em package.json, Cargo.toml, requirements.txt (`==`) ou pubspec.yaml |
+
+Devtracks e commits descrevem o passado e não são avaliados. Validade e citação superada dependem do papel da pasta no manifesto. Versões são lidas da raiz e um nível abaixo; arquivos de lock, faixas compostas e dependências com versões diferentes entre pacotes ficam de fora. No vault deste projeto apontou referências a scripts Python removidos no porte, que são reais.

@@ -218,6 +218,30 @@ fn ciclo_de_vida(vault: &Path, ind: &Indice) -> Ciclo {
     out
 }
 
+pub(crate) fn inativa(status: &str, substituida_por: &str) -> bool {
+    let st = status.trim().to_lowercase();
+    INATIVO.iter().any(|x| st.starts_with(x)) || !substituida_por.trim().is_empty()
+}
+
+/// Sinais de ciclo de vida para `obsoletos`: os mesmos do `check`, mais os links quebrados das notas de conhecimento.
+pub(crate) fn sinais_de_revisao(vault: &Path) -> Vec<Value> {
+    let ind = Indice::novo(vault);
+    let ciclo = ciclo_de_vida(vault, &ind);
+    let mut out: Vec<Value> = ciclo.vencida.iter()
+        .map(|(rel, chave, dia)| json!({"nota": rel, "motivo": if chave == "valido-ate" { "validade-vencida" } else { "revisao-vencida" }, "detalhe": format!("{chave} {dia}")}))
+        .collect();
+    out.extend(ciclo.cita.iter().map(|x| json!({"nota": x[0], "motivo": "cita-superada", "detalhe": x[1]})));
+    for rel in &ind.notas {
+        let Ok(t) = nota::ler_arquivo(&vault.join(rel)) else { continue };
+        let (fm, corpo) = nota::ler(&t);
+        if !["decisao", "feature", "rfc", "padrao", "nota"].contains(&campo(&fm, "tipo").as_str()) || inativa(&campo(&fm, "status"), &campo(&fm, "substituida-por")) {
+            continue;
+        }
+        out.extend(ind.links(corpo).into_iter().filter(|l| !ind.resolve(l)).map(|l| json!({"nota": rel, "motivo": "link-quebrado", "detalhe": l})));
+    }
+    out
+}
+
 /// (erros, avisos) de UMA nota recém-gravada.
 pub fn validar_nota(caminho: &Path) -> (Vec<String>, Vec<String>) {
     let (mut erros, mut avisos) = (Vec::new(), Vec::new());

@@ -81,7 +81,7 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 - [x] Ampliar de 14 para 100 casos de referência
 - [x] Encontrar duplicatas
 - [x] Sinalizar decisões contraditórias
-- [ ] Detectar conteúdo obsoleto
+- [x] Detectar conteúdo obsoleto
 - [ ] Consolidar por prévia aprovada com originais preservados
 - [ ] Versionar conhecimento e registrar substituições
 - [ ] Propagar exclusão e revogação a índices, vetores e caches
