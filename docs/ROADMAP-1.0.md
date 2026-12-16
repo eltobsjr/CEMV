@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Progresso local até a fase 7
+## Progresso local até a fase 8
 
-64 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A próxima é a fase 8, interface.
+76 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. Resta medir a reordenação da fase 4. A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A próxima é a fase 9, validação e distribuição.
 
 ## Persistência e recuperação
 
@@ -146,18 +146,20 @@ Resultado: 92/100 com vetores contra 76/100 sem. Como o custo passa da linha de 
 
 ### Fase 8 · 0.19 — Construir a interface completa
 
-- [ ] Integrar barra lateral, seletor de projeto e navegação por teclado
-- [ ] Início com retomada, grafo e alertas preventivos
-- [ ] Pergunte à memória com fontes e orçamento
-- [ ] Projetos com seleção de perfil e prévia de migração
-- [ ] Quadro com kanban, agenda, calendário e lista
-- [ ] Specs e testes com aprovação de comandos e evidências
-- [ ] Biblioteca com soluções, falhas e compatibilidade
-- [ ] Leitor e editor de notas com relações e backlinks
-- [ ] Grafo interativo com filtros e relações entre projetos
-- [ ] Insights com divergências e evolução temporal
-- [ ] Saúde da memória com índice, métricas e consolidação
-- [ ] Configurações de privacidade, IA e assistentes
+- [x] Integrar barra lateral, seletor de projeto e navegação por teclado
+- [x] Início com retomada, grafo e alertas preventivos
+- [x] Pergunte à memória com fontes e orçamento
+- [x] Projetos com seleção de perfil e prévia de migração
+- [x] Quadro com kanban, agenda, calendário e lista
+- [x] Specs e testes com aprovação de comandos e evidências
+- [x] Biblioteca com soluções, falhas e compatibilidade
+- [x] Leitor e editor de notas com relações e backlinks
+- [x] Grafo interativo com filtros e relações entre projetos
+- [x] Insights com divergências e evolução temporal
+- [x] Saúde da memória com índice, métricas e consolidação
+- [x] Configurações de privacidade, IA e assistentes
+
+Feito em 16/12/2026 na pasta `desktop/`; limites e medidas no [registro da fase](FASE-8.md).
 
 **Aceite.** Última fase de desenvolvimento. Testar as 11 telas com dados do motor e comparar recursos com o aplicativo atual, incluindo agenda, calendário, lista e filtros.
 

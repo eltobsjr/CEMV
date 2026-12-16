@@ -1,0 +1,28 @@
+[package]
+name = "cemv-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# um binário só: com argumentos é o comando `cemv`, sem argumentos é a janela
+[[bin]]
+name = "cemv"
+path = "src/main.rs"
+
+[features]
+vetores = ["cemv-core/vetores"]
+
+[build-dependencies]
+tauri-build = { version = "2.1", features = [] }
+
+[dependencies]
+cemv-core = { path = "../core" }
+tauri = { version = "2.5", features = [] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+
+[workspace]

@@ -4,6 +4,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+- [Fase 8](docs/FASE-8.md) · janela nova em `desktop/`, sem código do Opensidian: 11 telas sobre o motor, grafo como fundo, paleta de comandos e prévia antes de gravar. O app anterior continua em `app/`.
+
 - [Fase 7](docs/FASE-7.md) · validação de escala e reconstrução do SQLite, referências restritas sem caminhos e exclusão de arquivos simbólicos na coleta.
 
 - [Fase 6](docs/FASE-6.md) · contrato local cemv.v1 para Codex, Claude e outros clientes, com contexto autorizado e histórico de decisões e provas.

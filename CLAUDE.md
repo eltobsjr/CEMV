@@ -34,6 +34,7 @@ Este projeto é o **CEMV** (antes SecondBrain; desde a 0.10 o plugin se chama `c
 
 - **Um binário só, em Rust.** O motor (todos os comandos `cemv ...`) fica em `core/` (crate `cemv-core`, MIT); o app (fork do Opensidian, GPL-3.0-or-later, origem em `app/UPSTREAM.md`) fica em `app/` e usa o motor como biblioteca. As skills e os hooks chamam `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`, instalado por `scripts/install-tools.sh`. Não existe mais motor em Python: ele está na tag git `python-final`.
 - Compilar e testar (o `cargo` roda de dentro da pasta): `(cd core && cargo test)`, `(cd app/src-tauri && cargo build --release && cargo test)`. Os modelos do setup ficam em `modelos/` e são embutidos no binário: mudar um exige recompilar.
+- Janela nova: `desktop/` (Tauri, JS sem build, sem código do Opensidian). Regra de tela mora em `core/src/tela.rs`; teste com `desktop/dev/demo.sh`, que isola HOME, XDG e banco. Ver `docs/FASE-8.md`.
 - Comando novo no motor: módulo próprio em `core/src/`, entrada no `match` de `core/src/cli_main.rs` e linha no texto de uso (`AJUDA`). Telas do app: `app/ui/cemv-*.js` e `app/src-tauri/src/cemvui.rs`; mudanças em arquivo do upstream ficam registradas em `app/UPSTREAM.md`.
 - Orçamento de contexto: `cemv orcamento`; o teste `core/tests/orcamento_skills.rs` cobra o teto por skill e o total.
 - Antes de propor commit, rode `(cd core && cargo test)`, `(cd app/src-tauri && cargo test)` e `python3 -I -m unittest discover -s tests` (este só confere documentação e backup).
