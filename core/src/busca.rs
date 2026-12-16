@@ -40,6 +40,8 @@ pub struct Achado {
     pub score: f64,
     pub cos: Option<f64>,
     pub cover: f64,
+    /// Similaridade por significado, quando há modelo e o trecho passou do limiar.
+    pub sim: Option<f32>,
     pub row: Linha,
     pub consulta: Option<String>,
 }
@@ -58,6 +60,21 @@ pub struct Filtro {
     pub leitor: Option<String>,
     /// Consulta do próprio dono, ou coleção já filtrada por autorização.
     pub sem_politica: bool,
+    /// Caminhos sensíveis a tempo (hook de sessão) não carregam o modelo.
+    pub sem_vetores: bool,
+}
+
+/// Cobertura de termos a partir da qual a busca por palavras é evidência.
+pub const COBERTURA_SUFICIENTE: f64 = 0.6;
+const PESO_SIG: f64 = 1.0;
+const GANHO_SIG: f64 = 0.5;
+
+impl Achado {
+    /// Há base para responder com este resultado?
+    pub fn suficiente(&self) -> bool {
+        self.cover >= COBERTURA_SUFICIENTE
+            || self.sim.is_some_and(|s| crate::vetores::modelo().is_some_and(|m| s >= m.config.evidencia))
+    }
 }
 
 /// `30d`, `2w`, `3m`, `1y` viram data ISO; outro texto passa como está.
@@ -88,7 +105,28 @@ fn interrogacoes(n: usize) -> String {
     vec!["?"; n].join(",")
 }
 
+/// Busca por palavras; o modelo só entra (e só é carregado) quando ela não traz evidência suficiente.
 pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<Vec<Achado>> {
+    let lexical = rodar(c, consulta, k, f, None)?;
+    if f.sem_vetores || lexical.first().is_some_and(|h| responde_por_palavras(consulta, &h.row)) {
+        return Ok(lexical);
+    }
+    let Some(m) = crate::vetores::modelo() else { return Ok(lexical) };
+    if let Err(e) = crate::vetores::sincronizar(c) {
+        eprintln!("cemv: vetores incompletos ({e}); usando os que existem");
+    }
+    rodar(c, consulta, k, f, Some(m))
+}
+
+/// O trecho tem a maioria de TODAS as palavras da pergunta? A cobertura do resultado não serve aqui:
+/// ela ignora palavra que o índice desconhece, justamente o caso da paráfrase.
+fn responde_por_palavras(consulta: &str, r: &Linha) -> bool {
+    let pedidas: Vec<String> = texto::tf(consulta).into_keys().filter(|t| !t.starts_with('~')).collect();
+    let tem: HashSet<String> = texto::tokens(&format!("{} {} {}", r.heading, r.text, r.title)).into_iter().collect();
+    !pedidas.is_empty() && pedidas.iter().filter(|t| tem.contains(*t)).count() as f64 >= COBERTURA_SUFICIENTE * pedidas.len() as f64
+}
+
+fn rodar(c: &Connection, consulta: &str, k: usize, f: &Filtro, modelo: Option<&crate::vetores::Modelo>) -> Result<Vec<Achado>> {
     static ENFASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Z]{2,6}\b|\b\w+[_\-.]\w+\b|\b[a-z]+[A-Z]\w*\b").unwrap());
     let qtf = texto::tf(consulta);
     if qtf.is_empty() {
@@ -162,6 +200,15 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
             }
         }
     }
+    // Significado: mesma regra de visibilidade, somada depois da penalidade por falta de palavras.
+    let mut por_sentido: HashMap<i64, (f32, f64)> = HashMap::new();
+    if let Some(m) = modelo {
+        let perto = crate::vetores::semelhantes(c, m, consulta, aberto, f.sem_politica, leitor, k * 12);
+        for (pos, (id, sim)) in perto.into_iter().filter(|x| x.1 >= m.config.limiar).enumerate() {
+            por_sentido.insert(id, (sim, PESO_SIG / (RRF_K + pos as f64) + GANHO_SIG * f64::from(sim - m.config.limiar)));
+            notas.entry(id).or_insert(0.0);
+        }
+    }
     // Restritas entram só pelos termos do título, ordenadas pela parte do título que casou.
     let mut por_titulo: Vec<(i64, f64)> = titulos.iter()
         .map(|(id, t)| (*id, wq.iter().filter(|(termo, _)| t.contains(**termo)).map(|(_, w)| *w).sum::<f64>()))
@@ -208,12 +255,13 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
         } else {
             r
         };
-        let mut cover = 1.0;
+        // sem palavra conhecida, um achado só por significado não cobre nada
+        let mut cover = if wq.is_empty() && por_sentido.contains_key(&cid) { 0.0 } else { 1.0 };
         if !wq.is_empty() {
             let tem: HashSet<String> = texto::tokens(&format!("{} {} {}", r.heading, r.text, r.title)).into_iter().filter(|t| !t.starts_with('~')).collect();
             cover = wq.iter().filter(|(t, _)| tem.contains(**t)).map(|(_, w)| *w).sum::<f64>() / total_wq;
             sc *= 0.2 + 0.8 * cover.powf(1.5);
-            if cover < f.cobertura_minima {
+            if cover < f.cobertura_minima && !por_sentido.contains_key(&cid) {
                 continue;
             }
         }
@@ -222,9 +270,11 @@ pub fn hibrida(c: &Connection, consulta: &str, k: usize, f: &Filtro) -> Result<V
             let kb = b(&r.kind).or_else(|| b(&r.tipo)).unwrap_or(1.0);
             sc *= 1.0 + (kb - 1.0) * cover;
         }
+        let sentido = por_sentido.get(&cid);
+        sc += sentido.map_or(0.0, |x| x.1);
         sc *= fator_idade(r, hoje);
         if melhor.get(&r.id).is_none_or(|a| sc > a.score) {
-            melhor.insert(r.id, Achado { score: sc, cos: cos.get(&cid).copied(), cover, row: r.clone(), consulta: None });
+            melhor.insert(r.id, Achado { score: sc, cos: cos.get(&cid).copied(), cover, sim: sentido.map(|x| x.0), row: r.clone(), consulta: None });
         }
     }
     let mut out: Vec<Achado> = melhor.into_values().collect();

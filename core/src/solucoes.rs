@@ -384,7 +384,7 @@ fn consultar(fs: &[Fonte], a: &Args, qs: &[String], externas: bool, k: usize) ->
         return Ok(vec![]);
     }
     let db = indice::indice_de_solucoes(&itens).map_err(erro)?;
-    let hits = busca::hibrida_multi(&db, qs, itens.len(), &busca::Filtro { sem_politica: true, ..Default::default() }).map_err(erro)?;
+    let hits = busca::hibrida_multi(&db, qs, itens.len(), &busca::Filtro { sem_politica: true, sem_vetores: true, ..Default::default() }).map_err(erro)?;
     let mut resultados: Vec<_> = hits
         .into_iter()
         .map(|h| itens[h.row.id as usize - 1].clone())

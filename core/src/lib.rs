@@ -41,6 +41,8 @@ pub mod avaliar;
 pub mod solucoes;
 
 mod duplicatas;
+mod contexto;
 mod contradicoes;
 mod obsoletos;
 mod versoes;
+pub mod vetores;

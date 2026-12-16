@@ -272,6 +272,9 @@ create table if not exists idf(term text primary key, v real);
 create table if not exists edges(src integer, dst integer, type text, score real, origin text);
 create index if not exists edges_src on edges(src); create index if not exists edges_dst on edges(dst);
 create table if not exists todos(note_id integer, text text, norm text, checked integer, line integer);
+create table if not exists vetores(chunk_id integer primary key, modelo text, dim integer, v blob);
+-- vale para qualquer binário que abra o banco: id de trecho é reaproveitado e não pode herdar vetor alheio
+create trigger if not exists vetores_saem after delete on chunks begin delete from vetores where chunk_id=old.id; end;
 ";
 
 fn so_dono(p: &Path, modo: u32) {
@@ -442,7 +445,7 @@ pub fn indexar(a: &Ambiente, completo: bool) -> Result<(Connection, Relatorio)> 
     let ev: Option<String> = c.query_row("select v from meta where k='edges-version'", [], |r| r.get(0)).optional()?;
     let arestas_velhas = ev.as_deref() != Some(VERSAO_ARESTAS);
     if completo {
-        for t in ["notes", "chunks", "chunks_fts", "chunks_fts_r", "post", "idf", "edges", "todos"] {
+        for t in ["notes", "chunks", "chunks_fts", "chunks_fts_r", "vetores", "post", "idf", "edges", "todos"] {
             c.execute(&format!("delete from {t}"), [])?;
         }
     }

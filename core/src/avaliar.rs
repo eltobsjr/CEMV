@@ -10,7 +10,7 @@ use crate::busca::{self, Achado, Filtro};
 use crate::indice::{self, Ambiente};
 use serde_json::{json, Value};
 
-const ABSTENCAO: f64 = 0.6;
+const ABSTENCAO: f64 = busca::COBERTURA_SUFICIENTE;
 const MIN_CASOS: usize = 50;
 
 /// Intervalo de confiança de Wilson (95%) para k acertos em n casos.
@@ -41,7 +41,7 @@ fn avaliar(caso: &[Value], res: &[Achado]) -> (bool, Option<usize>, String) {
     let txt = |i: usize| caso.get(i).and_then(Value::as_str).unwrap_or("");
     let tipo = if txt(4).is_empty() { "acha" } else { txt(4) }.to_string();
     if tipo == "nenhuma" {
-        return (res.first().is_none_or(|h| h.cover < ABSTENCAO), None, tipo);
+        return (res.first().is_none_or(|h| !h.suficiente()), None, tipo);
     }
     let pos = res.iter().position(|h| casa(h, txt(1))).map(|i| i + 1);
     let mut ok = pos.is_some_and(|p| p <= 3);
@@ -65,6 +65,7 @@ pub fn rodar(amb: &Ambiente, a: &Args) -> Result<(), String> {
     }).transpose()?;
     let mut tempos = Vec::new();
     let mut posicoes = Vec::new();
+    let mut sims = Vec::new();
     macro_rules! diga {
         ($($x:tt)*) => { if !como_json { println!($($x)*) } };
     }
@@ -79,6 +80,8 @@ pub fn rodar(amb: &Ambiente, a: &Args) -> Result<(), String> {
         let res = busca::hibrida(&c, txt(0), 8, &f).map_err(|x| e(&x))?;
         tempos.push(inicio.elapsed().as_secs_f64() * 1000.0);
         let (ok, pos, tipo) = avaliar(caso, &res);
+        // similaridade do esperado (ou do primeiro, sem esperado), para calibrar os limiares do modelo
+        sims.push(json!([tipo, pos.map_or_else(|| res.first(), |p| res.get(p - 1)).and_then(|h| h.sim)]));
         ok_total += ok as usize;
         let t = por_tipo.entry(tipo.clone()).or_default();
         t.0 += 1;
@@ -108,7 +111,8 @@ pub fn rodar(amb: &Ambiente, a: &Args) -> Result<(), String> {
     let (ausentes, certas) = por_tipo.get("nenhuma").copied().unwrap_or_default();
     let resumo = json!({"casos": n, "passou": ok_total, "por_tipo": por_tipo.iter().map(|(k, v)| (k.clone(), json!([v.1, v.0]))).collect::<serde_json::Map<_, _>>(),
         "hit3": taxa(h3, n_busca), "hit5": taxa(h5, n_busca), "mrr": (n_busca > 0).then(|| rr / n_busca as f64),
-        "abstencao": taxa(certas, ausentes), "latencia_p95_ms": percentil(tempos, 0.95), "posicoes": posicoes});
+        "abstencao": taxa(certas, ausentes), "latencia_p95_ms": percentil(tempos, 0.95), "posicoes": posicoes, "similaridades": sims,
+        "modelo": crate::vetores::modelo().map(|m| m.config.id())});
     if como_json {
         println!("{resumo}");
         return Ok(());

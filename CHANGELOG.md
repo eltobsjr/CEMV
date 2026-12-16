@@ -4,6 +4,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+- Fase 4 · busca por significado local e opcional (feature `vetores`, `scripts/install-modelo.sh`) e `cemv contexto`, com citação por seção e revisão, orçamento de tokens e omissões explicadas. Veja o [guia](docs/FASE-4.md).
 - Fase 3 · `cemv duplicatas`, `contradicoes`, `obsoletos`, `consolidar` e `versao`; métricas em `cemv eval` e linha de base sintética de 100 casos. Veja o [guia](docs/FASE-3.md).
 - Exclusão e revogação saem de todos os derivados do índice; ligações, estatísticas de busca e comparações não cruzam para vault restrito.
 - Correção de privacidade: o corpo de nota restrita a títulos deixa de ser usado para encontrá-la a partir de outro projeto.

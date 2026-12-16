@@ -14,6 +14,7 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
   duplicatas [--min 0.75] [--limit 20] [--json] (notas e soluções locais)
+  contexto <pergunta> [--orcamento N] [--limit K] [--json] (trechos citados, omissões e suficiência)
   contradicoes [--json] (decisões em conflito no projeto atual)
   obsoletos [--json] (o que pede revisão, com a evidência)
   consolidar <principal> <redundante> [--revisao HASH --motivo M --sim] | consolidar desfazer <id> --sim
@@ -114,7 +115,12 @@ fn rodar(args: &[String]) -> Result<(), String> {
         return Ok(());
     }
     if cmd == "index" {
-        let (_, r) = s(indice::indexar(&amb, a.tem("--full")))?;
+        let (c, r) = s(indice::indexar(&amb, a.tem("--full")))?;
+        // com modelo instalado, `index` adianta os vetores para a primeira busca não esperar
+        let vetores = crate::vetores::sincronizar(&c).map_err(|e| format!("vetores: {e}"))?;
+        if vetores > 0 {
+            println!("xmem: {vetores} vetor(es) gerado(s)");
+        }
         println!("xmem: {} notas, {} trechos, {} projetos ({} reindexadas, {} removidas) -> {}", r.notas, r.trechos, r.projetos, r.reindexadas, r.removidas, amb.banco.display());
         for (v, n) in r.colisoes {
             println!("xmem: ⚠ dois vaults na mesma pasta-mãe; {} entrou como projeto `{n}`.", v.display());
@@ -227,6 +233,9 @@ fn rodar(args: &[String]) -> Result<(), String> {
     if cli_memoria::COMANDOS.contains(&cmd) {
         let (c, _) = s(indice::indexar(&amb, false))?;
         return cli_memoria::rodar(&amb, &c, &a, &cwd);
+    }
+    if cmd == "contexto" {
+        return crate::contexto::rodar(&amb, &cwd, &a);
     }
     if cmd == "search" || cmd == "recall" {
         return buscar(&amb, &a, &cwd, cmd == "recall");

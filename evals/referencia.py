@@ -1,6 +1,7 @@
 """Executa a referência sintética com HOME e banco descartáveis.
 
-Uso: referencia.py BINARIO [--gravar-base]. Compara com evals/linha-base.json e sai com código 1
+Uso: referencia.py BINARIO [--gravar-base] [--modelo PASTA] [--validacao] [--sims]. Com --modelo, mede a
+busca por significado (binário com a feature `vetores`). --validacao usa os casos separados em validacao.txt. Compara com evals/linha-base.json e sai com código 1
 em falha de isolamento. Latência depende da máquina: serve de acompanhamento, não de aprovação.
 """
 import hashlib
@@ -65,6 +66,8 @@ def relatorio(categorias, posicoes, tempos):
 def executar(raiz):
     grupos = carregar()
     env = {"HOME": str(raiz), "CEMV_XMEM_DB": str(raiz / "indice.db")}
+    if MODELO:
+        env["CEMV_MODELO"] = str(MODELO)
 
     def projeto(nome, politica):
         pasta = raiz / "dev" / nome / (nome + "SecondBrain")
@@ -123,6 +126,8 @@ def executar(raiz):
         certos, total = r["por_tipo"][{"ausente": "nenhuma", "atual": "atual"}.get(tipo, "acha")]
         categorias[tipo] = certos
         posicoes += r["posicoes"]
+        if "--sims" in sys.argv:
+            print("SIMS", json.dumps([[tipo, s] for _, s in r["similaridades"]]))
         tempos["busca " + tipo] = [r["latencia_p95_ms"]]
         print(tipo, f"{certos}/{total}")
 
@@ -174,7 +179,38 @@ def executar(raiz):
         raise SystemExit(1)
 
 
+def validacao(raiz):
+    """Paráfrases e perguntas sem resposta que não foram usadas para ajustar nada."""
+    grupos = {}
+    for linha in Path(__file__).with_name("validacao.txt").read_text(encoding="utf8").splitlines():
+        if linha.startswith("["):
+            grupo = grupos.setdefault(linha[1:-1], [])
+        else:
+            grupo.append(linha.split("|"))
+    env = {"HOME": str(raiz), "CEMV_XMEM_DB": str(raiz / "indice.db")}
+    if MODELO:
+        env["CEMV_MODELO"] = str(MODELO)
+    for nome in ("origem", "destino"):
+        pasta = raiz / "dev" / nome / (nome + "SecondBrain")
+        pasta.mkdir(parents=True)
+        (pasta / "_secondbrain.md").write_text("---\nschema: 2\ncrossmem: completo\n---\n")
+    origem = raiz / "dev/origem/origemSecondBrain"
+    casos = []
+    for i, (doc, consulta) in enumerate(grupos["pares"]):
+        (origem / f"par-{i:02}.md").write_text("# " + doc)
+        casos.append([consulta, f"par-{i:02}.md", None, consulta, "acha"])
+    casos += [[q[0], "", None, q[0], "nenhuma"] for q in grupos["ausentes"]]
+    arq = raiz / "validacao.json"
+    arq.write_text(json.dumps(casos))
+    r = json.loads(subprocess.run([BIN, "eval", "--local", str(arq), "--json"], cwd=origem.parent, env=env,
+                                  text=True, capture_output=True, check=True).stdout)
+    if "--sims" in sys.argv:
+        print("SIMS", json.dumps(r["similaridades"]))
+    print(json.dumps({k: r[k] for k in ("por_tipo", "hit3", "hit5", "mrr", "abstencao", "latencia_p95_ms", "modelo")}))
+
+
 if __name__ == "__main__":
     BIN = Path(sys.argv[1]).resolve()
+    MODELO = Path(sys.argv[sys.argv.index("--modelo") + 1]).resolve() if "--modelo" in sys.argv else None
     with tempfile.TemporaryDirectory() as tmp:
-        executar(Path(tmp))
+        (validacao if "--validacao" in sys.argv else executar)(Path(tmp))

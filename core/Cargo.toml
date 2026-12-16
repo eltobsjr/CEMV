@@ -20,5 +20,11 @@ libc = "0.2"
 yaml-rust2 = "0.10"
 unicode-normalization = "0.1"
 unicode-general-category = "1"
+# só com a feature `vetores`: o ONNX Runtime é carregado em execução, nada é baixado na compilação
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["std", "load-dynamic", "api-24"] }
+tokenizers = { version = "0.22", optional = true, default-features = false, features = ["fancy-regex"] }
+
+[features]
+vetores = ["dep:ort", "dep:tokenizers"]
 
 [workspace]

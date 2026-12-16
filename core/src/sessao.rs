@@ -309,7 +309,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
             out.push(format!("Candidatas ao quadro: {}. {} (pergunte uma vez; `board add` só depois do sim)", t.join("; "), quadro::PERGUNTA));
         }
     }
-    let mut hits = busca::hibrida(c, &q, 6, &Filtro { projeto: Some(cur.clone()), leitor: Some(cur.clone()), ..Default::default() }).map_err(e)?;
+    let mut hits = busca::hibrida(c, &q, 6, &Filtro { projeto: Some(cur.clone()), leitor: Some(cur.clone()), sem_vetores: true, ..Default::default() }).map_err(e)?;
     // o banco aberto só para leitura pode estar atrasado: o que sumiu ou mudou de política fica de fora
     let atual = |h: &Achado| Path::new(&h.row.path).is_file() && indice::politica_viva(&h.row.vault) == Some(h.row.policy.as_str());
     hits.retain(|h| h.row.kind != "quadro" && atual(h));
@@ -320,7 +320,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
         out.push(format!("Notas relevantes: {}", v.join("; ")));
     }
     // precedentes: só título e link, de qualquer vault; `nenhum` nunca aparece
-    let f = Filtro { menos_projeto: Some(cur.clone()), cobertura_minima: 0.34, leitor: Some(cur.clone()), ..Default::default() };
+    let f = Filtro { menos_projeto: Some(cur.clone()), cobertura_minima: 0.34, leitor: Some(cur.clone()), sem_vetores: true, ..Default::default() };
     if let Ok(mut prec) = busca::hibrida(c, &q, 2, &f) {
         prec.retain(|h| atual(h));
         registrar_uso(a, "precedentes", &cur, &prec.iter().map(|h| json!(busca::referencia(&h.row))).collect::<Vec<_>>());

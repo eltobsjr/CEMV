@@ -8,7 +8,7 @@ Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-c
 
 ## Fases 0 a 3 validadas localmente
 
-33 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md) e a [fase 3](FASE-3.md). A instalação global permanece inalterada. A próxima é a fase 4, RAG híbrido local, contra a linha de base em `evals/linha-base.json`.
+43 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A próxima é a fase 5, SDD, TDD e prevenção.
 
 ## Persistência e recuperação
 
@@ -92,19 +92,21 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 
 ### Fase 4 · 0.15 — RAG híbrido local
 
-- [ ] Avaliar sqlite-vec no mesmo SQLite
-- [ ] Comparar modelos multilíngues locais em português
-- [ ] Gerar vetores incrementalmente por hash, modelo e revisão
-- [ ] Fragmentar por seção e manter contexto autorizado
-- [ ] Fundir TF-IDF, FTS5 e similaridade vetorial com RRF
-- [ ] Expandir relações autorizadas do grafo
+- [x] Avaliar sqlite-vec no mesmo SQLite
+- [x] Comparar modelos multilíngues locais em português
+- [x] Gerar vetores incrementalmente por hash, modelo e revisão
+- [x] Fragmentar por seção e manter contexto autorizado
+- [x] Fundir TF-IDF, FTS5 e similaridade vetorial com RRF
+- [x] Expandir relações autorizadas do grafo
 - [ ] Medir o custo e benefício de reordenar resultados
-- [ ] Priorizar evidência atual na seleção de contexto
-- [ ] Limitar tokens e explicar omissões
-- [ ] Citar nota, seção e revisão ou indicar evidência insuficiente
-- [ ] Preservar busca offline sem modelo
+- [x] Priorizar evidência atual na seleção de contexto
+- [x] Limitar tokens e explicar omissões
+- [x] Citar nota, seção e revisão ou indicar evidência insuficiente
+- [x] Preservar busca offline sem modelo
 
 **Aceite.** Comparar os mesmos casos com e sem vetores. Só ativar a opção se melhorar equivalências sem degradar termos exatos, privacidade ou o orçamento de recursos definido na linha de base.
+
+Resultado: 92/100 com vetores contra 76/100 sem. Como o custo passa da linha de base, a opção fica desligada por padrão. Ver [fase 4](FASE-4.md).
 
 ### Fase 5 · 0.16 — SDD, TDD e prevenção
 
