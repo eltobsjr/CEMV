@@ -184,3 +184,21 @@ fn boas_vindas_aparece_so_ate_concluir_e_nao_grava_regra() {
     assert_eq!(chamar(&a, "boas_vindas", json!({})).unwrap()["feito"], true);
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn preparar_so_aceita_projeto_sem_vault_dentro_da_casa() {
+    let (a, base, loja) = cenario("preparar");
+    let novo = base.join("home/dev/blog");
+    fs::create_dir_all(novo.join(".git")).unwrap();
+    let l = chamar(&a, "sem_cemv", json!({})).unwrap();
+    let nomes: Vec<&str> = l["projetos"].as_array().unwrap().iter().map(|p| p["nome"].as_str().unwrap()).collect();
+    assert_eq!(nomes, ["blog"]);
+    let r = chamar(&a, "preparar", json!({"pasta": "~/dev/blog", "perfil": "essencial"})).unwrap();
+    assert!(r["prompt"].as_str().unwrap().contains("perfil essencial"));
+    for ruim in [json!({"pasta": "~/dev/nao-existe"}), json!({"pasta": "/"}), json!({"pasta": a.home}),
+        json!({"pasta": loja.parent().unwrap()}), json!({"pasta": novo, "perfil": "outro"})] {
+        assert!(chamar(&a, "preparar", ruim.clone()).is_err(), "{ruim}");
+    }
+    assert!(!novo.join("blogSecondBrain").exists(), "a janela não cria nada");
+    fs::remove_dir_all(base).unwrap();
+}

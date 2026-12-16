@@ -82,7 +82,7 @@ bash <pasta-do-plugin>/scripts/install-tools.sh --check    # confere: tem de ter
 
 O instalador grava `~/.local/share/cemv/bin/cemv` (as skills o chamam como `"${SB:-$HOME/.local/share/cemv/bin}/cemv"`) e, quando o binário é o da janela, o atalho "CEMV" no menu e os ícones. `cemv` sem argumentos abre a janela; `cemv <comando>` roda o comando sem abrir nada.
 
-**Na primeira abertura**, a janela mostra as boas-vindas em seis passos: o que o CEMV faz, os projetos encontrados, o que cada um mostra aos outros, as regras para todos, os assistentes e a busca por significado. Nada é gravado sem confirmação, dá para pular e refazer em Ajustes.
+**Na primeira abertura**, a janela mostra as boas-vindas em sete passos: o que o CEMV faz, os projetos encontrados, os que ainda não usam o CEMV (com um botão que abre o assistente escolhido para configurá-los, perguntando), o que cada um mostra aos outros, as regras para todos, os assistentes e a busca por significado. Nada é gravado sem confirmação, dá para pular e refazer em Ajustes.
 
 <p align="center"><img src="assets/screenshots/boas-vindas.png" alt="Boas-vindas, passo das regras para todos os projetos" width="70%"></p>
 

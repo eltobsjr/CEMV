@@ -166,8 +166,9 @@ TELAS.projetos = async () => {
       acao('Perfil', () => mudarPerfil(p.nome)), acao('Privacidade', () => mudarPolitica(p.nome))));
   return el;
 }));
-  if (!antigos.length) return grade;
-  return h('div', { class: 'pilha' }, grade, painel('Vaults sem manifesto', 'Ainda no formato antigo: fora do índice até migrar',
+  const novos = painel(null, null, await projetosSemCemv());
+  if (!antigos.length) return h('div', { class: 'pilha' }, grade, novos);
+  return h('div', { class: 'pilha' }, grade, novos, painel('Vaults sem manifesto', 'Ainda no formato antigo: fora do índice até migrar',
     antigos.map((v) => linha({ titulo: v.vault.split('/').pop(), sub: `${v.notas} nota(s) · ${v.vault}`, cor: 'warn', extra: botao('Prévia de migração', () => previaMigracao(v)) }))));
 };
 

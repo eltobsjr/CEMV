@@ -51,4 +51,5 @@ pub mod tela;
 pub mod retomar;
 pub mod regras;
 pub mod boasvindas;
+pub mod preparar_projeto;
 mod assistente;

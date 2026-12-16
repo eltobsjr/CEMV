@@ -562,6 +562,12 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
     if op == "boas_vindas" {
         return crate::boasvindas::dados(amb);
     }
+    if op == "sem_cemv" {
+        return crate::preparar_projeto::sem_cemv(amb);
+    }
+    if op == "preparar" {
+        return crate::preparar_projeto::preparar(amb, p);
+    }
     if op == "boas_vindas_concluir" {
         return crate::boasvindas::concluir(amb);
     }

@@ -62,7 +62,7 @@ pub fn dado(home: &Path, nome: &str) -> PathBuf {
     if !novo.exists() && antigo.exists() { antigo } else { novo }
 }
 
-fn ignorar_extra(a: &Ambiente) -> HashSet<String> {
+pub(crate) fn ignorar_extra(a: &Ambiente) -> HashSet<String> {
     std::fs::read_to_string(a.dado("prune.txt"))
         .map(|t| t.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(String::from).collect())
         .unwrap_or_default()

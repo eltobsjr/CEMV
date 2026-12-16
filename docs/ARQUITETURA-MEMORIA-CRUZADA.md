@@ -119,6 +119,8 @@ A fonte é `regras.md` (no vault global, se existir; senão na pasta de dados). 
 
 A janela pergunta `boas_vindas`; sem a marca `boas-vindas.json` na pasta de dados, abre o passo a passo. As escritas usam as mesmas operações das outras telas, com as mesmas confirmações.
 
+`core/src/preparar_projeto.rs` acha pastas de projeto sem vault e, com o roteiro confirmado, abre o assistente no terminal (o mesmo lançador do Retomar). Só aceita pasta dentro da pasta pessoal e sem vault; quem cria os arquivos é o assistente, com o dono respondendo.
+
 ## 8.1 Quadro kanban (decisão 009, `core/src/quadro.rs`)
 
 Cartões **derivados** das caixas `- [ ]` (um por projeto + texto normalizado, vale a ocorrência mais recente) e decisões em `{vault}/quadro.md`, criado só quando alguém mexe, no formato do Obsidian Kanban (`## Coluna`, `- [ ] texto #P1 #etiqueta ^id`, campos `chave:: valor`).

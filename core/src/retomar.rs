@@ -75,12 +75,23 @@ pub(crate) fn executar(amb: &Ambiente, nome: &str, vault: &Path, pasta: &Path, p
         return Ok(json!({"pasta": pasta, "prompt": texto, "origem": origem, "terminal": terminal.map(|t| t.0),
             "agentes": agentes.iter().map(|(id, n, _)| json!([id, n])).collect::<Vec<_>>()}));
     }
+    abrir(amb, pasta, p)
+}
+
+/// Agentes encontrados nesta máquina e o terminal que abriria.
+pub(crate) fn disponiveis(amb: &Ambiente) -> Value {
+    let agentes: Vec<Value> = AGENTES.iter().filter(|(id, _)| achar(&amb.home, id).is_some()).map(|(id, n)| json!([id, n])).collect();
+    json!({"agentes": agentes, "terminal": TERMINAIS.iter().find(|t| achar(&amb.home, t).is_some())})
+}
+
+/// Abre o terminal na pasta com o agente e o prompt de `p`, já confirmados pelo dono.
+pub(crate) fn abrir(amb: &Ambiente, pasta: &Path, p: &Value) -> Result<Value, String> {
     let texto = p["prompt"].as_str().map(str::trim).unwrap_or("");
     if texto.is_empty() || texto.len() > MAX_PROMPT || texto.contains('\0') {
         return Err("prompt vazio ou longo demais".into());
     }
-    let (id, _, binario) = agentes.iter().find(|a| Some(a.0) == p["agente"].as_str()).ok_or("agente indisponível nesta máquina")?;
-    let (nome_terminal, caminho) = terminal.ok_or("não achei um terminal conhecido")?;
+    let (id, binario) = AGENTES.iter().filter(|a| Some(a.0) == p["agente"].as_str()).find_map(|(id, _)| achar(&amb.home, id).map(|c| (*id, c))).ok_or("agente indisponível nesta máquina")?;
+    let (nome_terminal, caminho) = TERMINAIS.iter().find_map(|t| achar(&amb.home, t).map(|c| (*t, c))).ok_or("não achei um terminal conhecido")?;
     let comando: Vec<String> = std::iter::once(binario.to_string_lossy().into_owned()).chain(do_agente(id, texto)).collect();
     let mut filho = Command::new(caminho).args(no_terminal(nome_terminal, &pasta.to_string_lossy(), &comando)).current_dir(pasta)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("o terminal não abriu: {e}"))?;
