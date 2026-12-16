@@ -9,6 +9,8 @@ argument-hint: "[título da proposta]"
 
 # CEMV — RFC
 
+> **Perfil:** siga `../../references/perfis.md`. Uma decisão arquitetural exige alternativas, contrato, teste e reversão em qualquer perfil.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Cria uma proposta formal de mudança técnica para revisar e discutir antes de implementar.

@@ -8,6 +8,8 @@ argument-hint: "[incidente]"
 
 # CEMV — Postmortem
 
+> **Perfil:** siga `../../references/perfis.md`. Registre impacto, causa, mitigação e prova. Incidente grave exige registro completo mesmo no Essencial.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Documenta um incidente com a estrutura padrão de post-mortem: o que aconteceu,

@@ -8,6 +8,8 @@ description: |
 
 # CEMV — Context
 
+> **Perfil:** siga `../../references/perfis.md`. No Essencial, priorize objetivo, próximo passo e prova no estado. Leia outros registros apenas se relevantes.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Briefing rápido de início de sessão. Foco em: onde estou, o que está aberto, o que fazer agora.

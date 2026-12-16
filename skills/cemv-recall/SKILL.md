@@ -9,6 +9,8 @@ argument-hint: "[descrição do problema]"
 
 # CEMV — Recall (memória cruzada)
 
+> **Perfil:** siga `../../references/perfis.md`. Use o perfil para limitar o contexto. Preserve o escopo de acesso e não abra outros vaults por ausência de índice.
+
 > **Ferramentas:** defina `$SB` conforme `../../references/vault-resolve.md`, seção 0. O índice é derivado dos `.md` e se atualiza sozinho.
 
 Procura, nos outros projetos, algo que resolva o problema atual. Os arquivos continuam sendo a fonte da verdade; o índice só localiza.

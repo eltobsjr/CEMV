@@ -37,7 +37,8 @@ Leia `{vault}/_secondbrain.md` (frontmatter YAML). Modelo completo em `reference
 - `extras:` são pastas próprias do projeto. **Respeite-as**: nunca as trate como desorganização.
 - `nomes:` convenção de nome por papel (ex.: `"NNN - Título"`). Siga-a ao criar arquivos.
 - `campos-extra:` frontmatter próprio do projeto por papel. Inclua ao criar; **preserve sempre ao editar**.
-- `modulos:` papéis ativos. Papel fora da lista → pergunte antes de criar a pasta ("o módulo X não está ligado neste projeto; ligar?") e, se confirmado, atualize o manifesto.
+- `perfil:` opcional. Consulte `perfis.md` e o mapa de `cemv perfil`. Sem a chave, mantenha o fluxo legado.
+- `modulos:` papéis ativos. Uma lista omitida usa os papéis do perfil. Papel fora da lista → pergunte antes de criar a pasta ("o módulo X não está ligado neste projeto; ligar?") e, se confirmado, atualize o manifesto.
 - `versionado:` `true` se o vault vai para o git; `false` se está no `.gitignore`.
 - `sensibilidade:` `alta` marca vault de startup/institucional: nunca sugerir versionar nem publicar; cuidado ao citar conteúdo fora do projeto.
 - `repos:` os repositórios git do projeto, um por linha, relativos à pasta do projeto (ao lado do vault): `- ds-evidencia ativo` ou `- referencias/antigo referencia`. `ativo` entra na conciliação (`cemv reconcile`); `referencia` é repositório antigo que só se consulta **quando o usuário pedir**. Sem a chave, o motor detecta repositórios até 2 níveis abaixo da pasta do projeto e trata os que estão numa pasta `referencias` como `referencia`. Um `.git` que o git não reconhece é sinalizado como inválido.

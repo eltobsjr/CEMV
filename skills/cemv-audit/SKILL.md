@@ -9,6 +9,8 @@ description: |
 
 # CEMV — Audit
 
+> **Perfil:** siga `../../references/perfis.md`. Não marque como falha um papel opcional ainda não ativado. Confira caminhos, perfil inválido e privacidade.
+
 Verifica a saúde do CEMV e identifica o que está desatualizado, inconsistente ou abandonado.
 
 ---

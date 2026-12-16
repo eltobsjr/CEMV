@@ -5,6 +5,7 @@ Fica na raiz do vault. Markdown com frontmatter YAML: abre no Obsidian e pode se
 ```markdown
 ---
 schema: 2
+# perfil: completo         # opcional. essencial | estruturado | completo. Omitir preserva o legado.
 versionado: false          # true = vault vai para o git (ex.: monorepo com vault dentro)
 sensibilidade: normal      # normal | alta (alta = startup/institucional: nunca versionar, atenção no backup)
 crossmem: completo         # completo | titulos | nenhum: o que OUTROS projetos veem na busca cruzada (padrão: titulos se sensibilidade alta)

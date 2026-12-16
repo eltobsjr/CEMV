@@ -192,6 +192,14 @@ class CemvMemoriaTest(unittest.TestCase):
 
 
 class SetupCompletoTest(unittest.TestCase):
+    def test_perfil_em_todas_as_skills(self):
+        for nome in os.listdir(os.path.join(RAIZ, "skills")):
+            if nome.startswith("cemv-"):
+                self.assertIn("../../references/perfis.md", ler("skills", nome, "SKILL.md"), nome)
+        self.assertIn("--definir", ler("skills", "cemv-setup", "SKILL.md"))
+        self.assertIn("reversão", ler("references", "perfis.md"))
+
+
     def test_setup_usa_deteccao_modos_modelos_e_conferencia(self):
         txt = ler("skills", "cemv-setup", "SKILL.md")
         for trecho in ("/cemv\" detectar", "rápido", "completo", "../../references/setup-entrevista.md", "cemv modelos", "conferir", "nunca sobrescreve"):

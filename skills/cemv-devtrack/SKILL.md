@@ -8,6 +8,8 @@ description: |
 
 # CEMV — Devtrack
 
+> **Perfil:** siga `../../references/perfis.md`. No Essencial, atualize somente o estado com uma entrada curta e dispense arquivo diário e índice, salvo pedido explícito.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é o vault e `{devtrack}`, `{estado}` etc. são os caminhos que o manifesto dá a cada papel.
 
 Gera o log de sessão no vault do projeto. O devtrack é um retrato de fim de sessão e **nunca é reescrito depois**. A parte mecânica fica no motor; aqui entra só o julgamento.

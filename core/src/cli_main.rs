@@ -13,6 +13,8 @@ const AJUDA: &str = "cemv (no binário do app, sem argumentos abre a janela)
   painel [projeto] [--json] | reconcile <projeto> [--json] [--aplicar A --sim]
   status | vaults | uso | continuidade [projeto] | precedentes <tema> | patterns | dups | graph [--layout --tarefas]
   global-init [--path P] | session-close [projeto] | auto rascunho-devtrack|rascunho-estado|avisos|semanal|migrar-dados|migrar <vault>
+  perfil <vault> [--definir essencial|estruturado|completo] [--ativar papel] [--sim] [--json]
+    [--equipe N] [--integracoes N] [--crossmem nenhum|titulos|completo (novo)] [--risco baixo|medio|alto] [--tarefa ajuste|feature|arquitetura]
   detectar [pasta] [--json] | modelos listar|preencher|conferir
   infer-manifest|gen-estado|add-frontmatter <vault> [--write] | build-index <vault> [--stdout]
   guard --staged|--tree|--range A..B|--pre-push|--historico|--instalar-hook | orcamento [--json] [--raiz D]
@@ -113,6 +115,7 @@ fn rodar(args: &[String]) -> Result<(), String> {
     }
     // setup: só olham a pasta apontada; não sincronizam o índice
     match cmd {
+        "perfil" => return crate::perfil::rodar(&amb, &a, &cwd),
         "detectar" => return detectar::rodar(&a, &cwd),
         "modelos" => {
             let codigo = modelos::rodar(&a, &cwd)?;

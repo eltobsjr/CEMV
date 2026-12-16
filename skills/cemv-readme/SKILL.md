@@ -8,6 +8,8 @@ description: |
 
 # CEMV — README
 
+> **Perfil:** siga `../../references/perfis.md`. Documente os comandos reais e a verificação. Não exponha notas pessoais nem exija módulos opcionais.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Gera um README.md completo e profissional usando o que o CEMV já sabe sobre o projeto.

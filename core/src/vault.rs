@@ -11,6 +11,7 @@ const SKIP_DIRS: &[&str] = &[".obsidian", ".git", ".trash", "node_modules", "imp
 
 #[derive(Debug, PartialEq)]
 pub struct Manifesto {
+    pub perfil: Option<String>,
     pub sens: String,
     pub crossmem: String,
     pub tdd_hook: String,
@@ -46,6 +47,12 @@ pub fn manifesto(texto: &str) -> Manifesto {
     };
     let mut invalidos = Vec::new();
     let mut invalido = |chave: &str, v: &str| invalidos.push(format!("{chave}: '{v}'"));
+    let perfil = g("perfil", "");
+    let perfil = match perfil.as_str() {
+        "" => None,
+        p if crate::perfil::PERFIS.contains(&p) => Some(perfil),
+        _ => { invalido("perfil", &perfil); None }
+    };
     let mut sens = g("sensibilidade", "normal");
     if !["normal", "baixa", "media", "alta"].contains(&sens.as_str()) {
         invalido("sensibilidade", &sens);
@@ -72,6 +79,7 @@ pub fn manifesto(texto: &str) -> Manifesto {
         }
     };
     Manifesto {
+        perfil,
         sens,
         crossmem,
         tdd_hook,

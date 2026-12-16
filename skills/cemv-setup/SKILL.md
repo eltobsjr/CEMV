@@ -9,6 +9,8 @@ argument-hint: "[--import-history | --estrutura]"
 
 # CEMV Setup
 
+> **Perfil:** siga `../../references/perfis.md`. Distinga profundidade da entrevista e perfil do vault. Execute o fluxo adaptativo abaixo antes de gerar arquivos.
+
 Configure a documentação persistente e a memória do Claude Code para este projeto.
 
 **Ordem obrigatória: detectar → explorar → perguntar → gerar. Não gere nada antes de concluir as perguntas.**
@@ -22,21 +24,23 @@ ls -d *SecondBrain/ 2>/dev/null
 ls *SecondBrain/_secondbrain.md 2>/dev/null
 ```
 
+**Troca de perfil com `--estrutura` ou pedido explícito** — use o fluxo adaptativo do Passo 2. Em vault sem manifesto, faça primeiro a migração assistida. Não recrie o vault para alterar o perfil.
+
 **Se encontrar uma pasta `{NomeProjeto}SecondBrain/`**, o projeto já foi configurado.
 Não refaça o setup do zero.
 
 - **Vault sem `_secondbrain.md`** (anterior ao esquema 2): rode a **migração assistida** de `../../references/vault-resolve.md` (seção 3) — inferir a estrutura que já existe, mostrar o plano, esperar confirmação, escrever só o manifesto. Respeite as pastas e nomes próprios do projeto.
-- **`--estrutura` em `$ARGUMENTS`**: mostre o manifesto atual e deixe o usuário ligar/desligar módulos, renomear papéis, registrar pastas em `extras` e ajustar `nomes`, `versionado` e `hooks`. Grave só o `_secondbrain.md`.
+- **`--estrutura` em `$ARGUMENTS`**: mostre o manifesto atual e deixe o usuário ligar/desligar módulos, renomear papéis, registrar pastas em `extras` e ajustar `nomes`, `versionado` e `hooks`. Para ajustes avulsos grave só o `_secondbrain.md`. Para trocar o perfil, siga a prévia do Passo 2.
 - **Caso contrário**, pergunte:
 
 > "Este projeto já tem um vault SecondBrain configurado ({NomeProjeto}SecondBrain/).
 > O que você quer fazer?
 > 1. Atualizar — revisar stack, regras e memória sem apagar o que existe
-> 2. Recriar — apagar e gerar tudo do zero (⚠️ perde devtracks e documentação existente)
+> 2. Mudar o perfil — preservar as notas e revisar os caminhos
 > 3. Cancelar"
 
 - Se escolher **Atualizar**: pule para o Passo 1 (explorar), depois Passo 2 (perguntar com os valores atuais pré-preenchidos), e no Passo 3 edite apenas os arquivos desatualizados — não sobrescreva devtracks, decisions, features ou HUs existentes.
-- Se escolher **Recriar**: avise claramente o que será perdido e aguarde confirmação antes de continuar.
+- Se escolher **Mudar o perfil**, siga o fluxo adaptativo e mantenha as definições de acesso.
 - Se escolher **Cancelar**: encerre sem fazer nada.
 
 **Se não encontrar**, siga o fluxo normal abaixo.
@@ -81,12 +85,22 @@ Pré-preencha as respostas com o que detectou no Passo 1 — o usuário só conf
 
 Design system (UI), banco e ORM (backend), plataformas (mobile), issue tracker (equipe), specs formais (HUs, RFCs, PRDs). No modo completo, a entrevista do tipo de projeto em `../../references/setup-entrevista.md` substitui esta lista.
 
+### Fluxo adaptativo
+
+Depois de identificar o projeto, informe a equipe conhecida e pergunte pelas integrações externas e pelo risco se isso afetar a decisão. Consulte o plano usando valores reais.
+
+```bash
+"${SB:-$HOME/.local/share/cemv/bin}/cemv" perfil "{vault}" --equipe N --integracoes N --risco baixo --json
+```
+
+Mostre motivos e aceite a escolha manual. Para um vault existente sem perfil, mantenha o legado salvo pedido de adoção. Para mudanças, mostre a prévia com `--definir essencial|estruturado|completo` usando um único valor. Confira alterações e aplique o mesmo comando com `--sim` só após aprovação. Na criação use `--crossmem` conforme a escolha abaixo. Nunca passe essa opção para um vault existente.
+
 ### Perguntas de estrutura (sempre)
 
 - **O vault vai para o git?** Pré-preencha **não** (vault pessoal, no `.gitignore`). Responda **sim** se a documentação é parte do projeto e a equipe a compartilha (ex.: monorepo com vault dentro). Grava `versionado` no manifesto.
 - **O projeto tem dados sensíveis?** (startup, cliente, instituição). Pré-preencha **normal**; **alta** grava `sensibilidade: alta`: o vault nunca é sugerido para versionamento. Lembre que, mesmo com `versionado: false`, uma equipe pode entrar depois — o `/cemv-audit` avisa.
 - **Este vault participa da memória cruzada?** `completo` (outros projetos veem o conteúdo), `titulos` (só título, projeto e data; **padrão** quando a sensibilidade é alta) ou `nenhum` (fora do índice). Grava `crossmem` no manifesto.
-- **Quais módulos usar?** `devtrack`, `decisoes`, `features`, `rfcs`, `prioridade`, `estado` (marque os que o projeto realmente usa; dá para ligar outros depois). Pré-marque `devtrack`, `decisoes`, `prioridade` e `estado`.
+- **Quais módulos usar?** `devtrack`, `decisoes`, `features`, `rfcs`, `prioridade`, `estado` (marque os que o projeto realmente usa; dá para ligar outros depois). Use os papéis do perfil escolhido. No Essencial, dispense esta pergunta se não houver personalizações.
 - **Já tem uma estrutura de pastas própria** (ex.: `docs/`, `requisitos/`)? Se sim, ela entra em `extras`, e os papéis podem apontar para os nomes que você já usa.
 
 ### Pergunta livre (sempre por último)
@@ -102,103 +116,11 @@ Design system (UI), banco e ORM (backend), plataformas (mobile), issue tracker (
 
 ---
 
-## Passo 3 — Gerar as 3 camadas
+## Passo 3 — Aplicar o perfil
 
-Use o idioma escolhido em **todos** os textos gerados.  
-O nome do vault é sempre `{NomeProjeto}SecondBrain` (sem espaço, CamelCase).
+Para um perfil escolhido, aplique a prévia aprovada, confira o manifesto, ajuste somente campos acordados de privacidade, módulos e caminhos e complete o estado. Proteja o vault pessoal no .gitignore antes de gravar notas. Em estrutura própria, mapeie primeiro os papéis no manifesto e só então aplique o perfil. No Essencial e no Estruturado pule os modelos e pastas automáticos abaixo. No Completo, preencha somente os documentos necessários. Camadas de memória externas são opcionais. Confira com `cemv check` e resuma apenas o que foi criado. Pare aqui, exceto por importação ou modelos pedidos.
 
-### Camada 1 — CLAUDE.md
-
-Crie `CLAUDE.md` na raiz do repositório. **Mantenha-o curto (abaixo de ~150 linhas):** só o que o Claude precisa em toda sessão. Detalhe longo vai para o vault, e regras específicas por pasta podem ir em `.claude/rules/*.md` com `paths:` no frontmatter (carregam só quando o Claude toca naqueles arquivos). Se o projeto já tem um CLAUDE.md, **não o sobrescreva**: mostre o que acrescentaria e peça confirmação.
-
-> **Modelo 1** (`../../references/setup-modelos.md`, seção "Modelo 1"): abra-o e preencha. Não o reproduza de memória.
-
----
-
-### Camada 2 — Vault Obsidian
-
-Crie a pasta `{NomeProjeto}SecondBrain/` na raiz do repositório.
-
-**`{NomeProjeto} — Visão Geral.md`**
-> **Modelo 2** (`../../references/setup-modelos.md`, seção "Modelo 2"): abra-o e preencha. Não o reproduza de memória.
-
-**`_secondbrain.md`** — manifesto do vault. Gere a partir de `../../references/manifest-template.md`, com `schema: 2`, `quadro: manual` (vault novo: nada entra no quadro sem o sim), `versionado`, `modulos` e `papeis` conforme as respostas, e `extras` se o usuário já tem estrutura própria. É o que permite que cada projeto tenha a estrutura que precisar.
-
-**`INDEX.md`** — rode `"${SB:-$HOME/.local/share/cemv/bin}/cemv" build-index {vault}` depois de criar as notas (mapa gerado; nunca editar à mão).
-
-**`ESTADO.md`** (se o módulo `estado` estiver ligado) — conforme `../../references/estado-format.md`, com "Agora: setup inicial em {data-de-hoje}".
-
-**`CHECKLIST.md`**
-```markdown
-# Checklist — {NomeProjeto}
-
-(vazio — preencher conforme necessário)
-```
-
-**Pastas dos módulos ligados** (criar com `.gitkeep`; use o caminho que o manifesto der a cada papel). Base: `devtrack/` e `prioridade/`.
-
-**Pastas adaptativas** (criar só se aplicável):
-- Frontend (React/Vue/Angular/Next/Svelte...): `components/`
-- Backend ou API: `api/`
-- Flutter/mobile: `telas/`
-- User stories / HUs / PRDs formais: `features/` (ou `HUs/` se o usuário usou essa nomenclatura)
-- Issue tracker (exceto "nenhum"): `tasks/`
-
-**`.gitignore`** — **somente se `versionado: false`**, adicionar ao existente (ou criar):
-```
-# CEMV — documentação pessoal local
-{NomeProjeto}SecondBrain/
-```
-
-Com `versionado: false` o vault é documentação pessoal de cada dev e fica fora do repositório. Com `versionado: true`, **não** altere o `.gitignore` e avise que o vault passa a ser público para quem acessa o repositório: nada de segredos nas notas (o `/cemv-audit` confere).
-
----
-
-### Camada 3 — Memória do Claude Code
-
-**Calcular o caminho** (regra de `../../references/vault-resolve.md`, seção 5 — todo caractere não alfanumérico vira `-`):
-
-```bash
-MEM="$HOME/.claude/projects/$(pwd | sed 's|[^A-Za-z0-9]|-|g')/memory"
-```
-
-Exemplo: `/home/user/dev/meu_projeto` → `~/.claude/projects/-home-user-dev-meu-projeto/memory/`
-
-Crie os arquivos abaixo nesse caminho.
-
----
-
-**`MEMORY.md`**
-```markdown
-# Memory Index
-
-- [Visão geral do projeto](project_overview.md) — Stack, objetivo e estrutura do {NomeProjeto}
-- [Idioma de comunicação](feedback_language.md) — Responder sempre em {idioma escolhido}
-{Se o usuário deu regras}: - [Regras e convenções](feedback_rules.md) — Regras definidas no setup inicial
-{Se equipe + issue tracker}: - [Ferramentas da equipe](project_tools.md) — Issue tracker e fluxo de colaboração
-```
-
----
-
-**`project_overview.md`**
-> **Modelo 3** (`../../references/setup-modelos.md`, seção "Modelo 3"): abra-o e preencha. Não o reproduza de memória.
-
----
-
-**`feedback_language.md`**
-> **Modelo 4** (`../../references/setup-modelos.md`, seção "Modelo 4"): abra-o e preencha. Não o reproduza de memória.
-
----
-
-**`feedback_rules.md`** *(somente se o usuário respondeu regras)*
-> **Modelo 5** (`../../references/setup-modelos.md`, seção "Modelo 5"): abra-o e preencha. Não o reproduza de memória.
-
----
-
-**`project_tools.md`** *(somente se equipe + issue tracker ≠ "nenhum")*
-> **Modelo 6** (`../../references/setup-modelos.md`, seção "Modelo 6"): abra-o e preencha. Não o reproduza de memória.
-
----
+Para a estrutura legada, leia `../../references/setup-legado.md` antes de gerar as três camadas. Preserve documentos e escolhas existentes.
 
 ## Passo 4b — Importar histórico de commits (flag `--import-history`)
 

@@ -1,5 +1,7 @@
 # TDD proporcional
 
+Risco alto ou arquitetura exigem tamanho grande e plano de reversão. Risco médio exige ao menos padrão. A regra independe do perfil do vault e do número de arquivos.
+
 Entre a Especificação e a Verificação fica a implementação. O teste vem antes do código, na medida do tamanho da tarefa. O que conta como prova é a verificação rodando (`cemv spec verificar`), nunca o agente dizer que testou.
 
 | Tamanho | Antes do código | Prova de que está pronto |

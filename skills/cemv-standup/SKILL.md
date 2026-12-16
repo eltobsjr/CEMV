@@ -8,6 +8,8 @@ description: |
 
 # CEMV — Standup
 
+> **Perfil:** siga `../../references/perfis.md`. No Essencial, use o estado e o git disponíveis. Não exija devtracks nem invente progresso.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Gera o texto de daily standup a partir do devtrack mais recente.

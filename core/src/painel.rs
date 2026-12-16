@@ -28,12 +28,18 @@ fn git(cwd: &Path, args: &[&str]) -> String {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
 }
 
+pub fn arquivo_estado(vault: &Path) -> Option<PathBuf> {
+    let papeis = crate::indice::papeis(vault);
+    let rel = papeis.get("estado").map_or("ESTADO.md", String::as_str);
+    dentro_do_vault(vault, rel).filter(|p| p.is_file())
+}
+
 pub fn estado(vault: &Path) -> Value {
-    let Some(p) = dentro_do_vault(vault, "ESTADO.md").filter(|p| p.is_file()) else { return json!({}) };
+    let Some(p) = arquivo_estado(vault) else { return json!({}) };
     let Ok(texto) = nota::ler_arquivo(&p) else { return json!({}) };
     let (fm, corpo) = nota::ler(&texto);
     let secao = |t: &str| -> String {
-        let re = Regex::new(&format!(r"## {t}\s*\n+(.+)")).unwrap();
+        let re = Regex::new(&format!(r"(?m)^## {t}[ \t]*\r?\n(?:[ \t]*\r?\n)*([^#\r\n][^\r\n]*)")).unwrap();
         re.captures(corpo).map(|c| c[1].trim().chars().take(200).collect()).unwrap_or_default()
     };
     let atualizado: String = fm.get("atualizado").map(|v| v.plano()).unwrap_or_default().chars().take(10).collect();

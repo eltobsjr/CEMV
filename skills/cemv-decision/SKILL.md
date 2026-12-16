@@ -9,6 +9,8 @@ argument-hint: "[decisão tomada]"
 
 # CEMV — Decision
 
+> **Perfil:** siga `../../references/perfis.md`. No Essencial, registre decisões simples em seção datada do estado. Use ADR quando pedido ou exigido pelo risco.
+
 > **Vault:** antes de ler ou gravar, resolva o vault e os caminhos conforme `../../references/vault-resolve.md` (manifesto `_secondbrain.md`; se faltar, migração assistida sem mover nada). Neste arquivo, `{vault}` é a pasta do vault e `{devtrack}`, `{decisoes}`, `{features}`, `{prioridade}` etc. são os caminhos que o manifesto dá a cada papel (sem manifesto, valem os padrões).
 
 Registra decisões técnicas e arquiteturais com contexto suficiente para entendê-las no futuro.

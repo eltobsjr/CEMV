@@ -31,6 +31,15 @@ impl Args {
         }
         Args { pos, op }
     }
+    pub fn validar_opcoes(&self, aceitas: &[&str]) -> Result<(), String> {
+        for (nome, valores) in &self.op {
+            if !aceitas.contains(&nome.as_str()) || valores.len() > 1
+                || (SEM_VALOR.contains(&nome.as_str()) && !valores.is_empty()) {
+                return Err(format!("opção inválida ou repetida: {nome}"));
+            }
+        }
+        Ok(())
+    }
     pub fn tem(&self, n: &str) -> bool {
         self.op.contains_key(n)
     }

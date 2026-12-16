@@ -76,7 +76,7 @@ pub fn ler_manifesto(v: &Path) -> std::io::Result<Manifesto> {
     nota::ler_arquivo(&v.join("_secondbrain.md")).map(|t| vault::manifesto(&t))
 }
 
-/// Papéis declarados no manifesto (`papeis:`), na ordem em que aparecem.
+/// Papéis declarados no manifesto, mais pastas reconhecidas nos vaults com perfil.
 pub fn papeis(v: &Path) -> IndexMap<String, String> {
     static FM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)\A---\r?\n(.*?)\r?\n---").unwrap());
     static SEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(papeis|extras):").unwrap());
@@ -84,6 +84,11 @@ pub fn papeis(v: &Path) -> IndexMap<String, String> {
     let mut out = IndexMap::new();
     let Ok(t) = nota::ler_arquivo(&v.join("_secondbrain.md")) else { return out };
     let Some(fm) = FM.captures(&t) else { return out };
+    if fm[1].lines().any(|l| l.starts_with("perfil:")) && vault::manifesto(&t).perfil.is_some() {
+        if let Ok(mapa) = crate::perfil::mapeados(v, &fm[1]) {
+            return mapa;
+        }
+    }
     let mut sec = String::new();
     for ln in texto::linhas(&fm[1]) {
         if let Some(c) = SEC.captures(ln) {

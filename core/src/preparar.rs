@@ -176,7 +176,10 @@ pub fn indice_do_vault(v: &Path) -> R<(String, usize)> {
         cabeca.push(String::new());
     }
     let total = cabeca.iter().chain(&corpo).filter(|l| l.starts_with("- [[")).count();
-    let retrato = if v.join("ESTADO.md").is_file() { " Retrato atual: [[ESTADO]]." } else { "" };
+    let estado = papeis.get("estado").map_or("ESTADO.md", String::as_str);
+    let retrato = if crate::painel::arquivo_estado(v).is_some() {
+        format!(" Retrato atual: [[{}]].", estado.trim_end_matches(".md"))
+    } else { String::new() };
     let mut out = vec!["---".to_string(), "tipo: indice".into(), format!("gerado: {}", Local::now().date_naive()), "gerado-por: cemv build-index".into(), "---".into(), String::new(),
         format!("# Índice — {nome}"), String::new(), "> Gerado automaticamente. **Não edite**; rode `cemv build-index` (o `/cemv-devtrack` já faz isso).".into(),
         format!("> Mapa de pastas e regras do vault: [[_secondbrain]].{retrato}"), String::new()];
@@ -321,7 +324,7 @@ fn plano_de_frontmatter(v: &Path, papeis: &IndexMap<String, String>) -> Vec<Ajus
 
 // ------------------------------------------------------------------ manifesto inferido
 
-const APELIDOS: &[(&str, &[&str])] = &[("devtrack", &["devtrack"]), ("decisoes", &["decisions", "decisoes", "decisões", "adr"]), ("features", &["features", "hus", "hu", "docs/hu"]),
+pub(crate) const APELIDOS: &[(&str, &[&str])] = &[("devtrack", &["devtrack"]), ("decisoes", &["decisions", "decisoes", "decisões", "adr"]), ("features", &["features", "hus", "hu", "docs/hu"]),
     ("rfcs", &["rfcs", "rfc"]), ("postmortems", &["postmortems", "postmortem"]), ("releases", &["releases"]), ("commits", &["commits"]),
     ("analise", &["analise", "análise"]), ("prioridade", &["prioridade", "prioridades"])];
 

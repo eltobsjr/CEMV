@@ -4,6 +4,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões se
 
 ## [Não lançado]
 
+### Vaults adaptativos da fase 1
+- Novo comando `cemv perfil` com sugestão explicada, prévia, aplicação explícita, ativação de pastas sob demanda e cópia do manifesto.
+- As 19 skills distinguem o perfil de documentação do risco da tarefa. O estado personalizado alimenta painel, hooks, índice e verificação.
+
 ### Estabilização da fase 0
 - O CI do motor busca o histórico completo para verificar os arquivos de terceiros, respeita o toolchain de core/ e usa o Cargo.lock.
 - A suíte verifica as skills, aliases, instalação limpa, atualização, hooks e restauração em ambiente isolado. A linha de base pode ser repetida com scripts/medir-motor.py.

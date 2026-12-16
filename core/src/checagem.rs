@@ -372,9 +372,12 @@ pub fn checar(a: &Ambiente, vault: &Path) -> Result<Value, String> {
     let vault: PathBuf = std::path::absolute(vault).map_err(|e| e.to_string())?.components().collect();
     let projeto = vault.parent().unwrap_or(&vault).to_path_buf();
     let mf = nota::ler_arquivo(&vault.join("_secondbrain.md")).ok();
+    let mut res = Map::new();
     let (mut papeis_aus, mut extras_aus, mut invalido) = (Vec::new(), Vec::new(), Vec::new());
     if let Some(t) = &mf {
-        invalido = crate::vault::manifesto(t).invalidos;
+        let manifesto = crate::vault::manifesto(t);
+        res.insert("perfil".into(), json!(manifesto.perfil.as_deref().unwrap_or("legado")));
+        invalido = manifesto.invalidos;
         if !FM_CRU.is_match(t) {
             return Err("manifesto sem frontmatter".into());
         }
@@ -385,14 +388,13 @@ pub fn checar(a: &Ambiente, vault: &Path) -> Result<Value, String> {
         }
         extras_aus = extras(t).into_iter().filter(|p| !vault.join(p).exists()).collect();
     }
-    let mut res = Map::new();
     res.insert("vault".into(), json!(vault.file_name().unwrap_or_default().to_string_lossy()));
     res.insert("projeto".into(), json!(projeto));
     res.insert("manifesto".into(), json!(mf.is_some()));
     res.insert("papeis_ausentes".into(), json!(papeis_aus));
     res.insert("extras_ausentes".into(), json!(extras_aus));
     res.insert("manifesto_invalido".into(), json!(invalido));
-    let estado = nota::ler_arquivo(&vault.join("ESTADO.md")).ok();
+    let estado = crate::painel::arquivo_estado(&vault).and_then(|p| nota::ler_arquivo(&p).ok());
     let rascunho = estado.as_ref().and_then(|t| {
         let fm = nota::ler(t).0;
         let d = parse_data(&campo(&fm, "atualizado")).filter(|_| estado_rascunho(&fm))?;

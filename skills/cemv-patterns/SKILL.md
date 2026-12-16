@@ -9,6 +9,8 @@ disable-model-invocation: true
 
 # CEMV — Patterns (padrões entre projetos)
 
+> **Perfil:** siga `../../references/perfis.md`. Diferencie ausência de histórico de ausência de padrões. No Essencial, entregue a síntese sem criar uma pasta.
+
 > **Ferramentas:** `$SB` conforme `../../references/vault-resolve.md`, seção 0. Vault global: `~/GlobalSecondBrain/` (se não existir: `"${SB:-$HOME/.local/share/cemv/bin}/cemv" global-init`).
 
 ## Passo 1 — Levantar candidatos

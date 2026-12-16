@@ -4,7 +4,7 @@
 use crate::busca::{self, Achado, Filtro};
 use crate::indice::{self, env, Ambiente};
 use crate::nota::{self, Frontmatter};
-use crate::painel::{dentro_do_vault, estado_rascunho};
+use crate::painel::estado_rascunho;
 use crate::quadro::{self, s, Cartao};
 use crate::texto::linhas;
 use crate::{repos, semana, specs};
@@ -281,7 +281,7 @@ pub fn contexto(a: &Ambiente, c: &Connection, cwd: &Path, max: usize) -> Result<
     out.extend(aviso_de_versao(a));
     out.extend(aviso_sem_devtrack(a, c, &cur, &v));
     let mut q = cur.clone();
-    if let Some(t) = dentro_do_vault(&v, "ESTADO.md").filter(|p| p.is_file()).and_then(|p| nota::ler_arquivo(&p).ok()) {
+    if let Some(t) = crate::painel::arquivo_estado(&v).and_then(|p| nota::ler_arquivo(&p).ok()) {
         let (fm, corpo) = nota::ler(&t);
         if let Some(r) = fm.get("revisar").filter(|r| !r.vazio()) {
             out.push(format!("⚠ ESTADO.md pode estar desatualizado: {}. Confirme com o usuário antes de confiar nele e reescreva-o no próximo /cemv-devtrack.", cortar(&r.plano(), 200)));

@@ -9,6 +9,8 @@ disable-model-invocation: true
 
 # CEMV — Backup
 
+> **Perfil:** siga `../../references/perfis.md`. Preserve manifesto, notas e permissões em qualquer perfil. Não altere o perfil durante o backup.
+
 > **Vault:** resolva o vault conforme `../../references/vault-resolve.md`. Aqui interessam as chaves `backup:` e `sensibilidade:` do manifesto.
 
 Copia todos os vaults, o `CLAUDE.md` dos projetos e a memória do Claude Code (`~/.claude/projects/*/memory`) para um HD externo que o usuário **marcou**. Cópia simples, sem criptografia: quem pegar o HD lê tudo.

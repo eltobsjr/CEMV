@@ -33,6 +33,7 @@ pub mod cli_auto;
 pub mod detectar;
 pub mod modelos;
 pub mod preparar;
+pub mod perfil;
 pub mod guard;
 pub mod cli_main;
 pub mod orcamento;

@@ -6,9 +6,9 @@ Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas represent
 
 Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-cemv-1.0`, criada a partir de `ff490a1`. Manter `main` e `rust` inalteradas até decisão de integração. Registrar os incrementos por fase na mesma branch. O cache local de plugins e o vault pessoal ficam fora do Git.
 
-## Fase 0 validada localmente
+## Fases 0 e 1 validadas localmente
 
-[Relatório de execução, reprodução e métricas](FASE-0.md). Sete tarefas concluídas. O GitHub Actions ainda não foi executado com as mudanças. A próxima entrega é a fase 1, com perfis de vault e migração compatível com os manifestos existentes.
+15 das 83 tarefas concluídas. Consulte o [relatório da fase 0](FASE-0.md) e o [guia dos perfis](FASE-1.md). A fase 1 está disponível na CLI compilada na branch. A instalação global permanece como estava na fase 0. A próxima entrega é a fase 2, memória coletiva de soluções. GitHub Actions ainda não foi executado com as mudanças.
 
 ## Persistência e recuperação
 
@@ -51,14 +51,14 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 
 ### Fase 1 · 0.12 — Vaults adaptativos
 
-- [ ] Essencial para scripts com manifesto e ESTADO.md
-- [ ] Estruturado para aplicações com decisões, soluções e specs sob demanda
-- [ ] Completo para serviços com contratos, RFCs, evidências e incidentes
-- [ ] Sugerir perfil por stack, equipe, integrações e risco
-- [ ] Permitir escolha manual, promoção e redução sem apagar notas
-- [ ] Mapear pastas existentes e mostrar prévia antes de migrar
-- [ ] Adaptar as 19 skills ao manifesto
-- [ ] Dimensionar a documentação por tarefa e risco
+- [x] Essencial para scripts com manifesto e ESTADO.md
+- [x] Estruturado para aplicações com decisões, soluções e specs sob demanda
+- [x] Completo para serviços com contratos, RFCs, evidências e incidentes
+- [x] Sugerir perfil por stack, equipe, integrações e risco
+- [x] Permitir escolha manual, promoção e redução sem apagar notas
+- [x] Mapear pastas existentes e mostrar prévia antes de migrar
+- [x] Adaptar as 19 skills ao manifesto
+- [x] Dimensionar a documentação por tarefa e risco
 
 **Aceite.** Aplicar a migração duas vezes sem perda ou duplicação. Uma mudança crítica em projeto pequeno continua exigindo teste proporcional ao risco.
 

@@ -10,6 +10,8 @@ argument-hint: "[ver | mover | criar | triar | prioridades] [projeto]"
 
 # CEMV — Board (quadro kanban)
 
+> **Perfil:** siga `../../references/perfis.md`. Mantenha a política do quadro. No Essencial, use o próximo passo do estado até o usuário solicitar um quadro.
+
 > **Ferramentas:** defina `$SB` conforme `../../references/vault-resolve.md`, seção 0. Todo comando abaixo é `"${SB:-$HOME/.local/share/cemv/bin}/cemv" board ...`. O quadro lê o índice (já sincronizado). Mover um cartão para Feito ou Descartado grava o `quadro.md` **e** ajusta a caixa na nota de origem (`[x]` feito, `[-]` descartado; reabrir volta a `[ ]`), com backup da nota fora do vault; se o `ESTADO.md` ou a prioridade citam o item, ganham `revisar:` no frontmatter (o próximo `/cemv-devtrack` reescreve e some) e o índice é atualizado. `--sem-propagar` grava só o `quadro.md`; `--dry-run` lista o que seria feito.
 
 Colunas, na ordem: `triagem`, `a-fazer`, `fazendo`, `bloqueado`, `revisao`, `feito`, `descartado`.
