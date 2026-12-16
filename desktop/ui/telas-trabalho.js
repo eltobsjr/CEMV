@@ -30,13 +30,35 @@ async function preventiva(temaInicial) {
   } catch (e) { falhou(e); }
 }
 
+/* retomar num terminal: o prompt vem do estado, o agente é escolhido na hora */
+async function retomar(nome) {
+  try {
+    const r = await api('retomar', { projeto: nome });
+    if (!r.agentes.length || !r.terminal) {
+      return void (await dialogo('Retomar ' + nome, [meta(r.terminal ? 'Não achei Claude Code, Codex nem OpenCode nesta máquina.' : 'Não achei um terminal conhecido.'), h('pre', {}, r.prompt)], [{ t: 'Fechar', v: true }]));
+    }
+    const salvo = localStorage.getItem('agente');
+    const agente = h('select', { class: 'sel', 'aria-label': 'Agente' }, r.agentes.map(([id, n]) => h('option', { value: id, selected: id === salvo }, n)));
+    const texto = h('textarea', { class: 'editor', rows: 9, 'aria-label': 'Prompt de retomada', style: { minHeight: '180px', flex: 'none' } });
+    texto.value = r.prompt;
+    const ok = await dialogo('Retomar ' + nome, [
+      meta(r.origem === 'estado' ? 'Prompt gravado no encerramento da última sessão. Pode ajustar antes de abrir.' : 'Ainda sem prompt de retomada: este foi montado pelo próximo passo. O /cemv-devtrack grava um ao encerrar a sessão.'),
+      h('label', { class: 'campo' }, h('span', { class: 'sec' }, 'Agente'), agente), texto, meta(`Abre no ${r.terminal}, na pasta ${r.pasta}`),
+    ], [{ t: 'Cancelar', v: false }, { t: 'Abrir terminal', v: true, cls: 'primario' }], { largo: true });
+    if (!ok) return;
+    await api('retomar', { projeto: nome, agente: agente.value, prompt: texto.value, sim: true });
+    localStorage.setItem('agente', agente.value);
+    avisar('Terminal aberto.', 'ok');
+  } catch (e) { falhou(e); }
+}
+
 TELAS.inicio = async () => {
   const d = await ch('inicio');
   const p = d.painel, e = d.estado, alvo = { Specs: 'specs', Quadro: 'quadro', Notas: 'notas' }[d.agora.pagina] || 'notas';
   const pend = p ? [...p.quadro.fazendo.map((t) => [t, 'fazendo', 'accent']), ...p.quadro.bloqueado.map((t) => [t, 'bloqueado', 'crit']), ...p.quadro.prontos.map((x) => [x.titulo, 'a fazer', ''])] : [];
   const esquerda = painel('Onde você parou', `${S.projeto} · estado de ${dataBr(e.atualizado)}${e.rascunho ? ' (rascunho)' : ''}`,
     card(sec('Próxima ação'), h('p', { class: 'ttl' }, limpo(d.agora.texto)), e.agora ? meta(limpo(e.agora)) : null,
-      acoes(botao('Abrir ' + d.agora.pagina, () => ir(alvo, alvo === 'notas' ? { rel: 'ESTADO.md' } : null), 'primario'), botao('Ver riscos', () => preventiva(limpo(d.agora.texto).slice(0, 80))), botao('Perguntar', () => ir('perguntar')))),
+      acoes(botao('Retomar no terminal', () => retomar(S.projeto), 'primario'), botao('Abrir ' + d.agora.pagina, () => ir(alvo, alvo === 'notas' ? { rel: 'ESTADO.md' } : null)), botao('Ver riscos', () => preventiva(limpo(d.agora.texto).slice(0, 80))), botao('Perguntar', () => ir('perguntar')))),
     p ? card(sec('Pendências', p.quadro.colunas['a-fazer'] + p.quadro.colunas.fazendo + p.quadro.colunas.bloqueado),
       pend.length ? pend.map(([t, s, c]) => linha({ titulo: limpo(t), sub: s, cor: c, onclick: () => ir('quadro') })) : meta('Nada pendente no quadro.')) : null,
     p ? card(sec('Specs'), acoes(badge(`${p.specs.provado} provado${p.specs.provado === 1 ? '' : 's'}`, 'ok'), badge(`${p.specs.pendente} pendente${p.specs.pendente === 1 ? '' : 's'}`), p.specs.reconferir ? badge(`${p.specs.reconferir} a reconferir`, 'warn') : null),
@@ -140,7 +162,7 @@ TELAS.projetos = async () => {
     h('p', {}, limpo(p.proximo) || 'Sem próximo passo registrado.'),
     meta(p.pasta),
     card(sec('Outros projetos veem'), acoes(badge(VEEM[p.politica][0], VEEM[p.politica][1]), meta('sensibilidade ' + p.sensibilidade))),
-    acoes(botao(p.nome === S.projeto ? 'Retomar' : 'Abrir', () => trocarProjeto(p.nome, 'inicio'), 'primario'), botao('Notas', () => trocarProjeto(p.nome, 'notas')),
+    acoes(botao('Retomar', () => retomar(p.nome), 'primario'), botao('Abrir', () => trocarProjeto(p.nome, 'inicio')), botao('Notas', () => trocarProjeto(p.nome, 'notas')),
       acao('Perfil', () => mudarPerfil(p.nome)), acao('Privacidade', () => mudarPolitica(p.nome))));
   return el;
 }));

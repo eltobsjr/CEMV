@@ -48,4 +48,5 @@ mod obsoletos;
 mod versoes;
 pub mod vetores;
 pub mod tela;
+pub mod retomar;
 mod assistente;

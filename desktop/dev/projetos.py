@@ -61,6 +61,9 @@ def decisao(v, num, titulo, data, corpo, **fm):
 loja, vl = projeto("app-loja", "estruturado", "completo", "normal",
                    "Carrinho com cupom de desconto. A validação de cupom expirado ainda falha.",
                    "Recusar cupom expirado no servidor e provar o CA02.")
+with (vl / "ESTADO.md").open("a") as f:
+    f.write("\n## Prompt de retomada\nContinue o cupom no app-loja: recuse cupom expirado no servidor. Leia features/014 no vault, "
+            "rode testes/expirado.sh para ver a falha, corrija e prove o CA02.\n")
 escrever(loja / "package.json", json.dumps({"name": "app-loja", "dependencies": {"node": "20"}}, indent=2))
 escrever(loja / "src/cupom.sh", "#!/bin/sh\necho 'cupom valido aplica 10%'\n")
 escrever(loja / "testes/cupom.sh", "#!/bin/sh\n. ./src/cupom.sh\necho 'CA01 ok'\n")

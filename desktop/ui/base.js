@@ -244,6 +244,7 @@ function paleta() {
   const fechar = () => { fundo.remove(); if (origem?.isConnected) origem.focus(); };
   const itens = [
     ...AREAS.map(([t, n], i) => ({ n: 'Ir para ' + n, s: i < 9 ? 'Alt ' + (i + 1) : '', f: () => ir(t) })),
+    { n: 'Retomar no terminal', s: S.projeto, f: () => retomar(S.projeto) },
     { n: 'Perguntar à memória', s: 'trechos com fonte', f: () => ir('perguntar') },
     { n: 'Nova nota', s: S.projeto, f: () => ir('notas', { nova: true }) },
     { n: 'Verificar riscos antes de começar', s: 'precedentes e alertas', f: () => preventiva() },

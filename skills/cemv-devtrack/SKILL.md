@@ -66,7 +66,7 @@ commits: [hashes curtos da sessão]
 ## Passo 4 — Atualizar o que deriva do devtrack
 
 1. **Quadro:** os `- [ ]` do devtrack já aparecem como cartões. O concluído nesta sessão vai para Feito (`board move`) ou vira `- [x]` no devtrack seguinte; o bloqueado vai para `bloqueado`. Projeto sem `quadro.md` e sem uso do quadro: pule.
-2. **`ESTADO.md`** (papel `estado`, ou módulo `estado` ligado): **reescreva inteiro** conforme `../../references/estado-format.md` (Agora, Próximo passo, Bloqueios, Fatos voláteis com data). Projeto sem o módulo: pule sem perguntar.
+2. **`ESTADO.md`** (papel `estado`, ou módulo `estado` ligado): **reescreva inteiro** conforme `../../references/estado-format.md` (Agora, Próximo passo, Bloqueios, Fatos voláteis com data, Prompt de retomada). Projeto sem o módulo: pule sem perguntar.
 3. **Índices**. Informe falhas. Só atualize o índice global se a tarefa incluir essa operação.
 
 ```bash

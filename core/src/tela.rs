@@ -552,6 +552,7 @@ pub fn chamar(amb: &Ambiente, op: &str, p: &Value) -> R<Value> {
                 || texto::sem_acento(&format!("{} {} {corpo}", n["titulo"], n["rel"]).to_lowercase()).contains(&q)).map(|x| x.0).collect();
             Ok(json!({"notas": itens}))
         }
+        "retomar" => crate::retomar::executar(amb, &pr.nome, &pr.vault, pr.pasta(), p),
         "nota" => nota_aberta(amb, &pr, campo(p, "rel")?),
         "nota_salvar" => nota_salvar(&pr, p),
         "nota_nova" => nota_nova(&pr, p),
