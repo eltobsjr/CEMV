@@ -8,7 +8,7 @@ Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-c
 
 ## Progresso local até a fase 9
 
-82 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. A [reordenação](REORDENACAO.md) foi medida. Veja a [auditoria das skills e integrações](AUDITORIA-SKILLS.md). A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A [fase 9](FASE-9.md) preparou a candidata local. A aprovação e o lançamento da 1.0 seguem pendentes.
+83 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md), a [fase 2](FASE-2.md), a [fase 3](FASE-3.md) e a [fase 4](FASE-4.md). A instalação global permanece inalterada. A [fase 5](FASE-5.md) foi validada localmente. A [reordenação](REORDENACAO.md) foi medida. Veja a [auditoria das skills e integrações](AUDITORIA-SKILLS.md). A [fase 6](FASE-6.md) foi validada pela CLI. A [fase 7](FASE-7.md) consolidou os contratos e mediu escala e recuperação. A [fase 8](FASE-8.md) entregou a janela nova em `desktop/`. A [fase 9](FASE-9.md) preparou a candidata local. A 1.0.0 foi aprovada e lançada em 16/12/2026. Falta a fase 10, a adaptação dos vaults existentes.
 
 ## Persistência e recuperação
 
@@ -170,7 +170,7 @@ Feito em 16/12/2026 na pasta `desktop/`; limites e medidas no [registro da fase]
 - [x] Validar instalador, atualização e reversão
 - [x] Verificar binários de distribuição
 - [x] Concluir documentação por perfil e notas de versão
-- [ ] Aprovar e lançar a versão 1.0
+- [x] Aprovar e lançar a versão 1.0
 
 **Aceite.** Testar a versão integrada, documentar resultados e liberar somente após aprovação.
 

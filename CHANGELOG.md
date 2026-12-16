@@ -2,7 +2,7 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem o `plugin.json`. A fonte é o `git log` e os devtracks do vault do plugin.
 
-## [1.0.0-rc.1] — candidata local, sem publicação
+## [1.0.0] — 2026-12-16
 
 - **Retomar** abre um terminal com o agente escolhido (Claude Code, Codex ou OpenCode) e o prompt gravado pelo `/cemv-devtrack` na seção `Prompt de retomada` do `ESTADO.md`.
 - Janela: fechar ou reindexar não descarta texto não salvo; nota fora do UTF-8 não perde caracteres ao salvar; fim de linha do Windows preservado; `CLAUDE.md` e memória abrem só para leitura; Enter confirma formulários.

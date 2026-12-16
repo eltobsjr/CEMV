@@ -1,5 +1,5 @@
 {
   "name": "cemv",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "CEMV (antes SecondBrain): skills para Claude Code com contexto, especificação, memória e verificação de projetos."
 }

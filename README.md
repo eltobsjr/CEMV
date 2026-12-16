@@ -48,7 +48,7 @@ O princípio central: **o agente dizer que testou não vale; vale a verificaçã
 
 ## Início rápido
 
-> **Candidata local 1.0.0-rc.1.** Para testar a janela nova, siga o [guia de instalação, uso por perfil e reversão](docs/FASE-9.md). O marketplace pode oferecer a versão publicada anterior. Use plugin e binário da mesma versão. A migração de vaults antigos está reservada à fase 10.
+> **CEMV 1.0.** A janela nova fica em `desktop/`. Veja o [guia de instalação, uso por perfil e reversão](docs/FASE-9.md). Use plugin e binário da mesma versão. A migração de vaults antigos ainda não faz parte desta versão.
 
 **1. Instale o plugin**, dentro do Claude Code:
 

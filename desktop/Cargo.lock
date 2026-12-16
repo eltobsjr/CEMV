@@ -343,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "cemv-core"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "indexmap 2.14.2",
@@ -364,7 +364,7 @@ dependencies = [
 
 [[package]]
 name = "cemv-desktop"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "cemv-core",
  "serde_json",

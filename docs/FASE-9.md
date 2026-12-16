@@ -1,6 +1,6 @@
-# Fase 9 · CEMV 1.0.0-rc.1
+# Fase 9 · CEMV 1.0.0
 
-Candidata local para Linux x86-64. A publicação e a integração dependem de aprovação. Não há migração de vaults nesta entrega.
+Versão para Linux x86-64, aprovada em 16/12/2026. Não há migração de vaults nesta entrega.
 
 ## Qual pacote usar
 
@@ -53,7 +53,7 @@ Confira `bash scripts/backup.sh sources` e faça uma simulação com `run --dry-
 
 Para incluir provas, logs e prevenção nas pastas padrão, use `CEMV_BACKUP_PROVAS=1` tanto na listagem quanto na execução do backup. Revise o conteúdo dos logs antes de autorizar. Dados em diretórios personalizados exigem cópia separada. O identificador das provas depende do caminho absoluto do vault. Restaure primeiro em área de teste, confira `verify --all` e `restore-test`, e valide o caminho original. Aprovações de execução são locais e devem ser revisadas novamente no destino. Reconstrua o índice a partir das fontes permitidas.
 
-## Verificação da candidata
+## Verificação feita antes do lançamento
 
 | Capacidade | Evidência |
 |---|---|
@@ -70,7 +70,7 @@ Resultados locais em dados sintéticos
 - 68 testes do motor sem vetores, 1.077 do app legado e 47 Python. A rodada com vetores e modelo foi feita antes das correções de revisão, com 66. A suíte Python inclui cópia adulterada, atualização, reversão e backup.
 - Referência de busca nos binários desktop com 76/100 por palavras e 93/100 com MiniLM. Isolamento de 15/15 nas duas variantes. As 25 perguntas semânticas passaram de 2 para 18 acertos.
 - Chrome com ponte Rust nas 11 áreas em 1920×1080, 1366×768 e 900×600, incluindo zoom de 150% na menor janela. Verificados carregamento, erros de página, nomes de controles, foco, paleta e navegação. Wayland virtual com Mutter e Orca em 1366×768. AT-SPI enumerou as 11 áreas, seletor de projeto e cabeçalhos. Qualidade da fala e usabilidade com pessoas ainda não foram avaliadas.
-- Codex local detectou 38 entradas ativas, verificadas pelo destino dos links. Claude reconheceu as 19 skills, 19 aliases e três hooks na validação do plugin. A descoberta e o contrato da CLI não demonstram a execução completa de cada roteiro por um modelo em sessão autenticada.
+- Codex local detectou 38 entradas ativas, verificadas pelo destino dos links. Claude reconheceu as 19 skills, 19 aliases e três hooks na validação do plugin. Depois disso, `recall` e `feature` rodaram numa sessão real do Claude com projetos fictícios. Os demais roteiros e o Codex não foram executados por um modelo.
 
 ### Revisão posterior da janela
 
