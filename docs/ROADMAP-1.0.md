@@ -1,6 +1,6 @@
 # CEMV 1.0 — plano de desenvolvimento
 
-Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas representam trabalho a validar, inclusive recursos existentes. Este plano substitui a sequência anterior. A interface atual permanece utilizável. O novo aplicativo é a última entrega funcional, após a estabilização dos contratos Rust, CLI e skills. Depois vêm apenas validação e distribuição.
+Plano de 15/12/2026. Versões propostas, sem datas fechadas. As caixas representam trabalho a validar, inclusive recursos existentes. Este plano substitui a sequência anterior. A interface atual permanece utilizável. O novo aplicativo é a última entrega funcional, após a estabilização dos contratos Rust, CLI e skills. Depois vêm validação, distribuição e, por último, a adaptação assistida dos vaults existentes.
 
 ## Branch de desenvolvimento
 
@@ -8,7 +8,7 @@ Toda a reestruturação, da fase 0 à 1.0, permanece na branch `reestruturacao-c
 
 ## Fases 0 a 2 validadas localmente
 
-24 de 83 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. A fase 3 trata de governança e qualidade.
+24 de 91 tarefas concluídas na branch de reestruturação. Consulte a [fase 0](FASE-0.md), a [fase 1](FASE-1.md) e a [fase 2](FASE-2.md). A instalação global permanece inalterada. A fase 3 trata de governança e qualidade.
 
 ## Persistência e recuperação
 
@@ -168,7 +168,22 @@ Cada fase usa critérios testáveis, teste proporcional ao risco, validação e 
 - [ ] Concluir documentação por perfil e notas de versão
 - [ ] Aprovar e lançar a versão 1.0
 
-**Aceite.** Testar a versão integrada, documentar resultados e liberar somente após aprovação. Esta fase não acrescenta funcionalidades.
+**Aceite.** Testar a versão integrada, documentar resultados e liberar somente após aprovação.
+
+### Fase 10 · 1.1 — Adaptar os vaults existentes
+
+Esta etapa começa depois da versão 1.0 construída, validada e distribuída. A migração será gradual, com prévia e aprovação para cada vault.
+
+- [ ] Inventariar vaults, perfis, manifestos, políticas de privacidade e estado dos índices
+- [ ] Criar e verificar backup restaurável de cada vault antes da alteração
+- [ ] Mostrar prévia individual com arquivos a criar, atualizar, preservar ou mover
+- [ ] Migrar primeiro vaults de teste e comparar conteúdo, links, permissões e buscas
+- [ ] Adaptar vaults existentes por lotes, com aprovação explícita de cada lote
+- [ ] Reconstruir índices e vetores a partir das fontes autorizadas
+- [ ] Verificar skills, CLI, interface e memória coletiva em cada vault migrado
+- [ ] Registrar resultado e permitir reversão por vault sem afetar os demais
+
+**Aceite.** Cada vault mantém suas notas e políticas, passa nas verificações do perfil e pode ser restaurado ou revertido individualmente. Nenhum vault é migrado sem prévia aprovada.
 
 ## Sete capacidades incluídas
 
