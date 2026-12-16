@@ -160,6 +160,12 @@ pub fn mudar(amb: &Ambiente, acao: &str, texto: &str, novo: &str, sim: bool) -> 
     estado(amb)
 }
 
+/// Valor de frontmatter sem as aspas do YAML.
+fn sem_aspas(v: &str) -> String {
+    let v = v.trim();
+    serde_json::from_str::<String>(v).unwrap_or_else(|_| v.trim_matches(['"', '\'']).to_string())
+}
+
 fn chave(t: &str) -> String {
     texto::sem_acento(&t.to_lowercase()).split(|c: char| !c.is_alphanumeric()).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
 }
@@ -183,11 +189,13 @@ pub fn candidatas(amb: &Ambiente, limite: usize) -> R<Value> {
         for e in fs::read_dir(indice::pasta_memoria(amb, projeto)).into_iter().flatten().flatten() {
             let t = fs::read_to_string(e.path()).unwrap_or_default();
             if t.lines().any(|l| l.trim() == "type: feedback") {
-                textos.extend(t.lines().find_map(|l| l.strip_prefix("description:")).map(|d| d.trim().to_string()));
+                textos.extend(t.lines().find_map(|l| l.strip_prefix("description:")).map(sem_aspas));
             }
         }
         for t in textos {
-            if t.chars().count() < 25 || conferir(&t).is_err() || ja.contains(&chave(&t)) {
+            // "neste projeto" / "no setup" são descrições dos modelos de memória, não regras
+            let k = chave(&t);
+            if k.contains("neste projeto") || k.contains("no setup") || t.chars().count() < 25 || conferir(&t).is_err() || ja.contains(&k) {
                 continue;
             }
             achadas.entry(chave(&t)).or_insert_with(|| (t, BTreeSet::new())).1.insert(nome.clone());
